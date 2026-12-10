@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load persian %}
 {% load static %}
 {% load jformat %}
 
@@ -53,6 +54,21 @@
         </div>
       {% endif %}
 
+      {% if webinar_reg %}
+        <div class="verify-result">
+          <div class="verify-result-badge"><span class="verify-check">✓</span><span>مدرک معتبر است</span></div>
+          <div class="verify-info">
+            <div class="verify-row"><span class="verify-label">نام و نام خانوادگی</span><strong class="verify-value">{{ webinar_reg.certificate_name }}</strong></div>
+            <div class="verify-row"><span class="verify-label">کد ملی</span><strong class="verify-value" dir="ltr">{{ webinar_reg.student.national_code|default:"—" }}</strong></div>
+            <div class="verify-row"><span class="verify-label">وبینار</span><strong class="verify-value">{{ webinar_reg.webinar.title }}</strong></div>
+            <div class="verify-row"><span class="verify-label">استاد</span><strong class="verify-value">{{ webinar_reg.webinar.speaker_name }}</strong></div>
+            <div class="verify-row"><span class="verify-label">تاریخ صدور</span><strong class="verify-value">{{ webinar_reg.certificate_issued_at|fa_date }}</strong></div>
+            <div class="verify-row"><span class="verify-label">کد رهگیری</span><strong class="verify-value verify-code" dir="ltr">{{ webinar_reg.certificate_tracking_code }}</strong></div>
+          </div>
+          <div class="verify-footer">✓ این مدرک توسط <strong>پارس ایکس</strong> و مرکز رشد دانشگاه خوارزمی صادر شده است.</div>
+        </div>
+      {% endif %}
+
       {% if enrollment %}
         <div class="verify-result">
           <div class="verify-result-badge">
@@ -63,7 +79,7 @@
           <div class="verify-info">
             <div class="verify-row">
               <span class="verify-label">نام و نام خانوادگی</span>
-              <strong class="verify-value">{{ student.name }}</strong>
+              <strong class="verify-value">{{ enrollment.cert_name_fa }}</strong>
             </div>
 
             <div class="verify-row">
@@ -89,7 +105,7 @@
               <div class="verify-row">
                 <span class="verify-label">تاریخ صدور</span>
                 <strong class="verify-value">
-                  {{ enrollment.certificate_issued_at|jformat:"%d %B %Y" }}
+                  {{ enrollment.certificate_issued_at|fa_date }}
                 </strong>
               </div>
             {% endif %}

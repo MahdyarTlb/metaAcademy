@@ -28,13 +28,14 @@
                   <p class="bootcamp-card-subtitle">{{ bootcamp.summary }}</p>
                 {% endif %}
                 <p class="bootcamp-card-summary">مدرس: {{ bootcamp.teacher }}</p>
+                {% include "_partners_badge.html" with obj=bootcamp %}
 
                 <div class="bootcamp-card-meta">
                   <span class="bootcamp-badge bootcamp-badge-price {% if bootcamp.is_free %}is-free{% endif %}">
                     {% if bootcamp.is_free %}رایگان{% else %}{{ bootcamp.price|price_fa }} تومان{% endif %}
                   </span>
                   {% if bootcamp.start_date %}
-                    <span class="bootcamp-badge bootcamp-badge-date">شروع: {{ bootcamp.start_date|jformat:"%d %B %Y" }}</span>
+                    <span class="bootcamp-badge bootcamp-badge-date">شروع: {{ bootcamp.start_date|fa_date }}</span>
                   {% endif %}
                   {% if not bootcamp.is_registration_open %}
                     <span class="bootcamp-badge bootcamp-badge-closed">ثبت‌نام بسته شده</span>

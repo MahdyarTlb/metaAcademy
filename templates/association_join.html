@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% load persian association_ui %}
+
+{% block title %}ثبت‌نام انجمن علمی | پارس ایکس{% endblock %}
+
+{% block extra_head %}{% include "_association_assets.html" %}{% endblock %}
+
+{% block content %}
+<section class="ax-hero ax-hero--compact">
+  <div class="ax-container">
+    <p class="ax-eyebrow"># شبکه انجمن‌های علمی</p>
+    <h1>ثبت‌نام انجمن علمی</h1>
+    <p class="ax-lead">
+      اگر نماینده یا عضو هیئت‌مدیره‌ی یک انجمن علمی دانشگاهی هستید، فرم را پر کنید.
+      پس از بررسی و تأیید تیم پارس ایکس، با همین شماره موبایل وارد پنل انجمن می‌شوید.
+    </p>
+  </div>
+</section>
+
+<div class="ax-page">
+  <div class="ax-container">
+    <div class="ax-auth">
+      <div class="ax-box ax-auth__card">
+        <form method="post" action="" class="ax-form" novalidate>
+          {% csrf_token %}
+          {% if form.non_field_errors %}<div class="ax-errors">{{ form.non_field_errors }}</div>{% endif %}
+
+          <fieldset class="ax-fieldset">
+            <legend>اطلاعات انجمن</legend>
+            {% include "_association_field.html" with field=form.name %}
+            <div class="ax-form-grid">
+              {% include "_association_field.html" with field=form.organization %}
+              {% include "_association_field.html" with field=form.city %}
+            </div>
+            {% include "_association_field.html" with field=form.description %}
+            {% include "_association_field.html" with field=form.telegram_url %}
+          </fieldset>
+
+          <fieldset class="ax-fieldset">
+            <legend>نماینده‌ی انجمن</legend>
+            <div class="ax-form-grid">
+              {% include "_association_field.html" with field=form.contact_name %}
+              {% include "_association_field.html" with field=form.contact_phone %}
+            </div>
+            {% include "_association_field.html" with field=form.contact_email %}
+          </fieldset>
+
+          <button type="submit" class="btn btn-primary btn-full">ارسال درخواست عضویت</button>
+          <p class="ax-muted" style="margin:0;font-size:.86rem;">
+            قبلاً ثبت‌نام کرده‌اید؟ <a href="{% url 'core:association_login' %}" class="ax-link">ورود به پنل انجمن ←</a>
+          </p>
+        </form>
+      </div>
+
+      <div>
+        <h2 class="ax-section__title" style="margin-bottom:6px;">با عضویت چه چیزی به دست می‌آورید؟</h2>
+        <ul class="ax-benefits">
+          <li><span class="ico">🎟</span><div><b>تخفیف ویژه‌ی اعضا</b><span>کد تخفیف اختصاصی برای دوره‌ها، بوت‌کمپ‌ها و کارگاه‌ها.</span></div></li>
+          <li><span class="ico">🎓</span><div><b>دوره و رویداد مشترک</b><span>برگزاری بوت‌کمپ، کارگاه و استارتاپ‌ویکند با همکاری انجمن‌های دیگر.</span></div></li>
+          <li><span class="ico">🕹</span><div><b>کارگاه گیمیفیکیشن</b><span>کارگاه‌های اختصاصی آشنایی با بازی‌وارسازی در آموزش برای اعضا.</span></div></li>
+          <li><span class="ico">📌</span><div><b>معرفی انجمن{% if not features.posts %} <span class="ax-soon-pill">پوستر: به‌زودی</span>{% endif %}</b><span>صفحه‌ی عمومی، پوستر و اطلاعیه‌های انجمن در سایت پارس ایکس.</span></div></li>
+          <li><span class="ico">💬</span><div><b>شبکه‌سازی{% if not features.comments %} <span class="ax-soon-pill">به‌زودی</span>{% endif %}</b><span>آشنایی و گفت‌وگو با نمایندگان انجمن‌های علمی سراسر کشور.</span></div></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

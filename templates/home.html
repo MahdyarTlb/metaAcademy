@@ -537,6 +537,7 @@
                 <strong>{{ bootcamp.teacher }}</strong>
               </div>
 
+              {% include "_partners_badge.html" with obj=bootcamp %}
               <div class="bootcamp-card-meta">
                 <span class="bootcamp-badge bootcamp-badge-price {% if bootcamp.is_free %}is-free{% endif %}">
                   {% if bootcamp.is_free %}
@@ -548,7 +549,7 @@
 
                 {% if bootcamp.start_date %}
                   <span class="bootcamp-badge bootcamp-badge-date">
-                    📅 شروع: {{ bootcamp.start_date|jformat:"%d %B %Y" }}
+                    📅 شروع: {{ bootcamp.start_date|fa_date }}
                   </span>
                 {% endif %}
 

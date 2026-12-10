@@ -28,9 +28,24 @@
       </div>
 
       {# مبلغ #}
+      {% if certificate_fee %}
+      <ul class="pay-breakdown">
+        <li><span>هزینه‌ی دوره</span><b>{{ price|price_fa }} تومان</b></li>
+        <li><span>هزینه‌ی مدرک</span><b>{{ certificate_fee|price_fa }} تومان</b></li>
+        <li class="pay-discount-row" id="discountRow" hidden>
+          <span>تخفیف <em id="discountCodeLabel"></em></span><b><span id="discountValue"></span> تومان</b>
+        </li>
+      </ul>
+      {% else %}
+      <ul class="pay-breakdown">
+        <li class="pay-discount-row" id="discountRow" hidden>
+          <span>تخفیف <em id="discountCodeLabel"></em></span><b><span id="discountValue"></span> تومان</b>
+        </li>
+      </ul>
+      {% endif %}
       <div class="pay-amount">
         <span class="pay-amount-label">مبلغ قابل پرداخت</span>
-        <strong class="pay-amount-value">{{ price|price_fa }}<small> تومان</small></strong>
+        <strong class="pay-amount-value"><span id="finalAmount">{{ final|price_fa }}</span><small> تومان</small></strong>
       </div>
 
       {# کارت بانکی #}
@@ -53,11 +68,14 @@
       <form method="post" id="payForm">
         {% csrf_token %}
 
+        {% include '_discount_box.html' with apply_url=apply_url %}
+
         <div class="pay-field">
             <label for="tracking_code">کد پیگیری پرداخت</label>
             <input type="text" name="tracking_code" id="tracking_code"
                 placeholder="مثلاً 123456789"
                 dir="ltr" required>
+            <small class="pay-hint" id="freeHint" hidden>مبلغی برای پرداخت نمانده؛ کد پیگیری لازم نیست.</small>
         </div>
 
         <button type="submit" id="submitBtn" class="btn btn-primary btn-large pay-submit">

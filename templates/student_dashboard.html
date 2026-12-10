@@ -1,6 +1,18 @@
 {% extends "base.html" %}
 {% load static %}
+{% load persian %}
 {% block title %}پنل کاربری | پارس ایکس{% endblock %}
+
+{% block extra_head %}
+  {% if game_level %}<link rel="stylesheet" href="{% static 'css/gamify.css' %}?v=15">{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+  {% if game_level %}
+    <script src="{% static 'js/gamify-icons.js' %}"></script>
+    <script>if (window.PXIcons) PXIcons.observe(document.querySelector('[data-testid="global-level"]'));</script>
+  {% endif %}
+{% endblock %}
 
 {% block content %}
 <section class="dashboard-section">
@@ -24,6 +36,25 @@
       <a href="{% url 'core:profile_edit' %}" class="btn btn-ghost btn-small">✏️ ویرایش پروفایل</a>
       <a href="{% url 'core:check_logout' %}" class="btn btn-ghost">🚪 خروج</a>
     </div>
+
+    {# سطح سراسری (مستقل از دوره) #}
+    {% if game_level %}
+      <div class="dash-level" data-testid="global-level">
+        <div class="gm-avatar dash-level-avatar" aria-hidden="true">{% if game_level.stage == 1 %}🥚{% elif game_level.stage == 2 %}🐣{% elif game_level.stage == 3 %}🐍{% elif game_level.stage == 4 %}🐉{% else %}👑{% endif %}</div>
+        <div class="dash-level-body">
+          <div class="dash-level-top">
+            <strong>سطح {{ game_level.level|to_fa_digits }} — {{ game_level.title }}</strong>
+            <span dir="ltr">{{ game_level.xp|to_fa_digits }}{% if game_level.next_level_xp %} / {{ game_level.next_level_xp|to_fa_digits }}{% endif %} XP</span>
+          </div>
+          <div class="dash-level-bar"><div class="dash-level-fill" style="width: {{ game_level.percent }}%"></div></div>
+          <p class="dash-level-hint">
+            {% if game_level.is_max %}به بالاترین سطح رسیدی 👑
+            {% else %}<bdi>{{ game_level.xp_to_next|to_fa_digits }} XP</bdi> تا سطح {{ game_level.level|add:1|to_fa_digits }}{% endif %}
+          </p>
+          <p class="dash-level-hint">این سطح برای همه‌ی دوره‌های بازی‌وار مشترک است.</p>
+        </div>
+      </div>
+    {% endif %}
 
     {# گرید دوره‌ها #}
     {% if enrollments %}
@@ -84,11 +115,50 @@
       </div>
     {% endif %}
 
+    {# وبینارهای من #}
+    {% if webinar_registrations %}
+      <h3 class="dash-sub">🎙 وبینارهای من</h3>
+      <div class="dash-webinars">
+        {% for r in webinar_registrations %}
+          <a href="{{ r.webinar.get_absolute_url }}" class="dash-webinar">
+            <div>
+              <strong>{{ r.webinar.title }}</strong>
+              <small><bdi>{{ r.webinar.weekday_fa }} {{ r.webinar.jalali_date }}</bdi> · ساعت <bdi dir="ltr">{{ r.webinar.time_text }}</bdi></small>
+            </div>
+            <span class="dash-webinar-state {% if r.is_confirmed %}is-ok{% endif %}">{% if r.is_confirmed %}✓ تأیید شده · <bdi dir="ltr">{{ r.reservation_code }}</bdi>{% else %}⏳ در انتظار پرداخت{% endif %}</span>
+          </a>
+        {% endfor %}
+      </div>
+    {% endif %}
+
   </div>
 </section>
 
 <style>
+  .dash-sub { margin: 40px 0 14px; font-size: 1.1rem; }
+  .dash-webinars { display: grid; gap: 10px; }
+  .dash-webinar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 14px 18px; background: var(--surface, rgba(255,255,255,.04)); border: 1px solid var(--border-soft, rgba(255,255,255,.08));
+    border-radius: 14px; color: inherit; text-decoration: none; }
+  .dash-webinar:hover { border-color: var(--coral); }
+  .dash-webinar small { display: block; color: var(--text-muted); margin-top: 4px; }
+  .dash-webinar-state { font-size: .85rem; font-weight: 800; color: var(--gold); }
+  .dash-webinar-state.is-ok { color: var(--mint); }
   .dashboard-section { padding: 48px 0 64px; }
+  .dash-level {
+    display: flex; align-items: center; gap: 16px;
+    padding: 16px 20px; margin-bottom: 28px;
+    background: var(--surface, rgba(255,255,255,.04));
+    border: 1px solid var(--border, rgba(255,255,255,.12));
+    border-radius: 16px;
+  }
+  .dash-level-avatar { width: 64px; height: 64px; font-size: 2rem; }
+  .dash-level-body { flex: 1; min-width: 0; }
+  .dash-level-top { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .dash-level-top span { color: var(--text-muted); font-size: .9rem; }
+  .dash-level-bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.1); margin: 8px 0 6px; overflow: hidden; }
+  .dash-level-fill { height: 100%; background: linear-gradient(90deg, #7c5cff, #ff6b6b); border-radius: 99px; }
+  .dash-level-hint { margin: 0; font-size: .82rem; color: var(--text-muted); }
 
   .dash-header {
     display: flex;

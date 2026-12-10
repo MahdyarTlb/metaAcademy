@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load persian association_ui %}
+
+{% block title %}ورود به پنل انجمن علمی | پارس ایکس{% endblock %}
+
+{% block extra_head %}{% include "_association_assets.html" %}{% endblock %}
+
+{% block content %}
+<section class="ax-hero ax-hero--compact">
+  <div class="ax-container">
+    <p class="ax-eyebrow"># پنل نماینده‌ی انجمن</p>
+    <h1>ورود به پنل انجمن علمی</h1>
+    <p class="ax-lead">با شماره‌ی موبایل ثبت‌شده‌ی نماینده وارد شوید و کدهای تخفیف، پوسترها و درخواست‌های همکاری انجمن را مدیریت کنید.</p>
+  </div>
+</section>
+
+<div class="ax-page">
+  <div class="ax-container">
+    <div class="ax-auth">
+      <div>
+        <div class="ax-box ax-auth__card">
+          <h2 style="margin:0 0 6px;">ورود نماینده</h2>
+          <p class="ax-muted" style="margin:0 0 18px;font-size:.9rem;">شماره‌ی موبایل را با اعداد انگلیسی وارد کنید.</p>
+          <form method="post" action="" class="ax-form" novalidate>
+            {% csrf_token %}
+            {% if form.non_field_errors %}<div class="ax-errors">{{ form.non_field_errors }}</div>{% endif %}
+            {% include "_association_field.html" with field=form.phone %}
+            <button type="submit" class="btn btn-primary btn-full">ورود به پنل</button>
+          </form>
+          <p class="ax-muted" style="margin:16px 0 0;font-size:.88rem;">
+            انجمن شما هنوز ثبت نشده؟
+            <a href="{% url 'core:association_join' %}" class="ax-link">ثبت‌نام انجمن ←</a>
+          </p>
+        </div>
+        <div style="margin-top:18px;">{% include "_association_hub.html" %}</div>
+      </div>
+
+      <div>
+        <h2 class="ax-section__title" style="margin-bottom:6px;">در پنل چه کارهایی می‌توانید انجام دهید؟</h2>
+        <ul class="ax-benefits">
+          <li><span class="ico">🎟</span><div><b>کد تخفیف اختصاصی</b><span>کد دوره و وبینار انجمن را ببینید، کپی کنید و آمار استفاده‌ی هر کد را دنبال کنید.</span></div></li>
+          <li><span class="ico">📊</span><div><b>آمار ثبت‌نام اعضا</b><span>ببینید چند نفر با کد انجمن ثبت‌نام کرده‌اند؛ به‌تفکیک دوره و رویداد.</span></div></li>
+          <li><span class="ico">📌</span><div><b>پوستر و اطلاعیه{% if not features.posts %} <span class="ax-soon-pill">به‌زودی</span>{% endif %}</b><span>رویدادهای انجمن را با تأیید تیم پارس ایکس در بورد عمومی منتشر کنید.</span></div></li>
+          <li><span class="ico">🤝</span><div><b>درخواست همکاری{% if not features.collab %} <span class="ax-soon-pill">به‌زودی</span>{% endif %}</b><span>دوره، کارگاه یا استارتاپ‌ویکند مشترک پیشنهاد دهید و پاسخ تیم را ببینید.</span></div></li>
+          <li><span class="ico">💬</span><div><b>گفت‌وگو با دیگر انجمن‌ها{% if not features.comments %} <span class="ax-soon-pill">به‌زودی</span>{% endif %}</b><span>زیر پست‌های بقیه نظر بگذارید و همکاری‌ها را هماهنگ کنید.</span></div></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

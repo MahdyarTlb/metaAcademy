@@ -1,0 +1,6 @@
+<div class="ax-field{% if field.errors %} has-error{% endif %}">
+  <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span class="ax-req" title="الزامی">*</span>{% endif %}</label>
+  {{ field }}
+  {% if field.help_text %}<small class="ax-help">{{ field.help_text }}</small>{% endif %}
+  {% if field.errors %}<div class="ax-errors">{{ field.errors }}</div>{% endif %}
+</div>

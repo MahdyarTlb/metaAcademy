@@ -1,0 +1,328 @@
+{% extends "base.html" %}
+{% load persian association_ui %}
+
+{% block title %}پنل {{ association.name }} | پارس ایکس{% endblock %}
+
+{% block extra_head %}{% include "_association_assets.html" %}{% endblock %}
+
+{% block content %}
+<section class="ax-hero ax-hero--compact">
+  <div class="ax-container">
+    <div class="ax-panel-head">
+      <div class="ax-panel-head__id">
+        {% include "_association_avatar.html" with a=association size="ax-avatar--lg" %}
+        <div>
+          <p class="ax-eyebrow" style="margin-bottom:8px;"># پنل انجمن علمی</p>
+          <h1>{{ association.name }}</h1>
+          <div class="ax-meta">
+            {% if association.organization %}<span>🏛 {{ association.organization }}</span>{% endif %}
+            {% if association.city %}<span>📍 {{ association.city }}</span>{% endif %}
+            {% if association.contact_name %}<span>👤 نماینده: {{ association.contact_name }}</span>{% endif %}
+            {% if association.contact_phone %}<span>📱 <bdi dir="ltr">{{ association.contact_phone }}</bdi></span>{% endif %}
+          </div>
+        </div>
+      </div>
+      <div class="ax-actions" style="margin:0;">
+        <a href="{{ association.get_absolute_url }}" class="btn btn-ghost btn-small">مشاهده صفحه عمومی انجمن</a>
+        <a href="{% url 'core:association_logout' %}" class="btn btn-ghost btn-small">خروج از پنل انجمن</a>
+      </div>
+    </div>
+
+    <div class="ax-kpis">
+      <div class="ax-kpi"><span class="ax-kpi__ico">🎟</span><div><b>{{ total_uses|to_fa_digits }}</b><span>ثبت‌نام با کد انجمن</span></div></div>
+      <div class="ax-kpi"><span class="ax-kpi__ico">🎓</span><div><b>{{ joint_bootcamps|length|to_fa_digits }}</b><span>دوره‌ی مشترک</span></div></div>
+      <div class="ax-kpi"><span class="ax-kpi__ico">🎙</span><div><b>{{ joint_webinars|length|to_fa_digits }}</b><span>رویداد مشترک</span></div></div>
+      {% if features.posts %}
+      <div class="ax-kpi"><span class="ax-kpi__ico">📌</span><div><b>{{ post_stats.approved|to_fa_digits }}</b><span>پست منتشرشده{% if post_stats.pending %} · {{ post_stats.pending|to_fa_digits }} در انتظار{% endif %}</span></div></div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<div class="ax-page">
+  <div class="ax-container">
+
+    {% include "_association_hub.html" %}
+
+    <div class="ax-tabs" role="tablist" aria-label="بخش‌های پنل" data-ax-tabs
+      data-initial="{% if editing_post or post_form.errors %}posts{% elif collab_form.errors %}collab{% elif profile_form.errors %}profile{% else %}codes{% endif %}">
+      <button type="button" class="ax-tab" role="tab" data-target="codes" aria-selected="true">🎟 کدهای تخفیف</button>
+      <button type="button" class="ax-tab" role="tab" data-target="events" aria-selected="false">🤝 دوره‌ها و رویدادها <span class="ax-count">{{ joint_total|to_fa_digits }}</span></button>
+      <button type="button" class="ax-tab{% if not features.posts %} ax-tab--soon{% endif %}" role="tab" data-target="posts" aria-selected="false">📌 پوسترها و اطلاعیه‌ها {% if features.posts %}<span class="ax-count">{{ post_stats.total|to_fa_digits }}</span>{% else %}<span class="ax-soon-pill">به‌زودی</span>{% endif %}</button>
+      <button type="button" class="ax-tab{% if not features.collab %} ax-tab--soon{% endif %}" role="tab" data-target="collab" aria-selected="false">💡 درخواست همکاری {% if features.collab %}<span class="ax-count">{{ collab_requests|length|to_fa_digits }}</span>{% else %}<span class="ax-soon-pill">به‌زودی</span>{% endif %}</button>
+      <button type="button" class="ax-tab" role="tab" data-target="profile" aria-selected="false">✏️ اطلاعات انجمن</button>
+    </div>
+
+    {# ═════════ کدهای تخفیف ═════════ #}
+    <section class="ax-tabpanel is-active" id="codes" role="tabpanel">
+      <div class="ax-section__head">
+        <div>
+          <h2 class="ax-section__title">🎟 کدهای تخفیف اختصاصی و آمار استفاده</h2>
+          <p class="ax-section__sub">کد را کپی کنید و برای اعضای انجمن ارسال کنید. دانشجو هنگام ثبت‌نام آن را وارد می‌کند.</p>
+        </div>
+      </div>
+      <div class="ax-grid ax-grid--wide">
+        {% if course_code_info %}
+        <div class="ax-box ax-code">
+          <div class="ax-code__top">
+            <strong>کد تخفیف دوره و بوت‌کمپ</strong>
+            <span class="ax-badge {% if course_code_info.is_usable %}ax-badge--ok{% else %}ax-badge--danger{% endif %}">
+              {% if course_code_info.is_usable %}فعال{% else %}غیرفعال / منقضی / تکمیل{% endif %}
+            </span>
+          </div>
+          <div class="ax-code__value">
+            <span class="ax-code__text" dir="ltr">{{ course_code_info.obj.code }}</span>
+            <button type="button" class="ax-copy" data-copy="{{ course_code_info.obj.code }}">کپی</button>
+          </div>
+          <div class="ax-progress{% if course_code_info.remaining_uses == 0 %} is-full{% endif %}" title="مصرف‌شده"><span style="width: {{ course_code_info.percent }}%;"></span></div>
+          <p class="ax-code__meta">
+            تخفیف:
+            {% if course_code_info.obj.kind == 'percent' %}{{ course_code_info.obj.value|to_fa_digits }}٪{% else %}{{ course_code_info.obj.value|to_fa_digits }} تومان{% endif %}
+            · استفاده: {{ course_code_info.used_count|to_fa_digits }} از {{ course_code_info.obj.max_uses|to_fa_digits }}
+            ({{ course_code_info.remaining_uses|to_fa_digits }} باقی‌مانده)
+          </p>
+          <p class="ax-code__meta">
+            نوع: {% if course_code_info.obj.kind == 'percent' %}تخفیف درصدی{% else %}تخفیف مبلغ ثابت (تومان){% endif %}
+            {% if course_code_info.obj.expires_at %}
+            · انقضا: {{ course_code_info.obj.expires_at|fa_date:"fa" }}
+            {% else %}
+            · بدون تاریخ انقضا
+            {% endif %}
+          </p>
+          {% include "_association_code_stats.html" with info=course_code_info %}
+        </div>
+        {% else %}
+        <div class="ax-empty-code">
+          <div>هنوز کد تخفیف اختصاصی <strong>دوره</strong> برای این انجمن ثبت نشده است.<br>
+            {% if features.collab %}<a href="#collab" class="ax-link" data-ax-goto="collab">درخواست کد تخفیف ←</a>{% else %}<span class="ax-faint">کد انجمن توسط تیم پارس ایکس ثبت می‌شود.</span>{% endif %}</div>
+        </div>
+        {% endif %}
+
+        {% if webinar_code_info %}
+        <div class="ax-box ax-code">
+          <div class="ax-code__top">
+            <strong>کد تخفیف وبینار، رویداد و کارگاه</strong>
+            <span class="ax-badge {% if webinar_code_info.is_usable %}ax-badge--ok{% else %}ax-badge--danger{% endif %}">
+              {% if webinar_code_info.is_usable %}فعال{% else %}غیرفعال / منقضی / تکمیل{% endif %}
+            </span>
+          </div>
+          <div class="ax-code__value">
+            <span class="ax-code__text" dir="ltr">{{ webinar_code_info.obj.code }}</span>
+            <button type="button" class="ax-copy" data-copy="{{ webinar_code_info.obj.code }}">کپی</button>
+          </div>
+          <div class="ax-progress{% if webinar_code_info.remaining_uses == 0 %} is-full{% endif %}" title="مصرف‌شده"><span style="width: {{ webinar_code_info.percent }}%;"></span></div>
+          <p class="ax-code__meta">
+            تخفیف:
+            {% if webinar_code_info.obj.kind == 'percent' %}{{ webinar_code_info.obj.value|to_fa_digits }}٪{% else %}{{ webinar_code_info.obj.value|to_fa_digits }} تومان{% endif %}
+            · استفاده: {{ webinar_code_info.used_count|to_fa_digits }} از {{ webinar_code_info.obj.max_uses|to_fa_digits }}
+            ({{ webinar_code_info.remaining_uses|to_fa_digits }} باقی‌مانده)
+          </p>
+          <p class="ax-code__meta">
+            نوع: {% if webinar_code_info.obj.kind == 'percent' %}تخفیف درصدی{% else %}تخفیف مبلغ ثابت (تومان){% endif %}
+            {% if webinar_code_info.obj.expires_at %}
+            · انقضا: {{ webinar_code_info.obj.expires_at|fa_date:"fa" }}
+            {% else %}
+            · بدون تاریخ انقضا
+            {% endif %}
+          </p>
+          {% include "_association_code_stats.html" with info=webinar_code_info %}
+        </div>
+        {% else %}
+        <div class="ax-empty-code">
+          <div>هنوز کد تخفیف اختصاصی <strong>وبینار / رویداد / کارگاه</strong> برای این انجمن ثبت نشده است.<br>
+            {% if features.collab %}<a href="#collab" class="ax-link" data-ax-goto="collab">درخواست کد تخفیف ←</a>{% else %}<span class="ax-faint">کد انجمن توسط تیم پارس ایکس ثبت می‌شود.</span>{% endif %}</div>
+        </div>
+        {% endif %}
+
+        <div class="ax-box ax-code">
+          <strong>مجموع استفاده ثبت‌شده</strong>
+          <div class="ax-stat" style="background:none;border:0;padding:0;"><b style="font-size:2.2rem;">{{ total_uses|to_fa_digits }}</b><span>ثبت‌نام</span></div>
+          <p class="ax-code__meta">مجموع استفاده‌های موفق از کدهای اختصاصی انجمن</p>
+        </div>
+      </div>
+    </section>
+
+    {# ═════════ دوره‌ها و رویدادهای مشترک ═════════ #}
+    <section class="ax-tabpanel" id="events" role="tabpanel">
+      <div class="ax-two">
+        <div class="ax-box">
+          <h2 class="ax-section__title" style="margin-bottom:14px;">🎓 دوره‌ها و بوت‌کمپ‌های مشترک</h2>
+          {% if joint_bootcamps %}
+          <ul class="ax-minilist">
+            {% for b in joint_bootcamps %}
+            <li><a href="{% url 'core:bootcamp_detail' slug=b.slug %}" class="ax-link-plain">{{ b.title }}</a> <span class="ax-badge ax-badge--gold">{% if b.price %}{{ b.price|price_fa }} تومان{% else %}رایگان{% endif %}</span></li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <p class="ax-muted" style="margin:0;">هنوز دوره مشترکی به این انجمن متصل نشده است.</p>
+          {% endif %}
+        </div>
+        <div class="ax-box">
+          <h2 class="ax-section__title" style="margin-bottom:14px;">🎙 وبینارها، رویدادها و کارگاه‌های مشترک</h2>
+          {% if joint_webinars %}
+          <ul class="ax-minilist">
+            {% for w in joint_webinars %}
+            <li><a href="{{ w.get_absolute_url }}" class="ax-link-plain">{{ w.title }}</a> <span class="ax-badge ax-badge--mint">{{ w.get_event_type_display }}</span></li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <p class="ax-muted" style="margin:0;">هنوز وبینار یا کارگاه مشترکی به این انجمن متصل نشده است.</p>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+
+    {# ═════════ پوسترها و اطلاعیه‌ها ═════════ #}
+    <section class="ax-tabpanel" id="posts" role="tabpanel">
+      {% if features.posts %}
+      <div class="ax-two">
+        <div class="ax-box">
+          <h2 class="ax-section__title" style="margin-bottom:12px;">
+            {% if editing_post %}✏️ ویرایش پوستر / تبلیغ / اطلاعیه{% else %}📌 اشتراک‌گذاری پوستر و اطلاعیه{% endif %}
+          </h2>
+          <div class="ax-note" style="margin-bottom:14px;">
+            <span>ℹ️</span>
+            <span>هر پوستر یا اطلاعیه قبل از نمایش عمومی باید توسط مدیر سایت تأیید شود؛
+              ویرایش محتوای تأییدشده هم دوباره به تأیید نیاز دارد.</span>
+          </div>
+          <form method="post" action="" enctype="multipart/form-data" class="ax-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="save_post">
+            {% if editing_post %}<input type="hidden" name="post_id" value="{{ editing_post.pk }}">{% endif %}
+
+            {% for field in post_form %}
+            {% include "_association_field.html" with field=field %}
+            {% endfor %}
+
+            <div class="ax-preview" id="poster-preview-wrap" {% if not editing_post or not editing_post.poster_image %}hidden{% endif %}>
+              <span class="ax-muted" style="font-size:.82rem;">پیش‌نمایش تصویر:</span><br>
+              <img id="poster-preview-img" alt="پیش‌نمایش تصویر"
+                src="{% if editing_post and editing_post.poster_image %}{{ editing_post.poster_image.url }}{% endif %}">
+            </div>
+
+            <div class="ax-actions" style="margin:0;">
+              <button type="submit" class="btn btn-primary">
+                {% if editing_post %}ذخیره تغییرات محتوا{% else %}ثبت پوستر / اطلاعیه{% endif %}
+              </button>
+              {% if editing_post %}<a href="{% url 'core:association_panel' %}#posts" class="btn btn-ghost">انصراف از ویرایش</a>{% endif %}
+            </div>
+          </form>
+        </div>
+
+        <div>
+          <h2 class="ax-section__title" style="margin-bottom:12px;">محتوای ثبت‌شده‌ی انجمن
+            <span class="ax-badge">{{ post_stats.total|to_fa_digits }}</span></h2>
+          {% if posts %}
+          <div class="ax-feed">
+            {% for p in posts %}
+            <div class="ax-feed__item{% if not p.is_published %} is-hidden{% endif %}">
+              <div class="ax-feed__head">
+                <span class="ax-feed__title">{{ p.title }}</span>
+                <div class="ax-badges">
+                  <span class="ax-badge">{{ p.get_kind_display }}</span>
+                  <span class="ax-badge ax-status-{{ p.status }}">{{ p.get_status_display }}</span>
+                  {% if not p.is_published %}<span class="ax-badge">مخفی</span>{% endif %}
+                </div>
+              </div>
+              {% if p.poster_image %}<img src="{{ p.poster_image.url }}" alt="{{ p.title }}" class="ax-feed__thumb" loading="lazy">{% endif %}
+              <p class="ax-feed__text">{{ p.body }}</p>
+              {% if p.status == 'rejected' and p.rejection_reason %}
+              <div class="ax-reply ax-reply--danger">دلیل رد: {{ p.rejection_reason }}</div>
+              {% endif %}
+              <div class="ax-feed__actions">
+                <a href="{% url 'core:association_panel' %}?edit_post={{ p.pk }}#posts" class="ax-btn-link">ویرایش</a>
+                <form method="post" action="" class="ax-inline">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="toggle_post">
+                  <input type="hidden" name="post_id" value="{{ p.pk }}">
+                  <button type="submit" class="ax-btn-link">{% if p.is_published %}مخفی‌کردن{% else %}انتشار مجدد{% endif %}</button>
+                </form>
+                <form method="post" action="" class="ax-inline" data-confirm="این محتوا برای همیشه حذف شود؟">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="delete_post">
+                  <input type="hidden" name="post_id" value="{{ p.pk }}">
+                  <button type="submit" class="ax-btn-link is-danger">حذف</button>
+                </form>
+                {% if p.status == 'approved' and p.is_published %}
+                <a href="{% url 'core:association_post_detail' p.pk %}" class="ax-btn-link">مشاهده در سایت ↗</a>
+                {% endif %}
+                {% if p.external_url %}<a href="{{ p.external_url }}" target="_blank" rel="noopener" class="ax-btn-link">لینک مرتبط ↗</a>{% endif %}
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="ax-empty"><b>📭</b>هنوز پوستر یا اطلاعیه‌ای ثبت نکرده‌اید.</div>
+          {% endif %}
+        </div>
+      </div>
+      {% else %}
+      {% include "_association_soon.html" with variant="posts" title="پوستر و اطلاعیه‌ی انجمن‌ها" text="این بخش به‌زودی فعال می‌شود؛ انجمن‌ها می‌توانند پوستر، اطلاعیه و تبلیغ رویدادهای خود را ثبت کنند و پس از تأیید تیم پارس ایکس در سایت منتشر شود. تا آن زمان، کد تخفیف و آمار ثبت‌نام‌های انجمن در تب «کدهای تخفیف» در دسترس است." %}
+      {% endif %}
+    </section>
+
+    {# ═════════ درخواست همکاری ═════════ #}
+    <section class="ax-tabpanel" id="collab" role="tabpanel">
+      {% if features.collab %}
+      <div class="ax-two">
+        <div class="ax-box">
+          <h2 class="ax-section__title" style="margin-bottom:12px;">🤝 ارسال درخواست همکاری / کارگاه</h2>
+          <form method="post" action="" class="ax-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create_collab">
+            {% for field in collab_form %}
+            {% include "_association_field.html" with field=field %}
+            {% endfor %}
+            <div class="ax-actions" style="margin:0;"><button type="submit" class="btn btn-primary">ارسال درخواست همکاری</button></div>
+          </form>
+        </div>
+        <div>
+          <h2 class="ax-section__title" style="margin-bottom:12px;">سابقه‌ی درخواست‌ها
+            <span class="ax-badge">{{ collab_requests|length|to_fa_digits }}</span></h2>
+          {% if collab_requests %}
+          <ul class="ax-timeline">
+            {% for req in collab_requests %}
+            <li>
+              <div class="ax-feed__head">
+                <span class="ax-feed__title">{{ req.title }}</span>
+                <span class="ax-badge ax-status-{{ req.status }}">{{ req.get_status_display }}</span>
+              </div>
+              <p class="ax-feed__text" style="margin-top:4px;">{{ req.get_topic_display }}</p>
+              {% if req.admin_reply %}<div class="ax-reply">پاسخ تیم: {{ req.admin_reply }}</div>{% endif %}
+            </li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <div class="ax-empty"><b>💡</b>هنوز درخواستی ارسال نکرده‌اید.</div>
+          {% endif %}
+        </div>
+      </div>
+      {% else %}
+      {% include "_association_soon.html" with variant="collab" title="ارسال درخواست همکاری" text="به‌زودی می‌توانید پیشنهاد دوره، کارگاه یا رویداد مشترک را از همین‌جا برای تیم پارس ایکس ارسال کنید و پاسخ را ببینید. فعلاً برای هماهنگی با تیم پارس ایکس در تماس باشید." %}
+      {% endif %}
+    </section>
+
+    {# ═════════ اطلاعات انجمن ═════════ #}
+    <section class="ax-tabpanel" id="profile" role="tabpanel">
+      <div class="ax-box" style="max-width:760px;">
+        <h2 class="ax-section__title" style="margin-bottom:12px;">✏️ ویرایش اطلاعات انجمن</h2>
+        <form method="post" action="" class="ax-form">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="edit_profile">
+          <div class="ax-form-grid">
+            {% for field in profile_form %}
+            {% include "_association_field.html" with field=field %}
+            {% endfor %}
+          </div>
+          <div class="ax-actions" style="margin:0;"><button type="submit" class="btn btn-primary">ذخیره تغییرات اطلاعات</button></div>
+        </form>
+        <div class="ax-note" style="margin-top:16px;">
+          <span>ℹ️</span>
+          <span>لوگو، معرفی کوتاه و لینک شبکه‌های اجتماعی انجمن توسط تیم پارس ایکس ثبت می‌شود؛
+            {% if features.collab %}برای تغییر آن‌ها از بخش «درخواست همکاری» پیام دهید.{% else %}برای تغییر آن‌ها با تیم پارس ایکس هماهنگ کنید.{% endif %}</span>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

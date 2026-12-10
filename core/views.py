@@ -6,9 +6,12 @@ from django.utils import timezone
 from django.core.validators import ValidationError
 from django.urls import reverse_lazy, reverse
 from django.shortcuts import redirect, render, get_object_or_404
-from .models import Student, VideoLink, Signature, Bootcamp, Enrollment, Session, PaymentRequest, ReferralSource, enroll_student
+from .models import Student, VideoLink, Signature, Bootcamp, Enrollment, Session, PaymentRequest, ReferralSource, DiscountRedemption, enroll_student
+from . import discounts
+from . import certificates_en
+from . import certificate_dates
 from .utils import preview_signature_on_template, generate_certificate_for_student
-from .forms import StudentForm, ExcelUploadForm, CheckForm, SetPasswordForm, LoginPasswordForm, CertificateForm, PaymentForm, StudentProfileForm
+from .forms import StudentForm, ExcelUploadForm, CheckForm, SetPasswordForm, LoginPasswordForm, CertificateForm, PaymentForm, StudentProfileForm, EnglishCertificateForm
 import openpyxl
 from openpyxl.styles import Font, Alignment, PatternFill, Border, Side
 from django.http import HttpResponse, Http404, request
@@ -24,15 +27,6 @@ import traceback
 import secrets
 
 def csrf_failure(request, reason=""):
-    print("\n========== CSRF FAILURE ==========")
-    print("PATH:", request.path)
-    print("METHOD:", request.method)
-    print("USER_AGENT:", request.META.get("HTTP_USER_AGENT"))
-    print("HTTP_COOKIE:", request.META.get("HTTP_COOKIE"))
-    print("COOKIES:", request.COOKIES)
-    print("CSRF_COOKIE:", request.COOKIES.get("csrftoken"))
-    print("REASON:", reason)
-    print("==================================\n")
 
     from django.http import HttpResponseForbidden
     return HttpResponseForbidden("CSRF FAILED")
@@ -45,6 +39,7 @@ class HomeView(TemplateView):
         bootcamps = (
             Bootcamp.objects
             .filter(is_active=True)
+            .prefetch_related('associations')
             .order_by('order', '-created_at')
         )
 
@@ -74,7 +69,7 @@ class BootcampListView(ListView):
     context_object_name = 'bootcamps'
 
     def get_queryset(self):
-        return Bootcamp.objects.filter(is_active=True)
+        return Bootcamp.objects.filter(is_active=True).prefetch_related('associations')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -90,7 +85,7 @@ class BootcampDetailView(DetailView):
     slug_url_kwarg = 'slug'
 
     def get_queryset(self):
-        return Bootcamp.objects.filter(is_active=True)
+        return Bootcamp.objects.filter(is_active=True).prefetch_related('associations')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -150,7 +145,9 @@ class RegisterView(CreateView):
                 student.referred_by = source
                 student.save(update_fields=['referred_by'])
                 
-        # ذخیره‌ی سشن برای احراز هویت
+        # هر حساب دانشجویی نشست نقش انجمن را از دست می‌دهد.
+        self.request.session.pop('association_id', None)
+        self.request.session['account_role'] = 'student'
         self.request.session['auth_student_id'] = student.pk
         self.request.session['student_name'] = student.name
         self.request.session['student_age'] = student.age
@@ -169,6 +166,8 @@ class RegisterView(CreateView):
         existing = getattr(form, 'existing_student', None)
         if existing:
             # کاربر قبلاً ثبت‌نام کرده → ذخیره‌ی اطلاعات توی سشن
+            self.request.session.pop('association_id', None)
+            self.request.session['account_role'] = 'student'
             self.request.session['auth_student_id'] = existing.pk
             self.request.session['student_name'] = existing.name
             self.request.session['student_age'] = existing.age
@@ -469,6 +468,8 @@ class SetPasswordView(PendingStudentMixin, View):
             student.save(update_fields=['password'])
  
             request.session.pop('pending_student_id', None)
+            request.session.pop('association_id', None)
+            request.session['account_role'] = 'student'
             request.session['auth_student_id'] = student.pk
  
             messages.success(request, '✅ رمز عبور شما با موفقیت تنظیم شد و وارد پنل شدید.')
@@ -506,6 +507,8 @@ class LoginPasswordView(PendingStudentMixin, View):
             entered_password = form.cleaned_data['password']
             if check_password(entered_password, student.password):
                 request.session.pop('pending_student_id', None)
+                request.session.pop('association_id', None)
+                request.session['account_role'] = 'student'
                 request.session['auth_student_id'] = student.pk
                 next_url = request.session.pop('next_url', None)
                 return redirect(next_url or 'core:dashboard')
@@ -517,6 +520,7 @@ class LogoutView(View):
     def get(self, request):
         request.session.pop('auth_student_id', None)
         request.session.pop('pending_student_id', None)
+        request.session.pop('account_role', None)
         messages.info(request, 'از حساب کاربری خارج شدید.')
         return redirect('core:check_view')
  
@@ -630,7 +634,7 @@ class EnrolledStudentRequiredMixin(StudentSessionRequiredMixin):
             request.resolver_match.url_name
             if request.resolver_match else None
         )
-        if not enrollment.is_active and current_url_name != 'registration_payment':
+        if not enrollment.is_active and current_url_name not in ('registration_payment', 'registration_discount'):
             messages.info(
                 request,
                 'برای دسترسی به دوره، ابتدا هزینه‌ی ثبت‌نام را پرداخت کنید.'
@@ -648,8 +652,52 @@ class EnrolledStudentRequiredMixin(StudentSessionRequiredMixin):
             request, *args, **kwargs
         )
 
+DISCOUNT_ATTEMPTS_PER_MINUTE = 10
+
+
+def _discount_throttled(student_id):
+    """سقف تلاش برای وارد کردن کد تخفیف (جلوگیری از حدس‌زدن کدها)."""
+    from django.core.cache import cache
+    key = f'discount-try:{student_id}'
+    cache.add(key, 0, 60)
+    try:
+        count = cache.incr(key)
+    except ValueError:
+        cache.set(key, 1, 60)
+        count = 1
+    return count > DISCOUNT_ATTEMPTS_PER_MINUTE
+
+
+MSG_DISCOUNT_THROTTLED = 'تعداد تلاش‌ها زیاد است؛ یک دقیقه صبر کن و دوباره امتحان کن.'
+
+
+def _money_context(enrollment):
+    bootcamp = enrollment.bootcamp
+    cert = bootcamp.certificate_fee if enrollment.with_certificate else 0
+    return {
+        'price': bootcamp.price,
+        'certificate_fee': cert,
+        'total': discounts.registration_total(enrollment),
+    }
+
+
 class RegistrationPaymentView(EnrolledStudentRequiredMixin, View):
     template_name = 'registration_payment.html'
+
+    def _render(self, request, discount_code='', error=None):
+        enrollment = request.enrollment
+        ctx = {
+            'bootcamp': request.bootcamp,
+            'student': request.student,
+            'enrollment': enrollment,
+            'discount_code': discount_code,
+            'apply_url': reverse('core:registration_discount', args=[request.bootcamp.slug]),
+        }
+        ctx.update(_money_context(enrollment))
+        ctx['final'] = ctx['total']
+        if error:
+            ctx['discount_error'] = error
+        return render(request, self.template_name, ctx)
 
     def get(self, request, slug):
         enrollment = request.enrollment
@@ -668,13 +716,7 @@ class RegistrationPaymentView(EnrolledStudentRequiredMixin, View):
             )
             return redirect(bootcamp.get_absolute_url())
 
-        # فرم
-        return render(request, self.template_name, {
-            'bootcamp': bootcamp,
-            'student': request.student,
-            'enrollment': enrollment,
-            'price': bootcamp.price,
-        })
+        return self._render(request)
 
     def post(self, request, slug):
         enrollment = request.enrollment
@@ -693,26 +735,118 @@ class RegistrationPaymentView(EnrolledStudentRequiredMixin, View):
             return redirect('core:bootcamp_panel', slug=slug)
 
         tracking = request.POST.get('tracking_code', '').strip()
-        if not tracking or len(tracking) < 4:
+        code_raw = request.POST.get('discount_code', '').strip()
+
+        # ─── مبلغ نهایی (با پیش‌نمایش بدون قفل) ───
+        total = discounts.registration_total(enrollment)
+        final = total
+        if code_raw:
+            if _discount_throttled(request.student.pk):
+                return self._render(request, code_raw, MSG_DISCOUNT_THROTTLED)
+            try:
+                final = discounts.quote(code_raw, enrollment)['final']
+            except discounts.DiscountError as e:
+                return self._render(request, code_raw, str(e))
+
+        if final > 0 and len(tracking) < 4:
             messages.error(request, 'کد پیگیری معتبر وارد کنید.')
-            return redirect('core:registration_payment', slug=slug)
+            return self._render(request, code_raw)
 
-        # ─── ذخیره ───
-        enrollment.registration_tracking_code = tracking
-        enrollment.registration_payment_submitted = True
-        enrollment.save(update_fields=[
-            'registration_tracking_code',
-            'registration_payment_submitted',
-        ])
+        # ─── ذخیره (استفاده از کد با قفل؛ اگر در این فاصله پر شد، خطا) ───
+        try:
+            with transaction.atomic():
+                result = None
+                if code_raw:
+                    result = discounts.redeem(code_raw, enrollment)
+                    final = result['final']
+                else:
+                    DiscountRedemption.objects.filter(enrollment=enrollment).delete()
+                    final = total
 
+                enrollment.registration_amount_due = final
+                enrollment.certificate_in_registration = (
+                    enrollment.with_certificate and bootcamp.certificate_fee > 0)
+                enrollment.registration_payment_submitted = True
+                if final > 0:
+                    enrollment.registration_tracking_code = tracking
+                    fields = ['registration_tracking_code']
+                else:
+                    # تخفیف ۱۰۰٪: چیزی برای پرداخت نیست → همین‌جا فعال می‌شود
+                    enrollment.registration_tracking_code = f'DISCOUNT-{result["code"]}' if result else 'DISCOUNT-FREE'
+                    fields = ['registration_tracking_code']
+                    locked = Bootcamp.objects.select_for_update().get(pk=bootcamp.pk)
+                    if locked.remaining_capacity is not None and locked.remaining_capacity <= 0:
+                        raise discounts.DiscountError('ظرفیت این دوره تکمیل شده است.')
+                    enrollment.is_active = True
+                    enrollment.registration_paid_at = timezone.now()
+                    fields += ['is_active', 'registration_paid_at']
+                    if locked.remaining_capacity is not None:
+                        locked.remaining_capacity -= 1
+                        locked.save(update_fields=['remaining_capacity'])
+                enrollment.save(update_fields=fields + [
+                    'registration_amount_due', 'certificate_in_registration',
+                    'registration_payment_submitted'])
+        except discounts.DiscountError as e:
+            return self._render(request, code_raw, str(e))
+
+        if enrollment.is_active:
+            messages.success(request, '✅ ثبت‌نام شما با کد تخفیف فعال شد.')
+            return redirect('core:bootcamp_panel', slug=slug)
         messages.success(
             request,
             '✅ درخواست پرداخت ثبت شد. پس از تأیید پشتیبانی، ثبت‌نام فعال می‌شود.'
         )
         return redirect(bootcamp.get_absolute_url())
-    
+
+
+class RegistrationDiscountView(EnrolledStudentRequiredMixin, View):
+    """پیش‌نمایش کد تخفیف (JSON) برای دکمه‌ی «اعمال» در صفحه‌ی پرداخت. چیزی ثبت نمی‌کند."""
+
+    stage = discounts.STAGE_REGISTRATION
+
+    def post(self, request, slug):
+        from django.http import JsonResponse
+        from .templatetags.persian import price_fa
+        enrollment = request.enrollment
+        if self.stage == discounts.STAGE_REGISTRATION:
+            settled = enrollment.is_active or enrollment.registration_payment_submitted
+        else:
+            settled = (enrollment.certificate_in_registration or enrollment.is_certified
+                       or PaymentRequest.objects.filter(enrollment=enrollment).exists())
+        if settled:
+            return JsonResponse({'ok': False, 'message': 'این پرداخت دیگر قابل ویرایش نیست.'}, status=409)
+        if _discount_throttled(request.student.pk):
+            return JsonResponse({'ok': False, 'message': MSG_DISCOUNT_THROTTLED}, status=429)
+        try:
+            q = discounts.quote(request.POST.get('discount_code', ''), enrollment, self.stage)
+        except discounts.DiscountError as e:
+            return JsonResponse({'ok': False, 'message': str(e)}, status=400)
+        return JsonResponse({
+            'ok': True,
+            'code': q['code'],
+            'total': q['total'], 'discount': q['discount'], 'final': q['final'],
+            'total_display': price_fa(q['total']),
+            'discount_display': price_fa(q['discount']),
+            'final_display': price_fa(q['final']),
+            'message': 'کد تخفیف اعمال شد.' if q['final'] else 'کد تخفیف اعمال شد؛ مبلغی برای پرداخت نمانده است.',
+        })
+
+
+class CertificateDiscountView(RegistrationDiscountView):
+    """همان پیش‌نمایش، برای مرحله‌ی پرداخت مدرک."""
+    stage = discounts.STAGE_CERTIFICATE
+
+
 class StudentDashboardView(StudentSessionRequiredMixin, TemplateView):
     template_name = 'student_dashboard.html'
+
+    @staticmethod
+    def _game_level(student, enrollments):
+        """سطح سراسری؛ فقط اگر دانشجو در دوره‌ی گیمیفای‌شده‌ای ثبت‌نام فعال دارد."""
+        from . import gamify
+        if not any(e.is_active and e.bootcamp.is_gamified for e in enrollments):
+            return None
+        return gamify.student_level(student.pk)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -722,6 +856,10 @@ class StudentDashboardView(StudentSessionRequiredMixin, TemplateView):
             'student': student,
             'enrollments': enrollments,
             'enrollments_count': enrollments.count(),
+            'game_level': self._game_level(student, enrollments),
+            'webinar_registrations': (
+                student.webinar_registrations.exclude(status='cancelled')
+                .select_related('webinar').order_by('-webinar__starts_at')),
             'title': 'پنل کاربری',
         })
         return context
@@ -733,9 +871,19 @@ class BootcampPanelView(EnrolledStudentRequiredMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         bootcamp = self.request.bootcamp
         enrollment = self.request.enrollment
-        sessions = bootcamp.sessions.all()
+        sessions = list(bootcamp.sessions.all())
+        if bootcamp.is_gamified:
+            from . import gamify as g
+            for session in sessions:
+                blocked_by = g.first_incomplete_prerequisite_session(enrollment, session)
+                session.can_access = blocked_by is None
+                session.locked_by_number = blocked_by.number if blocked_by else None
+        else:
+            for session in sessions:
+                session.can_access = True
+                session.locked_by_number = None
 
-        total = sessions.count()
+        total = len(sessions)
         passed = enrollment.passed_sessions_count
 
         context.update({
@@ -761,20 +909,40 @@ class SessionDetailView(EnrolledStudentRequiredMixin, TemplateView):
             first=Min('number'),
             last=Max('number'),
         )
+        next_session_locked = False
+        if bootcamp.is_gamified:
+            from . import gamify as g
+            next_session_locked = not g.session_stages_completed(
+                self.request.enrollment, session
+            )
+
         context.update({
             'session': session,
             'bootcamp': bootcamp,
             'total_sessions': bootcamp.sessions.count(),
             'first_session_number': bounds['first'] or 0,
             'last_session_number': bounds['last'] or 0,
+            'next_session_locked': next_session_locked,
             'title': session.title,
         })
         return context
 
+def _save_certificate_identity(enrollment, student, form):
+    """
+    نام فارسیِ واردشده روی «ثبت‌نام» ذخیره می‌شود (نام پروفایل دست نمی‌خورد).
+    کد ملی از پروفایل می‌آید؛ فقط اگر پروفایل نداشت و کاربر وارد کرد، روی پروفایل ذخیره می‌شود.
+    """
+    enrollment.certificate_name = form.cleaned_data['name']
+    enrollment.save(update_fields=['certificate_name'])
+    if not form.profile_code:
+        student.national_code = form.cleaned_data['national_code']
+        student.save(update_fields=['national_code'])
+
+
 class CertificateView(EnrolledStudentRequiredMixin, View):
     template_name = 'certificate.html'
 
-    def _build_context(self, request, form=None):
+    def _build_context(self, request, form=None, en_form=None):
         enrollment = request.enrollment
         student = request.student
         bootcamp = request.bootcamp
@@ -786,22 +954,29 @@ class CertificateView(EnrolledStudentRequiredMixin, View):
             'bootcamp': bootcamp,
             'enrollment': enrollment,
             'fee': fee,
+            'profile_code': student.national_code if (student.national_code or '').isdigit() and len(student.national_code) == 10 else '',
         }
 
         # حالت ۱: مدرک آمادهی دانلود
         if enrollment.is_certified and enrollment.certificate_file:
             base.update({
                 'mode': 'download',
-                'certificate_url': enrollment.certificate_file.url,
+                'certificate_url': reverse('core:certificate_image', args=[bootcamp.slug, 'fa']),
+                'certificate_en_url': (reverse('core:certificate_image', args=[bootcamp.slug, 'en'])
+                                       if enrollment.certificate_file_en else ''),
+                'en_available': bool(certificates_en.english_title(bootcamp)),
+                'en_form': en_form or EnglishCertificateForm(),
             })
             return base
         
+        if enrollment.is_certified and not enrollment.certificate_file and not enrollment.is_completed:
+            # پرداخت مدرک تأیید شده، ولی هنوز همه‌ی جلسات برگزار نشده
+            base.update({'mode': 'not_ready', 'payment_verified': True})
+            return base
+
         if enrollment.is_certified and not enrollment.certificate_file:
                     if form is None:
-                        form = CertificateForm(initial={
-                            'name': student.name,
-                            'national_code': student.national_code or '',
-                        })
+                        form = CertificateForm(profile_code=student.national_code)
                     base.update({
                         'mode': 'form',
                         'form': form,
@@ -829,11 +1004,9 @@ class CertificateView(EnrolledStudentRequiredMixin, View):
 
         # حالت ۵: رایگان → فرم نام + کد ملی
         if form is None:
-            form = CertificateForm(initial={
-                'name': student.name,
-                'national_code': student.national_code or '',
-            })
-        base.update({'mode': 'form', 'form': form})
+            form = CertificateForm(profile_code=student.national_code)
+        base.update({'mode': 'form', 'form': form,
+                     'already_paid': enrollment.certificate_in_registration})
         return base
 
     def get(self, request, slug):
@@ -843,7 +1016,8 @@ class CertificateView(EnrolledStudentRequiredMixin, View):
         payment = PaymentRequest.objects.filter(enrollment=enrollment).exists()
 
         # اگه پولی و کاربر با مدرک ثبتنام کرده و پرداخت ثبت نشده → برو صفحهی پرداخت
-        if fee > 0 and enrollment.with_certificate and not payment and not enrollment.is_certified:
+        if (fee > 0 and enrollment.with_certificate and not payment and not enrollment.is_certified
+                and not enrollment.certificate_in_registration):
             return redirect('core:certificate_payment', slug=slug)
 
         return render(request, self.template_name, self._build_context(request))
@@ -859,7 +1033,7 @@ class CertificateView(EnrolledStudentRequiredMixin, View):
             return redirect('core:certificate', slug=slug)
 
         # ─── گارد: اگه پولی و پرداخت تأیید نشده، مدرک صادر نکن ───
-        if fee > 0 and not Enrollment.is_certified:
+        if fee > 0 and not (enrollment.is_certified or enrollment.certificate_in_registration):
             messages.error(
                 request,
                 'برای صدور این مدرک، ابتدا هزینه را پرداخت و تأیید کنید.'
@@ -867,17 +1041,18 @@ class CertificateView(EnrolledStudentRequiredMixin, View):
             return redirect('core:certificate', slug=slug)
 
         # ─── فقط مدرک رایگان ───
-        form = CertificateForm(request.POST)
+        form = CertificateForm(request.POST, profile_code=student.national_code)
         if not form.is_valid():
             return render(request, self.template_name,
                           self._build_context(request, form=form))
 
-        student.name = form.cleaned_data['name']
-        student.national_code = form.cleaned_data['national_code']
-        student.save(update_fields=['name', 'national_code'])
+        _save_certificate_identity(enrollment, student, form)
 
         if not enrollment.is_completed:
-            messages.error(request, 'هنوز واجد شرایط دریافت مدرک نیستید.')
+            messages.error(
+                request,
+                f'هنوز همه‌ی جلسات دوره برگزار نشده ({enrollment.passed_sessions_count} از '
+                f'{bootcamp.sessions.count()}). مدرک بعد از برگزاری آخرین جلسه قابل صدور است.')
             return redirect('core:certificate', slug=slug)
 
         try:
@@ -898,75 +1073,163 @@ class CertificateView(EnrolledStudentRequiredMixin, View):
 
         return redirect('core:certificate', slug=slug)
 
+class CertificateImageView(EnrolledStudentRequiredMixin, View):
+    """
+    تصویر مدرک با «تاریخ همین لحظه» (پویا).
+    فایل ذخیره‌شده دست نمی‌خورد؛ هر بار که کاربر مدرک را می‌بیند، دانلود یا چاپ می‌کند،
+    تاریخ بالا-چپ با تاریخ امروز بازنویسی می‌شود. ?download=1 → دانلود.
+    """
+
+    def get(self, request, slug, lang):
+        enrollment = request.enrollment
+        if lang == 'en':
+            stored = enrollment.certificate_file_en
+            erase = not request.bootcamp.certificate_template_en
+        elif lang == 'fa':
+            stored = enrollment.certificate_file
+            erase = True
+        else:
+            raise Http404
+        if not (enrollment.is_certified and stored):
+            raise Http404
+        try:
+            data = certificate_dates.render_with_current_date(stored, lang, erase=erase)
+        except (FileNotFoundError, OSError):
+            raise Http404
+        resp = HttpResponse(data, content_type='image/jpeg')
+        resp['Cache-Control'] = 'private, no-store, max-age=0'
+        if request.GET.get('download'):
+            resp['Content-Disposition'] = f'attachment; filename="certificate-{lang}-{slug}.jpg"'
+        return resp
+
+
+class CertificateEnglishView(CertificateView):
+    """صدور مدرک انگلیسی (بعد از صدور مدرک فارسی)."""
+
+    def get(self, request, slug):
+        return redirect('core:certificate', slug=slug)
+
+    def post(self, request, slug):
+        enrollment = request.enrollment
+        if not (enrollment.is_certified and enrollment.certificate_file):
+            messages.error(request, 'ابتدا باید مدرک فارسی صادر شود.')
+            return redirect('core:certificate', slug=slug)
+        if not certificates_en.english_title(request.bootcamp):
+            messages.error(request, 'عنوان انگلیسی این دوره هنوز ثبت نشده؛ با پشتیبانی تماس بگیرید.')
+            return redirect('core:certificate', slug=slug)
+        if enrollment.certificate_file_en:
+            messages.error(request, 'مدرک انگلیسی قبلاً صادر شده است.')
+            return redirect('core:certificate', slug=slug)
+
+        form = EnglishCertificateForm(request.POST)
+        if not form.is_valid():
+            ctx = self._build_context(request, en_form=form)
+            ctx['open_en'] = True
+            return render(request, self.template_name, ctx)
+        try:
+            certificates_en.issue_english_certificate(enrollment, form.cleaned_data['name_en'])
+            messages.success(request, '✅ مدرک انگلیسی شما صادر شد.')
+        except Exception as e:
+            messages.error(request, f'خطا در ساخت مدرک انگلیسی: {e}')
+        return redirect(reverse('core:certificate', args=[slug]) + '?lang=en')
+
+
 class CertificatePaymentView(EnrolledStudentRequiredMixin, View):
-    """صفحهی جدا برای پرداخت هزینهی مدرک + ثبت اطلاعات چاپ روی مدرک."""
+    """صفحهی جدا برای پرداخت هزینهی مدرک + ثبت اطلاعات چاپ روی مدرک (با کد تخفیف)."""
 
     template_name = 'certificate_payment.html'
+
+    def _render(self, request, form, discount_code='', error=None):
+        enrollment = request.enrollment
+        fee = request.bootcamp.certificate_fee
+        ctx = {
+            'form': form,
+            'student': request.student,
+            'bootcamp': request.bootcamp,
+            'enrollment': enrollment,
+            'fee': fee,
+            'final': fee,
+            'discount_code': discount_code,
+            'apply_url': reverse('core:certificate_discount', args=[request.bootcamp.slug]),
+        }
+        if error:
+            ctx['discount_error'] = error
+        return render(request, self.template_name, ctx)
 
     def get(self, request, slug):
         enrollment = request.enrollment
         student = request.student
-        bootcamp = request.bootcamp
 
         # اگه مدرک صادر شده، برو صفحهی مدرک
         if enrollment.is_certified and enrollment.certificate_file:
             return redirect('core:certificate', slug=slug)
 
-        # اگه پرداخت قبلاً ثبت شده، برو صفحهی مدرک (pending)
-        if PaymentRequest.objects.filter(enrollment=enrollment).exists():
+        # اگه پرداخت قبلاً ثبت شده (یا همراه ثبت‌نام / با تخفیف کامل تسویه شده)، برو صفحهی مدرک
+        if (enrollment.certificate_in_registration
+                or PaymentRequest.objects.filter(enrollment=enrollment).exists()):
             return redirect('core:certificate', slug=slug)
 
-        form = CertificateForm(initial={
-            'name': student.name,
-            'national_code': student.national_code or '',
-        })
-
-        return render(request, self.template_name, {
-            'form': form,
-            'student': student,
-            'bootcamp': bootcamp,
-            'enrollment': enrollment,
-            'fee': bootcamp.certificate_fee,
-        })
+        return self._render(request, None)
 
     def post(self, request, slug):
         enrollment = request.enrollment
         student = request.student
-        bootcamp = request.bootcamp
 
-        form = CertificateForm(request.POST)
+        if enrollment.certificate_in_registration:
+            return redirect('core:certificate', slug=slug)
+
+        # نام و کد ملی اینجا گرفته نمی‌شود؛ بعد از تأیید پرداخت، در صفحه‌ی مدرک وارد می‌شود.
+        form = None
         tracking = request.POST.get('tracking_code', '').strip()
+        code_raw = request.POST.get('discount_code', '').strip()
 
-        if not form.is_valid():
-            return render(request, self.template_name, {
-                'form': form, 'student': student,
-                'bootcamp': bootcamp, 'enrollment': enrollment,
-                'fee': bootcamp.certificate_fee,
-            })
+        # ─── مبلغ نهایی (پیش‌نمایش بدون قفل) ───
+        fee = request.bootcamp.certificate_fee
+        final = fee
+        if code_raw:
+            if _discount_throttled(student.pk):
+                return self._render(request, form, code_raw, MSG_DISCOUNT_THROTTLED)
+            try:
+                final = discounts.quote(code_raw, enrollment, discounts.STAGE_CERTIFICATE)['final']
+            except discounts.DiscountError as e:
+                return self._render(request, form, code_raw, str(e))
 
-        if not tracking:
+        if final > 0 and not tracking:
             messages.error(request, 'کد پیگیری پرداخت را وارد کنید.')
-            return render(request, self.template_name, {
-                'form': form, 'student': student,
-                'bootcamp': bootcamp, 'enrollment': enrollment,
-                'fee': bootcamp.certificate_fee,
-            })
+            return self._render(request, form, code_raw)
 
-        # ذخیرهی نام و کد ملی روی پروفایل
-        student.name = form.cleaned_data['name']
-        student.national_code = form.cleaned_data['national_code']
-        student.save(update_fields=['name', 'national_code'])
+        # ─── ذخیره ───
+        try:
+            with transaction.atomic():
+                if code_raw:
+                    final = discounts.redeem(code_raw, enrollment, discounts.STAGE_CERTIFICATE)['final']
+                else:
+                    DiscountRedemption.objects.filter(enrollment=enrollment).delete()
+                    final = fee
 
-        # ساخت درخواست پرداخت
-        PaymentRequest.objects.update_or_create(
-            enrollment=enrollment,
-            defaults={'tracking_code': tracking},
-        )
+                if final > 0:
+                    PaymentRequest.objects.update_or_create(
+                        enrollment=enrollment,
+                        defaults={'tracking_code': tracking, 'amount_due': final},
+                    )
+                else:
+                    # تخفیف کامل: چیزی برای پرداخت نیست؛ مدرک بدون پرداخت تسویه می‌شود
+                    enrollment.with_certificate = True
+                    enrollment.certificate_in_registration = True
+                    enrollment.save(update_fields=['with_certificate', 'certificate_in_registration'])
+        except discounts.DiscountError as e:
+            return self._render(request, form, code_raw, str(e))
 
-        messages.success(
-            request,
-            '✅ درخواست پرداخت شما ثبت شد. پس از تأیید توسط پشتیبانی، مدرک صادر میشود.'
-        )
+        if final > 0:
+            messages.success(
+                request,
+                '✅ درخواست پرداخت شما ثبت شد. پس از تأیید توسط پشتیبانی، مدرک صادر میشود.'
+            )
+        else:
+            messages.success(
+                request,
+                '✅ کد تخفیف اعمال شد و مبلغی برای پرداخت نمانده. مدرک پس از پایان دوره قابل دریافت است.'
+            )
         return redirect('core:certificate', slug=slug)
 
 class ProfileEditView(StudentSessionRequiredMixin, View):
@@ -1121,6 +1384,12 @@ class CertificateVerifyView(TemplateView):
         )
 
         if not enrollment:
+            from .models import WebinarRegistration
+            wreg = (WebinarRegistration.objects.select_related('student', 'webinar')
+                    .filter(certificate_tracking_code=code, certificate_issued_at__isnull=False).first())
+            if wreg:
+                context['webinar_reg'] = wreg
+                return render(request, self.template_name, context)
             context['not_found'] = True
             return render(request, self.template_name, context)
 

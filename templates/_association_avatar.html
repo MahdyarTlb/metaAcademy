@@ -1,0 +1,1 @@
+{% load association_ui %}<span class="ax-avatar ax-hue-{{ a.pk|hue }} {{ size }}" aria-hidden="true">{% if a.logo %}<img src="{{ a.logo.url }}" alt="" loading="lazy">{% else %}{{ a|monogram }}{% endif %}</span>

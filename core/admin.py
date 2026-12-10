@@ -11,6 +11,11 @@ from .models import (
     PaymentRequest, Signature, ReferralSource,
 )
 from .utils import generate_certificate_for_student
+from . import certificates_en
+from .admin_gamify import ChallengeInline, QuizQuestionInline, gamify_links
+from . import admin_discount  # noqa: F401  (ثبت ادمین کد تخفیف)
+from . import admin_association  # noqa: F401  (ثبت ادمین انجمن‌ها)
+from . import admin_webinar  # noqa: F401  (ثبت ادمین وبینار)
 
 from django_jalali.admin.filters import JDateFieldListFilter
 from django_jalali.templatetags import jformat
@@ -24,51 +29,31 @@ from jalali_date.widgets import AdminJalaliDateWidget
 # ═══════════════════════════════════════════════════════
 
 def verify_payment_and_issue_certificate(modeladmin, request, queryset):
-    """تأیید پرداخت + صدور مدرک برای ثبت‌نام‌های انتخاب‌شده."""
+    """
+    تأیید پرداخت. مدرک اینجا ساخته نمی‌شود: دانشجو در صفحه‌ی مدرک نامش را وارد می‌کند
+    و خودِ مدرک همان‌جا صادر می‌شود (دقیقاً مثل دوره‌ی رایگان).
+    """
     count = 0
     skipped = 0
-    errors = []
-
-    # اگه queryset از نوع PaymentRequest باشه، تبدیل کن به Enrollment
     if queryset.model.__name__ == 'PaymentRequest':
         enrollment_ids = queryset.values_list('enrollment_id', flat=True)
         queryset = Enrollment.objects.filter(pk__in=enrollment_ids)
 
-    for enrollment in queryset.select_related('student', 'bootcamp'):
-        if enrollment.is_certified and enrollment.certificate_file:
+    for enrollment in queryset:
+        if enrollment.is_certified:
             skipped += 1
             continue
-        try:
-            if not enrollment.student.national_code:
-                errors.append(
-                    f'{enrollment.student.name} ({enrollment.bootcamp.title}): '
-                    f'کد ملی ثبت نشده — کاربر باید اول فرم پرداخت رو پر کنه'
-                )
-                continue
-
-            cert_content = generate_certificate_for_student(enrollment)
-            if enrollment.certificate_file:
-                enrollment.certificate_file.delete(save=False)
-            enrollment.certificate_file.save(cert_content.name, cert_content, save=False)
-            enrollment.is_certified = True
-            enrollment.with_certificate = True
-            enrollment.certificate_issued_at = timezone.now()
-            enrollment.save(update_fields=[
-                'certificate_file', 'is_certified',
-                'with_certificate', 'certificate_issued_at',
-            ])
-            count += 1
-        except Exception as e:
-            errors.append(f'{enrollment.student.name} ({enrollment.bootcamp.title}): {e}')
+        enrollment.is_certified = True
+        enrollment.with_certificate = True
+        enrollment.save(update_fields=['is_certified', 'with_certificate'])
+        count += 1
 
     if count:
-        messages.success(request, f'✅ مدرک برای {count} دانشجو صادر شد.')
+        messages.success(request, f'✅ پرداخت {count} دانشجو تأیید شد؛ دانشجو از صفحه‌ی مدرک نامش را وارد و مدرک را صادر می‌کند.')
     if skipped:
-        messages.info(request, f'ℹ️ {skipped} مورد از قبل مدرک داشتند و رد شدند.')
-    for err in errors:
-        messages.warning(request, f'⚠️ {err}')
+        messages.info(request, f'ℹ️ {skipped} مورد از قبل تأیید شده بود.')
 
-verify_payment_and_issue_certificate.short_description = '✅ تأیید پرداخت و صدور مدرک'
+verify_payment_and_issue_certificate.short_description = '✅ تأیید پرداخت پول مدرک (دانشجو خودش مدرک را صادر می‌کند)'
 
 
 def regenerate_certificates(modeladmin, request, queryset):
@@ -76,7 +61,7 @@ def regenerate_certificates(modeladmin, request, queryset):
     count = 0
     errors = []
     for enrollment in queryset.select_related('student', 'bootcamp'):
-        if not enrollment.is_certified:
+        if not (enrollment.is_certified and enrollment.certificate_file):
             continue
         try:
             cert_content = generate_certificate_for_student(enrollment)
@@ -84,6 +69,8 @@ def regenerate_certificates(modeladmin, request, queryset):
                 enrollment.certificate_file.delete(save=False)
             enrollment.certificate_file.save(cert_content.name, cert_content, save=False)
             enrollment.save(update_fields=['certificate_file'])
+            if enrollment.certificate_file_en and enrollment.cert_name_en:
+                certificates_en.issue_english_certificate(enrollment, enrollment.cert_name_en)
             count += 1
         except Exception as e:
             errors.append(f'{enrollment.student.name}: {e}')
@@ -104,10 +91,13 @@ def revoke_certificate(modeladmin, request, queryset):
         if enrollment.certificate_file:
             enrollment.certificate_file.delete(save=False)
         enrollment.certificate_file = None
+        if enrollment.certificate_file_en:
+            enrollment.certificate_file_en.delete(save=False)
+        enrollment.certificate_file_en = None
         enrollment.is_certified = False
         enrollment.certificate_issued_at = None
         enrollment.save(update_fields=[
-            'certificate_file', 'is_certified', 'certificate_issued_at'
+            'certificate_file', 'certificate_file_en', 'is_certified', 'certificate_issued_at'
         ])
         count += 1
     messages.warning(request, f'🗑️ مدرک {count} مورد لغو و حذف شد.')
@@ -117,7 +107,7 @@ revoke_certificate.short_description = '🗑️ لغو مدرک و حذف فای
 
 @transaction.atomic
 def approve_registration_payment(modeladmin, request, queryset):
-    """تأیید پرداخت ثبت‌نام + فعال‌سازی."""
+    """تأیید پرداخت پول دوره + فعال‌سازی ثبت‌نام."""
     count = 0
     errors = []
     for enrollment in queryset.select_related('student', 'bootcamp'):
@@ -145,7 +135,7 @@ def approve_registration_payment(modeladmin, request, queryset):
     for err in errors:
         messages.warning(request, f'⚠️ {err}')
 
-approve_registration_payment.short_description = '✅ تأیید پرداخت و فعال‌سازی ثبت‌نام'
+approve_registration_payment.short_description = '✅ تأیید پرداخت پول دوره (فعال‌سازی ثبت‌نام)'
 
 def reset_payment_submission(modeladmin, request, queryset):
     """ریست کردن کد پیگیری برای ارسال مجدد توسط کاربر."""
@@ -206,17 +196,18 @@ class BootcampAdmin(admin.ModelAdmin):
         'capacity_display', 'is_active', 'is_registration_open', 'order',
     ]
     list_editable = ['is_active', 'is_registration_open', 'order']
-    list_filter = ['is_active', 'is_registration_open', ('start_date', JDateFieldListFilter),]
+    list_filter = ['is_active', 'is_registration_open', 'is_gamified', 'associations', ('start_date', JDateFieldListFilter),]
     search_fields = ['title', 'slug', 'subtitle', 'summary', 'teacher']
     prepopulated_fields = {'slug': ('title',)}
     readonly_fields = ['created_at', 'remaining_capacity', 'stats_display']
     inlines = [SessionInline]
     ordering = ['order', '-created_at']
+    filter_horizontal = ['associations']
 
     fieldsets = (
         ('اطلاعات اصلی', {
             'fields': (
-                'title', 'slug', 'subtitle', 'summary',
+                'title', 'title_en', 'slug', 'subtitle', 'summary',
                 'description', 'cover_image', 'teacher',
             ),
         }),
@@ -229,7 +220,7 @@ class BootcampAdmin(admin.ModelAdmin):
             'description': 'ظرفیت باقی‌مانده خودکار با هر ثبت‌نام کم می‌شه.',
         }),
         ('🎓 مدرک', {
-            'fields': ('certificate_fee', 'certificate_template'),
+            'fields': ('certificate_fee', 'certificate_template', 'certificate_template_en', 'certificate_hours'),
             'description': (
             'صفر = مدرک رایگان (در فرم ثبت‌نام فقط گزینه‌ی «با مدرک» نمایش داده می‌شه). '
             'بیشتر از صفر = هنگام ثبت‌نام، دو گزینه «بدون مدرک» و «با مدرک» به کاربر نشون داده می‌شه.')
@@ -241,8 +232,16 @@ class BootcampAdmin(admin.ModelAdmin):
                 'برای هر دوره می‌تونی گروه جدا بسازی.'
             ),
         }),
+        ('🤝 انجمن‌های همکار', {
+            'fields': ('associations',),
+            'description': 'دوره‌ی مشترک می‌تواند با چند انجمن برگزار شود. فقط انجمن‌های فعال در صفحه‌ی دوره نمایش داده می‌شوند.',
+        }),
         ('آمار', {
             'fields': ('stats_display',),
+        }),
+        ('🎮 گیمیفیکیشن', {
+            'fields': ('is_gamified',),
+            'description': 'برای دوره‌هایی که مأموریت، کوییز و همزاد دیجیتال دارن فعال کن.',
         }),
         ('نمایش', {
             'fields': ('is_active', 'order', 'created_at'),
@@ -334,6 +333,8 @@ class SessionAdmin(admin.ModelAdmin):
     list_select_related = ['bootcamp']
     autocomplete_fields = ['bootcamp']
     date_hierarchy = 'date'
+    inlines = [ChallengeInline, QuizQuestionInline]
+    readonly_fields = ['gamify_links']
 
     fieldsets = (
         ('شناسه', {
@@ -345,7 +346,15 @@ class SessionAdmin(admin.ModelAdmin):
         ('محتوا و لینک‌ها', {
             'fields': ('video_url', 'chat_url', 'description'),
         }),
+        ('🎮 مأموریت و کوییز', {
+            'fields': ('quiz_count', 'gamify_links'),
+            'description': 'مأموریت‌ها و سوال‌های این جلسه پایین صفحه فهرست می‌شن.',
+        }),
     )
+
+    @admin.display(description='افزودن سریع')
+    def gamify_links(self, obj):
+        return gamify_links(obj)
 
     def bootcamp_link(self, obj):
         url = reverse('admin:core_bootcamp_change', args=[obj.bootcamp_id])
@@ -390,7 +399,7 @@ class SessionAdmin(admin.ModelAdmin):
 @admin.register(Enrollment)
 class EnrollmentAdmin(admin.ModelAdmin):
     list_display = [
-        'student_link', 'bootcamp_link', 'progress_display', 'referral_source_display', 'registration_status', 'registration_tracking_code', 'certificate_choice_display',
+        'student_link', 'bootcamp_link', 'progress_display', 'referral_source_display', 'registration_status', 'registration_tracking_code', 'registration_amount_due', 'certificate_choice_display',
         'is_certified', 'certificate_link', 'created_at_jalali',
     ]
     list_filter = ['is_active', 'is_certified', 'with_certificate', 'bootcamp', 'created_at']
@@ -422,7 +431,7 @@ class EnrollmentAdmin(admin.ModelAdmin):
         }),
         ('مدرک', {
             'fields': (
-                'is_certified', 'certificate_file',
+                'is_certified', 'certificate_file', 'certificate_file_en',
                 'certificate_issued_at', 'certificate_preview',
             ),
             'classes': ('wide',),
@@ -559,7 +568,7 @@ class StudentAdmin(admin.ModelAdmin):
 
     fieldsets = (
         ('اطلاعات شخصی', {
-            'fields': ('name', 'age', 'national_code', 'phone_number', 'email', 'password'),
+            'fields': ('name', 'name_en', 'age', 'national_code', 'phone_number', 'email', 'password'),
         }),
         ('اطلاعات تحصیلی', {
             'fields': ('reshte', 'school', 'city'),
@@ -620,7 +629,7 @@ class StudentAdmin(admin.ModelAdmin):
 @admin.register(PaymentRequest)
 class PaymentRequestAdmin(admin.ModelAdmin):
     list_display = [
-        'student_link', 'bootcamp_link', 'tracking_code',
+        'student_link', 'bootcamp_link', 'tracking_code', 'amount_due',
         'created_at_jalali', 'payment_status', 'certificate_status',
     ]
     list_filter = ['created_at', 'enrollment__bootcamp']

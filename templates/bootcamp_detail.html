@@ -18,6 +18,7 @@
         {% if bootcamp.subtitle %}
           <p class="hero-sub">{{ bootcamp.summary }}</p>
         {% endif %}
+        {% include "_partners_badge.html" with obj=bootcamp %}
       </div>
       {% if user.is_authenticated and bootcamp in user.bootcamps.all %}
       <a href="{% url 'core:check_view' %}" class="btn btn-ghost btn-large bootcamp-cta">شما در این دوره هستید — ورود به پنل</a>
@@ -108,7 +109,7 @@
           {% if bootcamp.start_date %}
           <li>
             <span class="bootcamp-info-label">تاریخ شروع</span>
-            <span class="bootcamp-info-value">{{ bootcamp.start_date|jformat:"%d %B %Y" }}</span>
+            <span class="bootcamp-info-value">{{ bootcamp.start_date|fa_date }}</span>
           </li>
           <li>
             <span class="bootcamp-info-label">مدرس</span>
@@ -364,7 +365,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    background-image: url('{{ bootcamp.cover_image.url }}');
+    {% if bootcamp.cover_image %}background-image: url('{{ bootcamp.cover_image.url }}');{% endif %}
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;

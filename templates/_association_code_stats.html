@@ -1,0 +1,27 @@
+{% load persian %}
+{# آمار و محدودیت یک کد تخفیف؛ متغیر info = course_code_info / webinar_code_info #}
+<p class="ax-code__meta">
+  اعتبار:
+  {% if info.restriction %}فقط برای «{{ info.restriction|join:"، " }}»{% else %}همه‌ی {{ info.scope_label }}{% endif %}
+</p>
+{% if info.stats.used %}
+<div class="ax-code__stats">
+  <p class="ax-code__meta">
+    ۷ روز اخیر: {{ info.stats.last_7_days|to_fa_digits }} نفر · ۳۰ روز اخیر: {{ info.stats.last_30_days|to_fa_digits }} نفر
+    {% if info.stats.last_use %}· آخرین استفاده: {{ info.stats.last_use|fa_date:"fa" }}{% endif %}
+  </p>
+  <p class="ax-code__meta">
+    مجموع تخفیف داده‌شده: {{ info.stats.discount_total|price_fa }} تومان
+    · مجموع پرداختی نهایی: {{ info.stats.final_total|price_fa }} تومان
+  </p>
+  {% if info.stats.by_target %}
+  <ul class="ax-minilist">
+    {% for row in info.stats.by_target %}
+    <li><span>{{ row.title }}</span> <b>{{ row.n|to_fa_digits }} نفر</b></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</div>
+{% else %}
+<p class="ax-code__meta">هنوز کسی از این کد استفاده نکرده است.</p>
+{% endif %}

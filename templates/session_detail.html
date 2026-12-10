@@ -1,6 +1,16 @@
 {% extends "base.html" %}
 {% load static %}
+{% load persian %}
 {% block title %}{{ session.title }} | {{ bootcamp.title }}{% endblock %}
+
+{% block extra_head %}
+  {% if game_enabled %}
+    <link rel="stylesheet" href="{% static 'css/gamify.css' %}?v=15">
+    <link rel="stylesheet" href="{% static 'css/gamify-missions.css' %}">
+    <link rel="stylesheet" href="{% static 'css/gamify-quiz.css' %}">
+    <link rel="stylesheet" href="{% static 'css/gamify-twin.css' %}">
+  {% endif %}
+{% endblock %}
 
 {% block content %}
 <section class="sd-section">
@@ -25,6 +35,42 @@
         {% else %}⏳ {{ session.date }}{% endif %}
       </span>
     </header>
+
+    {% if game_enabled %}
+    {# ───── گیمیفیکیشن: نوار وضعیت + تب‌ها (فقط برای دوره‌های is_gamified) ───── #}
+    <div class="gm-root" id="gm-root">
+      {% csrf_token %}
+      {% with p=game_config.profile %}
+      <div class="gm-strip" aria-label="وضعیت شما">
+        <div class="gm-avatar" data-gm="avatar" aria-hidden="true">{% if p.stage == 1 %}🥚{% elif p.stage == 2 %}🐣{% elif p.stage == 3 %}🐍{% elif p.stage == 4 %}🐉{% else %}👑{% endif %}</div>
+        <div class="gm-lvl">
+          <span data-gm="level">سطح {{ p.level|to_fa_digits }} — {{ p.title }}</span>
+          <small>همزاد دیجیتال تو</small>
+        </div>
+        <div class="gm-xp">
+          <div class="gm-xp-top">
+            <span dir="ltr" data-gm="xp">{{ p.xp|to_fa_digits }}{% if p.next_level_xp %} / {{ p.next_level_xp|to_fa_digits }}{% endif %} XP</span>
+            <span data-gm="xp-next">{% if p.is_max %}به بالاترین سطح رسیدی 👑{% else %}{{ p.xp_to_next|to_fa_digits }} XP تا سطح {{ p.level|add:1|to_fa_digits }}{% endif %}</span>
+          </div>
+          <div class="gm-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ p.percent }}" aria-label="پیشرفت تا سطح بعد">
+            <i data-gm="bar" style="width: {{ p.percent }}%"></i>
+          </div>
+        </div>
+        <div class="gm-chip">🔥 <b data-gm="streak">{{ p.streak_days|to_fa_digits }}</b> روز پیاپی</div>
+        <div class="gm-chip">⭐ <b data-gm="solved">{{ p.solved_challenges|to_fa_digits }}</b> مأموریت حل‌شده</div>
+      </div>
+      {% endwith %}
+
+      <div class="gm-tabs" role="tablist" aria-label="بخش‌های جلسه">
+        <button type="button" class="gm-tab" role="tab" id="gm-tab-video" data-tab="video" aria-controls="gm-panel-video" aria-selected="true">🎬 ویدیوی جلسه</button>
+        <button type="button" class="gm-tab" role="tab" id="gm-tab-missions" data-tab="missions" aria-controls="gm-panel-missions" aria-selected="false" tabindex="-1">⚔️ مأموریت‌ها <span class="gm-tab-count" data-gm-count="missions"></span></button>
+        <button type="button" class="gm-tab" role="tab" id="gm-tab-quiz" data-tab="quiz" aria-controls="gm-panel-quiz" aria-selected="false" tabindex="-1">⚡ کوییز سریع <span class="gm-tab-count" data-gm-count="quiz"></span></button>
+        <button type="button" class="gm-tab" role="tab" id="gm-tab-twin" data-tab="twin" aria-controls="gm-panel-twin" aria-selected="false" tabindex="-1">🧬 همزاد من</button>
+      </div>
+
+      <div class="gm-panel" id="gm-panel-video" data-panel="video" role="tabpanel" aria-labelledby="gm-tab-video">
+      <div class="gm-video-grid"><div class="gm-video-main">
+    {% endif %}
 
     {# پلیر یا پیام #}
     <div class="sd-stage">
@@ -63,6 +109,19 @@
       </div>
     {% endif %}
 
+    {% if game_enabled %}
+      </div>{# /gm-video-main #}
+      <aside class="gm-video-side" data-gm-twin-summary aria-label="خلاصه‌ی همزاد"></aside>
+      </div>{# /gm-video-grid #}
+      </div>{# /gm-panel video #}
+
+      <div class="gm-panel" id="gm-panel-missions" data-panel="missions" role="tabpanel" aria-labelledby="gm-tab-missions" hidden></div>
+      <div class="gm-panel" id="gm-panel-quiz" data-panel="quiz" role="tabpanel" aria-labelledby="gm-tab-quiz" hidden></div>
+      <div class="gm-panel" id="gm-panel-twin" data-panel="twin" role="tabpanel" aria-labelledby="gm-tab-twin" hidden></div>
+    </div>{# /gm-root #}
+    {{ game_config|json_script:"game-config" }}
+    {% endif %}
+
     {# ناوبری #}
     <nav class="sd-nav">
     {% with prev=session.number|add:"-1" next=session.number|add:"1" %}
@@ -74,12 +133,12 @@
         <span class="sd-nav-btn sd-nav-disabled">→ جلسه‌ی قبل</span>
       {% endif %}
 
-      {% if next <= last_session_number %}
+      {% if next <= last_session_number and not next_session_locked %}
         <a href="{% url 'core:session_detail' slug=bootcamp.slug number=next %}" class="sd-nav-btn sd-nav-next">
           جلسه‌ی بعد ←
         </a>
       {% else %}
-        <span class="sd-nav-btn sd-nav-disabled">جلسه‌ی بعد ←</span>
+        <span class="sd-nav-btn sd-nav-disabled"{% if next_session_locked %} title="برای باز شدن جلسه بعد، مأموریت‌ها و کوییز سریع این جلسه را کامل کنید."{% endif %}>جلسه‌ی بعد ←</span>
       {% endif %}
     {% endwith %}
   </nav>
@@ -242,4 +301,15 @@
     cursor: not-allowed;
   }
 </style>
+{% endblock %}
+
+{% block extra_js %}
+  {% if game_enabled %}
+    <script src="{% static 'js/gamify-icons.js' %}"></script>
+    <script src="{% static 'js/gamify.js' %}?v=15"></script>
+    <script src="{% static 'js/px-rich.js' %}"></script>
+    <script src="{% static 'js/gamify-missions.js' %}"></script>
+    <script src="{% static 'js/gamify-quiz.js' %}"></script>
+    <script src="{% static 'js/gamify-twin.js' %}?v=14c"></script>
+  {% endif %}
 {% endblock %}

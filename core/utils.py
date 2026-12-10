@@ -2,7 +2,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageMath
 from django.conf import settings
 from io import BytesIO
 from django.core.files.base import ContentFile
-from .models import Enrollment
+from .models import Enrollment, WebinarRegistration
 import os
 import secrets
 from io import BytesIO
@@ -20,7 +20,8 @@ def generate_unique_tracking_code():
     """کد ۷ رقمی یکتا. با حداکثر ۲۰ تلاش."""
     for _ in range(20):
         code = ''.join(secrets.choice('0123456789') for _ in range(7))
-        if not Enrollment.objects.filter(tracking_code=code).exists():
+        if (not Enrollment.objects.filter(tracking_code=code).exists()
+                and not WebinarRegistration.objects.filter(certificate_tracking_code=code).exists()):
             return code
     raise RuntimeError('نتونستم کد رهگیری یکتا پیدا کنم')
 
@@ -172,7 +173,7 @@ def generate_certificate_for_student(enrollment, base_template_path=None):
     # نام دانشجو
     # =========================
 
-    name = prepare_persian_text(student.name)
+    name = prepare_persian_text(enrollment.cert_name_fa)
 
     draw_centered_text(
         draw=draw,
@@ -224,7 +225,7 @@ def generate_certificate_for_student(enrollment, base_template_path=None):
     output.seek(0)
 
     filename = (
-        f"cert_{enrollment.bootcamp.slug}_{student.name}.jpg"
+        f"cert_{enrollment.bootcamp.slug}_{enrollment.pk}.jpg"
     )
 
     return ContentFile(

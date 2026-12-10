@@ -1,0 +1,21 @@
+{# کارت «به‌زودی»؛ متغیرها: variant (posts|comments|collab)، title، text #}
+<div class="ax-soon" role="note">
+  <div class="ax-soon__ghost ax-soon__ghost--{{ variant }}" aria-hidden="true">
+    {% if variant == "posts" %}
+    {% for i in "123" %}
+    <div class="ax-ghost-card"><span class="ax-ghost ax-ghost--media"></span><span class="ax-ghost ax-ghost--line"></span><span class="ax-ghost ax-ghost--line ax-ghost--short"></span></div>
+    {% endfor %}
+    {% elif variant == "comments" %}
+    {% for i in "12" %}
+    <div class="ax-ghost-row"><span class="ax-ghost ax-ghost--dot"></span><span class="ax-ghost-col"><span class="ax-ghost ax-ghost--line"></span><span class="ax-ghost ax-ghost--line ax-ghost--short"></span></span></div>
+    {% endfor %}
+    {% else %}
+    <div class="ax-ghost-card"><span class="ax-ghost ax-ghost--line"></span><span class="ax-ghost ax-ghost--field"></span><span class="ax-ghost ax-ghost--field"></span><span class="ax-ghost ax-ghost--line ax-ghost--short"></span></div>
+    {% endif %}
+  </div>
+  <div class="ax-soon__overlay">
+    <span class="ax-soon__badge"><span class="ax-soon__spark">✦</span> به‌زودی</span>
+    <h3>{{ title }}</h3>
+    <p>{{ text }}</p>
+  </div>
+</div>

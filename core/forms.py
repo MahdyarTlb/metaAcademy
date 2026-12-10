@@ -130,10 +130,11 @@ class ExcelUploadForm(forms.Form):
 class CertificateForm(forms.Form):
     name = forms.CharField(
         max_length=50,
-        label='نام و نام خانوادگی',
+        label='نام و نام خانوادگی (فارسی)',
         widget=forms.TextInput(attrs={
             'class': 'form-control',
-            'placeholder': 'نام و نام خانوادگی خود را وارد کنید'
+            'placeholder': 'نام و نام خانوادگی را همان‌طور که روی مدرک چاپ شود بنویسید',
+            'autocomplete': 'off',
         })
     )
     
@@ -149,6 +150,25 @@ class CertificateForm(forms.Form):
         })
     )
     
+    def clean_name(self):
+        from .certificates_en import is_valid_persian_name, normalize_persian_name
+        value = normalize_persian_name(self.cleaned_data['name'])
+        if not is_valid_persian_name(value):
+            raise ValidationError('نام باید فارسی باشد: فقط حروف فارسی و فاصله (بدون حروف انگلیسی و عدد). نام انگلیسی را در مدرک انگلیسی وارد کنید.')
+        return value
+
+    def __init__(self, *args, profile_code=None, **kwargs):
+        """
+        profile_code: کد ملیِ ثبت‌شده در پروفایل. اگر معتبر (۱۰ رقم) باشد دوباره پرسیده نمی‌شود
+        و از همان استفاده می‌شود؛ وگرنه فیلد کد ملی نمایش داده می‌شود.
+        نام هرگز از پروفایل پر نمی‌شود: کاربر باید آن را دوباره وارد کند.
+        """
+        super().__init__(*args, **kwargs)
+        code = (profile_code or '').strip()
+        self.profile_code = code if (len(code) == 10 and code.isdigit()) else None
+        if self.profile_code:
+            del self.fields['national_code']
+
     def clean_national_code(self):
         national_code = self.cleaned_data.get('national_code')
         # حذف فاصله‌ها
@@ -161,6 +181,24 @@ class CertificateForm(forms.Form):
             raise ValidationError('کد ملی باید دقیقاً ۱۰ رقم باشد')
         
         return national_code
+
+class EnglishCertificateForm(forms.Form):
+    name_en = forms.CharField(
+        max_length=60,
+        label='نام و نام خانوادگی (انگلیسی)',
+        widget=forms.TextInput(attrs={
+            'class': 'form-control', 'dir': 'ltr',
+            'placeholder': 'Ali Rezaei', 'autocomplete': 'off',
+        })
+    )
+
+    def clean_name_en(self):
+        from .certificates_en import is_valid_latin_name
+        value = ' '.join(self.cleaned_data['name_en'].split())
+        if not is_valid_latin_name(value):
+            raise ValidationError('فقط حروف انگلیسی، فاصله، نقطه و خط‌تیره مجاز است (مثلاً Ali Rezaei).')
+        return value
+
 
 class SessionForm(forms.ModelForm):
     class Meta:

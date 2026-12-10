@@ -1,0 +1,78 @@
+        <div class="pay-field pay-discount" data-url="{{ apply_url }}">
+          <label for="discount_code">کد تخفیف <small class="pay-optional">اختیاری</small></label>
+          <div class="pay-discount-box">
+            <input type="text" name="discount_code" id="discount_code"
+                   value="{{ discount_code }}" dir="ltr" autocomplete="off"
+                   placeholder="مثلاً NOWRUZ1405">
+            <button type="button" id="applyDiscount" class="btn btn-ghost">اعمال</button>
+          </div>
+          <div class="pay-discount-msg{% if discount_error %} is-error{% endif %}" id="discountMsg" role="status" aria-live="polite">{{ discount_error|default:"" }}</div>
+        </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var box = document.querySelector('.pay-discount');
+  if (!box) return;
+  var input = document.getElementById('discount_code');
+  var btn = document.getElementById('applyDiscount');
+  var msg = document.getElementById('discountMsg');
+  var row = document.getElementById('discountRow');
+  var finalEl = document.getElementById('finalAmount');
+  var tracking = document.getElementById('tracking_code');
+  var freeHint = document.getElementById('freeHint');
+  var csrf = box.closest('form').querySelector('[name=csrfmiddlewaretoken]').value;
+  var original = finalEl.textContent;
+
+  function show(text, isError) {
+    msg.textContent = text || '';
+    msg.className = 'pay-discount-msg' + (isError ? ' is-error' : (text ? ' is-ok' : ''));
+  }
+  function reset() {
+    row.hidden = true; finalEl.textContent = original;
+    tracking.required = true; freeHint.hidden = true;
+  }
+
+  btn.addEventListener('click', function () {
+    var code = input.value.trim();
+    if (!code) { reset(); show('کد تخفیف را وارد کنید.', true); return; }
+    btn.disabled = true;
+    var body = new URLSearchParams({ discount_code: code });
+    fetch(box.dataset.url, {
+      method: 'POST', body: body, credentials: 'same-origin',
+      headers: { 'X-CSRFToken': csrf, 'X-Requested-With': 'XMLHttpRequest' }
+    }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (res) {
+        if (!res.ok || !res.d.ok) { reset(); show(res.d.message || 'خطا در بررسی کد.', true); return; }
+        document.getElementById('discountCodeLabel').textContent = '(' + res.d.code + ')';
+        document.getElementById('discountValue').textContent = res.d.discount_display;
+        row.hidden = false;
+        finalEl.textContent = res.d.final_display;
+        var free = res.d.final === 0;
+        tracking.required = !free; freeHint.hidden = !free;
+        show(res.d.message, false);
+      })
+      .catch(function () { reset(); show('ارتباط برقرار نشد؛ دوباره امتحان کن.', true); })
+      .then(function () { btn.disabled = false; });
+  });
+  input.addEventListener('input', function () { if (row && !row.hidden) { reset(); show('', false); } });
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); btn.click(); }
+  });
+});
+</script>
+
+<style>
+  .pay-breakdown { list-style: none; margin: 0 0 12px; padding: 0; font-size: .9rem; }
+  .pay-breakdown li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 2px; color: var(--text-muted); }
+  .pay-breakdown li[hidden], .pay-hint[hidden] { display: none; }
+  .pay-breakdown b { color: var(--text); font-weight: 700; }
+  .pay-discount-row, .pay-discount-row b { color: #16a34a !important; }
+  .pay-discount-row em { font-style: normal; direction: ltr; unicode-bidi: embed; }
+  .pay-optional { margin-inline-start: 6px; font-weight: 400; opacity: .7; }
+  .pay-discount-box { display: flex; gap: 8px; }
+  .pay-discount-box input { flex: 1; min-width: 0; text-transform: uppercase; letter-spacing: 1px; }
+  .pay-discount-box .btn { flex: none; }
+  .pay-discount-msg { min-height: 1.2em; margin-top: 6px; font-size: .82rem; color: var(--text-muted); }
+  .pay-discount-msg.is-error { color: #dc3545; }
+  .pay-discount-msg.is-ok { color: #16a34a; }
+</style>

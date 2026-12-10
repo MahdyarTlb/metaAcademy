@@ -34,18 +34,82 @@
             </div>
           {% endif %}
 
-        <div class="cert-preview">
-          <img src="{{ certificate_url }}" alt="مدرک {{ student.name }}">
+        {# زبان مدرک: فارسی / English #}
+        <div class="cert-tabs" role="tablist">
+          <button type="button" class="cert-tab is-active" data-tab="fa" role="tab">🇮🇷 فارسی</button>
+          <button type="button" class="cert-tab" data-tab="en" role="tab" dir="ltr">🇬🇧 English</button>
         </div>
 
-        <div class="cert-actions">
-          <a href="{{ certificate_url }}" download class="btn btn-primary btn-large">
-            ⬇️ دانلود مدرک
-          </a>
+        <div class="cert-pane" data-pane="fa">
+          <div class="cert-preview">
+            <img src="{{ certificate_url }}" alt="مدرک {{ student.name }}">
+          </div>
+          <div class="cert-actions">
+            <a href="{{ certificate_url }}?download=1" download class="btn btn-primary btn-large">⬇️ دانلود مدرک فارسی</a>
+            <button type="button" class="btn btn-ghost btn-large js-print" data-src="{{ certificate_url }}">🖨️ چاپ</button>
+          </div>
+        </div>
+
+        <div class="cert-pane" data-pane="en" hidden>
+          {% if certificate_en_url %}
+            <div class="cert-preview">
+              <img src="{{ certificate_en_url }}" alt="Certificate of {{ student.name_en }}">
+            </div>
+            <div class="cert-actions">
+              <a href="{{ certificate_en_url }}?download=1" download class="btn btn-primary btn-large">⬇️ دانلود مدرک انگلیسی</a>
+              <button type="button" class="btn btn-ghost btn-large js-print" data-src="{{ certificate_en_url }}">🖨️ چاپ</button>
+            </div>
+          {% elif en_available %}
+            <p class="cert-lead">
+              نام خود را دقیقاً به‌صورت لاتین وارد کنید؛ مدرک انگلیسی با همین نام ساخته می‌شود.
+            </p>
+            <form method="post" action="{% url 'core:certificate_english' bootcamp.slug %}" class="cert-form">
+              {% csrf_token %}
+              <div class="cert-field">
+                <label for="{{ en_form.name_en.id_for_label }}">{{ en_form.name_en.label }}</label>
+                {{ en_form.name_en }}
+                {% if en_form.name_en.errors %}
+                  <div class="cert-error">{{ en_form.name_en.errors.0 }}</div>
+                {% endif %}
+              </div>
+              <button type="submit" class="btn btn-primary btn-large cert-submit">🎓 صدور مدرک انگلیسی</button>
+            </form>
+            <p class="cert-note">⚠️ بعد از صدور، امکان ویرایش نام لاتین وجود ندارد.</p>
+          {% else %}
+            <div class="cert-info-box">
+              <p>عنوان انگلیسی این دوره هنوز ثبت نشده است؛ پس از ثبت توسط پشتیبانی، امکان صدور مدرک انگلیسی فعال می‌شود.</p>
+            </div>
+          {% endif %}
+        </div>
+
+        <div class="cert-actions" style="margin-top:16px">
           <a href="{% url 'core:bootcamp_panel' bootcamp.slug %}" class="btn btn-ghost btn-large">
             بازگشت به دوره
           </a>
         </div>
+        <script>
+          (function () {
+            var tabs = document.querySelectorAll('.cert-tab');
+            function show(lang) {
+              tabs.forEach(function (t) { t.classList.toggle('is-active', t.dataset.tab === lang); });
+              document.querySelectorAll('.cert-pane').forEach(function (p) { p.hidden = p.dataset.pane !== lang; });
+            }
+            tabs.forEach(function (t) { t.addEventListener('click', function () { show(t.dataset.tab); }); });
+            var want = new URLSearchParams(location.search).get('lang');
+            {% if open_en %}want = 'en';{% endif %}
+            if (want === 'en') show('en');
+            document.querySelectorAll('.js-print').forEach(function (b) {
+              b.addEventListener('click', function () {
+                var w = window.open('', '_blank');
+                if (!w) { return; }
+                w.document.write('<!doctype html><title>Certificate</title><style>@page{size:landscape;margin:0}' +
+                  'body{margin:0}img{width:100%;height:auto;display:block}</style><img src="' + b.dataset.src + '">');
+                w.document.close();
+                w.document.querySelector('img').onload = function () { w.focus(); w.print(); };
+              });
+            });
+          })();
+        </script>
 
       {# ═══════════ حالت ۲: در انتظار تأیید پرداخت ═══════════ #}
       {% elif mode == 'pending' %}
@@ -72,6 +136,9 @@
         <p class="cert-lead">
           مدرک این دوره بعد از برگزاری همه‌ی جلسات فعال می‌شود.
         </p>
+        {% if payment_verified %}
+          <div class="cert-paid-banner">✅ پرداخت شما تأیید شده؛ بعد از برگزاری آخرین جلسه می‌توانید نام خود را وارد و مدرک را دریافت کنید.</div>
+        {% endif %}
         <div class="cert-info-box">
           <div class="cert-info-row">
             <span>جلسات برگزار شده</span>
@@ -94,7 +161,7 @@
           </div>
         {% endif %}
               <p class="cert-lead">
-          اطلاعات زیر دقیقاً مطابق شناسنامه وارد شود؛ چاپ روی مدرک از همین اطلاعات انجام می‌شود.
+          نام را دقیقاً همان‌طور که می‌خواهید روی مدرک چاپ شود بنویسید (نام پروفایل خودکار پر نمی‌شود). کد ملی از پروفایل شما گرفته می‌شود.
         </p>
 
         <form method="post" class="cert-form">
@@ -110,6 +177,17 @@
             {% endif %}
           </div>
 
+          {% if profile_code %}
+            <div class="cert-field">
+              <label>کد ملی</label>
+              <div class="cert-info-box" style="margin:0">
+                <div class="cert-info-row">
+                  <span>از پروفایل شما برداشته می‌شود</span>
+                  <strong dir="ltr">{{ profile_code }}</strong>
+                </div>
+              </div>
+            </div>
+          {% else %}
           <div class="cert-field">
             <label for="{{ form.national_code.id_for_label }}">
               {{ form.national_code.label }}
@@ -119,6 +197,7 @@
               <div class="cert-error">{{ form.national_code.errors.0 }}</div>
             {% endif %}
           </div>
+          {% endif %}
 
           {# بخش پرداخت — فقط اگه پولی و هنوز ثبت‌نام نکرده #}
           {% if needs_payment %}
@@ -230,6 +309,13 @@
     max-width: 460px;
     margin-inline: auto;
   }
+
+  .cert-tabs { display: inline-flex; gap: 6px; padding: 4px; background: var(--surface-2);
+    border: 1px solid var(--border-soft); border-radius: 12px; margin-bottom: 20px; }
+  .cert-tab { border: 0; background: transparent; padding: 8px 18px; border-radius: 9px;
+    font: inherit; font-weight: 700; color: var(--text-muted); cursor: pointer; }
+  .cert-tab.is-active { background: var(--coral); color: #fff; }
+  .cert-pane[hidden] { display: none; }
 
   .cert-preview {
     border-radius: 16px;

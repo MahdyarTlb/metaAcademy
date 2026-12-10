@@ -26,9 +26,14 @@
         </p>
       </div>
 
+      <ul class="pay-breakdown">
+        <li class="pay-discount-row" id="discountRow" hidden>
+          <span>تخفیف <em id="discountCodeLabel"></em></span><b><span id="discountValue"></span> تومان</b>
+        </li>
+      </ul>
       <div class="pay-amount">
         <span class="pay-amount-label">مبلغ قابل پرداخت</span>
-        <strong class="pay-amount-value">{{ fee|price_fa }}<small> تومان</small></strong>
+        <strong class="pay-amount-value"><span id="finalAmount">{{ final|price_fa }}</span><small> تومان</small></strong>
       </div>
 
       <div class="pay-bank-card">
@@ -50,28 +55,13 @@
       <form method="post" class="pay-form">
         {% csrf_token %}
 
-        <h2 class="pay-section-title">📝 اطلاعات چاپ روی مدرک</h2>
         <p class="pay-section-hint">
-          این اطلاعات دقیقاً روی مدرک درج می‌شود. مطابق شناسنامه وارد کنید.
+          فقط پرداخت را ثبت کنید. بعد از تأیید توسط پشتیبانی، نام خود را در صفحه‌ی مدرک وارد می‌کنید و مدرک صادر می‌شود.
         </p>
 
-        <div class="pay-field">
-          <label for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
-          {{ form.name }}
-          {% if form.name.errors %}
-            <div class="pay-error">{{ form.name.errors.0 }}</div>
-          {% endif %}
-        </div>
-
-        <div class="pay-field">
-          <label for="{{ form.national_code.id_for_label }}">{{ form.national_code.label }}</label>
-          {{ form.national_code }}
-          {% if form.national_code.errors %}
-            <div class="pay-error">{{ form.national_code.errors.0 }}</div>
-          {% endif %}
-        </div>
-
         <h2 class="pay-section-title">🧾 اطلاعات پرداخت</h2>
+
+        {% include '_discount_box.html' with apply_url=apply_url %}
 
         <div class="pay-field">
           <label for="tracking_code">کد پیگیری (رسید بانکی)</label>
@@ -80,6 +70,7 @@
                  placeholder="مثلاً 123456789"
                  dir="ltr" autocomplete="off" required>
           <small class="pay-hint">شماره ارجاع بانک یا کد پیگیری‌ای که بعد از واریز از بانک دریافت می‌کنید.</small>
+          <small class="pay-hint" id="freeHint" hidden>مبلغی برای پرداخت نمانده؛ کد پیگیری لازم نیست.</small>
         </div>
 
         <button type="submit" class="btn btn-primary btn-large pay-submit">

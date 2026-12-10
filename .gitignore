@@ -1,7 +1,8 @@
-.vscode/
-.env
-# Python cache
-__pycache__/
+﻿__pycache__/
 *.pyc
 *.pyo
-*.pyd
+db.sqlite3
+.env
+venv/
+.venv/
+media/

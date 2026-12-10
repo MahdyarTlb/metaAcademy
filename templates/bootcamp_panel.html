@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load persian %}
 {% load static %}
 {% load jformat %}
 {% block title %}{{ bootcamp.title }} | پارس ایکس{% endblock %}
@@ -53,8 +54,14 @@
       {% if sessions %}
         <div class="bp-session-list">
           {% for session in sessions %}
+            {% if session.can_access %}
             <a href="{% url 'core:session_detail' slug=bootcamp.slug number=session.number %}"
                class="bp-session-card bp-session-{{ session.status }}">
+            {% else %}
+            <div class="bp-session-card bp-session-{{ session.status }}" aria-disabled="true"
+                 title="ابتدا مأموریت‌ها و کوییز سریع جلسه {{ session.locked_by_number }} را کامل کنید."
+                 style="opacity:.62; cursor:not-allowed;">
+            {% endif %}
 
               <div class="bp-session-num">
                 {{ session.number|stringformat:"02d" }}
@@ -69,7 +76,7 @@
                     {% elif session.status == 'today' %}
                       ⏰ امروز
                     {% else %}
-                      ⏳ {{ session.date|jformat:"%d %B" }}
+                      ⏳ {{ session.date|fa_date:"short" }}
                     {% endif %}
                   </span>
                 </div>
@@ -84,12 +91,16 @@
                     {% elif session.session_type == 'offline' %}📼 آفلاین
                     {% else %}🏛 حضوری{% endif %}
                   </span>
-                  <span class="bp-date">📆 {{ session.date|jformat:"%d %B %Y" }}</span>
+                  <span class="bp-date">📆 {{ session.date|fa_date }}</span>
                 </div>
               </div>
 
-              <span class="bp-session-arrow">←</span>
-            </a>
+              {% if session.can_access %}
+                <span class="bp-session-arrow">←</span>
+              {% else %}
+                <span class="bp-session-arrow" title="قفل تا تکمیل جلسه {{ session.locked_by_number }}">🔒</span>
+              {% endif %}
+            {% if session.can_access %}</a>{% else %}</div>{% endif %}
           {% endfor %}
         </div>
       {% else %}
