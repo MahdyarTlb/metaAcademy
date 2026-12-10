@@ -1,8 +1,28 @@
-﻿__pycache__/
-*.pyc
-*.pyo
-db.sqlite3
-.env
+# Virtual Environment
 venv/
 .venv/
-media/
+env/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Python cache
+__pycache__/
+*.pyc
+*.py[cod]
+*$py.class
+
+# Django
+*.log
+db.sqlite3
+db.sqlite3-journal
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db

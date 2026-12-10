@@ -239,211 +239,6 @@ class Bootcamp(models.Model):
         super().save(*args, **kwargs)
         self._original_capacity = self.capacity
 
-class ReferralSource(models.Model):
-    """منبع معرفی — مثلاً «علی احمدی» یا «کمپین اینستاگرام»"""
-    name = models.CharField(max_length=100, verbose_name='نام')
-    code = models.CharField(
-        max_length=30, unique=True,
-        verbose_name='کد',
-        help_text='فقط حروف انگلیسی و عدد. مثلاً: ali یا insta-campaign'
-    )
-    created_at = models.DateTimeField(auto_now_add=True, verbose_name='تاریخ ایجاد')
-
-    class Meta:
-        verbose_name = 'منبع معرفی'
-        verbose_name_plural = 'منابع معرفی'
-        ordering = ['-created_at']
-
-    def __str__(self):
-        return f"{self.name} ({self.code})"
-
-    @property
-    def register_link(self):
-        return f"/register/?ref={self.code}"
-
-    def bootcamp_link(self, slug):
-        """لینک اختصاصی برای یه دوره — کاربر تصمیم می‌گیره."""
-        return f"/bootcamps/{slug}/?ref={self.code}"
-
-    @property
-    def students_count(self):
-        return self.students.count()
-
-    @property
-    def enrollments_count(self):
-        return self.enrollments.count()
-    
-class VideoLink(models.Model):
-    session_id = models.IntegerField(unique=True)
-    video_url = models.URLField(blank=True, null=True)
-    chat_url = models.URLField(blank=True, null=True, default='')
-    is_live = models.BooleanField(default=True)
-    
-class Bootcamp(models.Model):
-    title = models.CharField(
-        max_length=150,
-        verbose_name='عنوان دوره'
-    )
-
-    slug = models.SlugField(
-        max_length=160,
-        unique=True,
-        verbose_name='آدرس صفحه (Slug)',
-        help_text='فقط حروف انگلیسی، عدد و خط تیره. مثال: python-summer'
-    )
-    
-    syllabus = models.TextField(blank=True, verbose_name="سرفصل‌ها")
-
-    subtitle = models.CharField(
-        max_length=250,
-        blank=True,
-        verbose_name='زیرعنوان کوتاه'
-    )
-
-    summary = models.TextField(
-        max_length=400,
-        verbose_name='توضیح کوتاه',
-        help_text='برای کارت دوره در صفحه‌ی لیست دوره‌ها استفاده می‌شود.'
-    )
-
-    description = models.TextField(
-        verbose_name='توضیح کامل',
-        help_text='برای صفحه‌ی اختصاصی دوره استفاده می‌شود.'
-    )
-    
-    teacher = models.CharField(
-        max_length=50,
-        verbose_name="نام مدرس"
-    )
-
-    cover_image = models.ImageField(
-        upload_to='bootcamps/covers/',
-        blank=True,
-        null=True,
-        verbose_name='تصویر کاور'
-    )
-
-    price = models.PositiveIntegerField(
-        default=0,
-        verbose_name='قیمت (تومان)',
-        help_text='برای دوره‌ی رایگان، صفر بگذارید.'
-    )
-    
-    certificate_fee = models.PositiveIntegerField(
-        default=0,
-        verbose_name='هزینه صدور مدرک (تومان)',
-        help_text='صفر یعنی مدرک رایگان. اگه پر باشه، کاربر می‌تونه بعداً مدرک بخره.'
-    )
-    
-    certificate_template = models.ImageField(
-        upload_to='certificate_templates/',
-        blank=True, null=True,
-        verbose_name='تمپلیت مدرک',
-        help_text='اگه خالی بمونه، از تمپلیت پیش‌فرض استفاده می‌شه.'
-    )
-
-    duration_weeks = models.PositiveSmallIntegerField(
-        blank=True,
-        null=True,
-        verbose_name='مدت دوره (هفته)'
-    )
-
-    sessions_count = models.PositiveSmallIntegerField(
-        blank=True,
-        null=True,
-        verbose_name='تعداد جلسات'
-    )
-
-    start_date = models.DateField(
-        blank=True,
-        null=True,
-        verbose_name='تاریخ شروع'
-    )
-
-    capacity = models.PositiveIntegerField(
-        blank=True,
-        null=True,
-        verbose_name='ظرفیت ثبت‌نام'
-    )
-    
-    remaining_capacity = models.PositiveIntegerField(
-        blank=True,
-        null=True,
-        verbose_name='ظرفیت ثبت‌نام باقیمانده'
-    )
-    
-    telegram_group_url = models.URLField(
-        blank=True, null=True,
-        verbose_name='لینک گروه تلگرام',
-        help_text='لینک دعوت گروه پشتیبانی تلگرام این دوره'
-    )
-    bale_group_url = models.URLField(
-        blank=True, null=True,
-        verbose_name='لینک گروه بله',
-        help_text='لینک دعوت گروه پشتیبانی بله این دوره'
-    )
-
-    is_active = models.BooleanField(
-        default=True,
-        verbose_name='نمایش در سایت'
-    )
-
-    is_registration_open = models.BooleanField(
-        default=True,
-        verbose_name='ثبت‌نام باز است'
-    )
-
-    order = models.PositiveSmallIntegerField(
-        default=0,
-        verbose_name='ترتیب نمایش'
-    )
-
-    created_at = models.DateTimeField(
-        auto_now_add=True,
-        verbose_name='تاریخ ایجاد'
-    )
-
-    class Meta:
-        verbose_name = 'بوت‌کمپ'
-        verbose_name_plural = 'بوت‌کمپ‌ها'
-        ordering = ['order', '-created_at']
-
-    def __str__(self):
-        return self.title
-
-    def get_absolute_url(self):
-        return reverse('core:bootcamp_detail', kwargs={'slug': self.slug})
-    
-    @property
-    def is_free(self):
-        return self.price == 0
-    
-    @property
-    def is_full(self):
-        return self.capacity is not None and (self.remaining_capacity or 0) <= 0
-
-    @property
-    def can_register(self):
-        return self.is_registration_open and not self.is_full
-
-        
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self._original_capacity = self.capacity
-
-    def save(self, *args, **kwargs):
-        if self.remaining_capacity is None:
-            self.remaining_capacity = self.capacity
-        else:
-            old_cap = self._original_capacity or 0
-            new_cap = self.capacity or 0
-            if old_cap != new_cap:
-                diff = new_cap - old_cap
-                self.remaining_capacity = max(0, (self.remaining_capacity or 0) + diff)
-
-        super().save(*args, **kwargs)
-        self._original_capacity = self.capacity
-        
 class Student(models.Model):
     name = models.CharField(max_length=100, verbose_name="نام و نام خانوادگی")
 
@@ -1921,17 +1716,18 @@ class Webinar(models.Model):
 
         
     def clean(self):
+        errors = {}
+
         if self.kind in (self.KIND_IN_PERSON, self.KIND_HYBRID):
             if not (self.venue_address or "").strip():
-                raise ValidationError(
-                    {"venue_address": "برای وبینار حضوری یا ترکیبی، آدرس محل برگزاری را وارد کنید."}
-                )
+                errors["venue_address"] = "برای وبینار حضوری یا ترکیبی، آدرس محل برگزاری را وارد کنید."
 
         if self.kind == self.KIND_HYBRID:
             if not (self.live_url or "").strip():
-                raise ValidationError(
-                    {"live_url": "برای وبینار ترکیبی، لینک پخش زنده الزامی است."}
-                )
+                errors["live_url"] = "برای وبینار ترکیبی، لینک پخش زنده الزامی است."
+
+        if errors:
+            raise ValidationError(errors)
 
 
     # ── قیمت و ظرفیت ──

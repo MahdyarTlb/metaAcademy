@@ -138,6 +138,8 @@ class GamifiedPageTests(BaseViewTest):
         self.assertEqual(cfg['enrollment_id'], self.enr.id)
 
     def test_strip_shows_profile_in_persian_digits(self):
+        from core.models import ChallengeAttempt
+        ChallengeAttempt.objects.filter(enrollment=self.enr).delete()
         solve(self.enr, self.w.c_vars)                      # ۲۰ XP
         html = self.get().content.decode()
         self.assertIn('۲۰ / ۱۰۰ XP', html)
@@ -148,9 +150,20 @@ class GamifiedPageTests(BaseViewTest):
         self.assertEqual(cfg['profile']['xp'], 20)
 
     def test_future_session_is_flagged_closed_in_config(self):
-        cfg = game_config(self.get(3))
+        from unittest import mock
+        from core import gamify as g
+
+        # قفل ترتیبی جلسه‌ها را خاموش می‌کنیم تا فقط پرچم session_open سنجیده شود
+        with mock.patch.object(g, 'first_incomplete_prerequisite_session', return_value=None):
+            cfg = game_config(self.get(3))
         self.assertFalse(cfg['session_open'])
 
+    def test_locked_session_redirects_to_previous_session(self):
+        # جلسه‌ی ۲ کامل نشده، پس ورود به جلسه‌ی ۳ به جلسه‌ی ۲ برمی‌گردد
+        r = self.get(3)
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(r['Location'], reverse('core:session_detail', args=[self.slug, 2]))
+    
     def test_static_files_exist(self):
         self.assertIsNotNone(finders.find('css/gamify.css'))
         self.assertIsNotNone(finders.find('js/gamify.js'))
