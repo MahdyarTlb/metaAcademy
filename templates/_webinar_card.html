@@ -1,0 +1,32 @@
+{% load persian %}
+<article class="wb-card{% if w.is_past %} is-past{% endif %}">
+  <div class="wb-card-cover">
+    {% if w.cover_image %}<img src="{{ w.cover_image.url }}" alt="{{ w.title }}">{% else %}<span>Parse-X Webinar</span>{% endif %}
+    <span class="wb-kind wb-kind-{{ w.kind }}">{% if w.is_hybrid %}🔴 ترکیبی{% elif w.is_online %}🎥 آنلاین{% else %}📍 حضوری{% endif %}</span>
+  </div>
+  <div class="wb-card-body">
+    {% if w.event_type != "webinar" %}<span class="wb-type">{{ w.get_event_type_display }}</span>{% endif %}
+    <h3 class="wb-card-title">{{ w.title }}</h3>
+    <p class="wb-card-summary">{{ w.summary }}</p>
+    <p class="wb-card-speaker">👤 {{ w.speaker_name }}{% if w.speaker_title %} <small>— {{ w.speaker_title }}</small>{% endif %}</p>
+    {% include "_partners_badge.html" with obj=w %}
+    <ul class="wb-meta">
+      <li>📅 <bdi>{% if w.is_multi_day %}{{ w.date_range_text }}{% else %}{{ w.weekday_fa }} {{ w.jalali_date }}{% endif %}</bdi></li>
+      <li>🕒 ساعت <bdi dir="ltr">{{ w.time_text }}</bdi></li>
+      <li>{% if w.is_online %}📺 پخش زنده در {{ w.get_platform_display }}{% endif %}{% if w.is_hybrid %} · {% endif %}{% if w.is_in_person %}🏛 {{ w.venue_name|default:"محل برگزاری" }}{% endif %}</li>
+    </ul>
+  </div>
+  <div class="wb-card-side">
+    <span class="wb-price {% if w.is_free %}is-free{% endif %}">{% if w.is_free %}رایگان{% else %}{{ w.price|price_fa }} تومان{% endif %}</span>
+    {% if w.is_past %}
+      <span class="wb-state">برگزار شد</span>
+    {% elif w.my_registration %}
+      <span class="wb-state wb-state-ok">{% if w.my_registration.is_confirmed %}✓ ثبت‌نام شده{% else %}⏳ در انتظار پرداخت{% endif %}</span>
+    {% elif w.is_full %}
+      <span class="wb-state wb-state-full">ظرفیت تکمیل</span>
+    {% else %}
+      <span class="wb-seats">{{ w.seats_left|to_fa_digits }} صندلی خالی از {{ w.capacity|to_fa_digits }}</span>
+    {% endif %}
+    <a href="{{ w.get_absolute_url }}" class="btn btn-primary btn-small">مشاهده و ثبت‌نام</a>
+  </div>
+</article>

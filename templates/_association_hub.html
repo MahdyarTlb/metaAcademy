@@ -1,0 +1,17 @@
+{# لینک گروه نمایندگان انجمن‌ها + متن خوش‌آمد (از AssociationHubSettings) #}
+{% if hub %}
+{% if hub.reps_bale_url or hub.reps_telegram_url or hub.welcome_text %}
+<div class="ax-box ax-hub">
+  <div>
+    <h2>👥 گروه نمایندگان انجمن‌ها</h2>
+    {% if hub.welcome_text %}<p>{{ hub.welcome_text|linebreaksbr }}</p>{% endif %}
+  </div>
+  {% if hub.reps_bale_url or hub.reps_telegram_url %}
+  <div class="ax-actions">
+    {% if hub.reps_bale_url %}<a href="{{ hub.reps_bale_url }}" target="_blank" rel="noopener" class="btn btn-ghost btn-small">عضویت در گروه بله</a>{% endif %}
+    {% if hub.reps_telegram_url %}<a href="{{ hub.reps_telegram_url }}" target="_blank" rel="noopener" class="btn btn-ghost btn-small">عضویت در گروه تلگرام</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+{% endif %}

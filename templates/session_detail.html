@@ -1,0 +1,315 @@
+{% extends "base.html" %}
+{% load static %}
+{% load persian %}
+{% block title %}{{ session.title }} | {{ bootcamp.title }}{% endblock %}
+
+{% block extra_head %}
+  {% if game_enabled %}
+    <link rel="stylesheet" href="{% static 'css/gamify.css' %}?v=15">
+    <link rel="stylesheet" href="{% static 'css/gamify-missions.css' %}">
+    <link rel="stylesheet" href="{% static 'css/gamify-quiz.css' %}">
+    <link rel="stylesheet" href="{% static 'css/gamify-twin.css' %}">
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<section class="sd-section">
+  <div class="container">
+
+    <nav class="sd-breadcrumb">
+      <a href="{% url 'core:dashboard' %}">پنل</a>
+      <span>/</span>
+      <a href="{% url 'core:bootcamp_panel' slug=bootcamp.slug %}">{{ bootcamp.title }}</a>
+      <span>/</span>
+      <span class="sd-current">جلسه {{ session.number }}</span>
+    </nav>
+
+    <header class="sd-header">
+      <div>
+        <span class="sd-session-num">جلسه {{ session.number }}</span>
+        <h1 class="sd-title">{{ session.title }}</h1>
+      </div>
+      <span class="sd-status sd-status-{{ session.status }}">
+        {% if session.status == 'passed' %}✓ برگزار شد
+        {% elif session.status == 'today' %}⏰ امروز
+        {% else %}⏳ {{ session.date }}{% endif %}
+      </span>
+    </header>
+
+    {% if game_enabled %}
+    {# ───── گیمیفیکیشن: نوار وضعیت + تب‌ها (فقط برای دوره‌های is_gamified) ───── #}
+    <div class="gm-root" id="gm-root">
+      {% csrf_token %}
+      {% with p=game_config.profile %}
+      <div class="gm-strip" aria-label="وضعیت شما">
+        <div class="gm-avatar" data-gm="avatar" aria-hidden="true">{% if p.stage == 1 %}🥚{% elif p.stage == 2 %}🐣{% elif p.stage == 3 %}🐍{% elif p.stage == 4 %}🐉{% else %}👑{% endif %}</div>
+        <div class="gm-lvl">
+          <span data-gm="level">سطح {{ p.level|to_fa_digits }} — {{ p.title }}</span>
+          <small>همزاد دیجیتال تو</small>
+        </div>
+        <div class="gm-xp">
+          <div class="gm-xp-top">
+            <span dir="ltr" data-gm="xp">{{ p.xp|to_fa_digits }}{% if p.next_level_xp %} / {{ p.next_level_xp|to_fa_digits }}{% endif %} XP</span>
+            <span data-gm="xp-next">{% if p.is_max %}به بالاترین سطح رسیدی 👑{% else %}{{ p.xp_to_next|to_fa_digits }} XP تا سطح {{ p.level|add:1|to_fa_digits }}{% endif %}</span>
+          </div>
+          <div class="gm-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ p.percent }}" aria-label="پیشرفت تا سطح بعد">
+            <i data-gm="bar" style="width: {{ p.percent }}%"></i>
+          </div>
+        </div>
+        <div class="gm-chip">🔥 <b data-gm="streak">{{ p.streak_days|to_fa_digits }}</b> روز پیاپی</div>
+        <div class="gm-chip">⭐ <b data-gm="solved">{{ p.solved_challenges|to_fa_digits }}</b> مأموریت حل‌شده</div>
+      </div>
+      {% endwith %}
+
+      <div class="gm-tabs" role="tablist" aria-label="بخش‌های جلسه">
+        <button type="button" class="gm-tab" role="tab" id="gm-tab-video" data-tab="video" aria-controls="gm-panel-video" aria-selected="true">🎬 ویدیوی جلسه</button>
+        <button type="button" class="gm-tab" role="tab" id="gm-tab-missions" data-tab="missions" aria-controls="gm-panel-missions" aria-selected="false" tabindex="-1">⚔️ مأموریت‌ها <span class="gm-tab-count" data-gm-count="missions"></span></button>
+        <button type="button" class="gm-tab" role="tab" id="gm-tab-quiz" data-tab="quiz" aria-controls="gm-panel-quiz" aria-selected="false" tabindex="-1">⚡ کوییز سریع <span class="gm-tab-count" data-gm-count="quiz"></span></button>
+        <button type="button" class="gm-tab" role="tab" id="gm-tab-twin" data-tab="twin" aria-controls="gm-panel-twin" aria-selected="false" tabindex="-1">🧬 همزاد من</button>
+      </div>
+
+      <div class="gm-panel" id="gm-panel-video" data-panel="video" role="tabpanel" aria-labelledby="gm-tab-video">
+      <div class="gm-video-grid"><div class="gm-video-main">
+    {% endif %}
+
+    {# پلیر یا پیام #}
+    <div class="sd-stage">
+      {% if session.video_url %}
+        <div class="sd-player">
+          <iframe src="{{ session.video_url }}" allowfullscreen frameborder="0"></iframe>
+        </div>
+        {% if session.chat_url %}
+          <a href="{{ session.chat_url }}" target="_blank" class="btn btn-primary sd-chat-btn">
+            💬 ورود به چت
+          </a>
+        {% endif %}
+      {% elif session.session_type == 'in_person' %}
+        <div class="sd-placeholder">
+          <div class="sd-placeholder-icon">🏛</div>
+          <h3>این جلسه حضوری برگزار می‌شه</h3>
+          {% if session.location %}
+            <p>📍 {{ session.location }}</p>
+          {% endif %}
+          <p class="sd-placeholder-date">📆 {{ session.date }}</p>
+        </div>
+      {% else %}
+        <div class="sd-placeholder">
+          <div class="sd-placeholder-icon">🎬</div>
+          <h3>لینک پخش این جلسه هنوز تنظیم نشده</h3>
+          <p>به‌محض شروع، از همین صفحه در دسترسه.</p>
+        </div>
+      {% endif %}
+    </div>
+
+    {# توضیحات #}
+    {% if session.description %}
+      <div class="sd-desc">
+        <h3>📝 درباره‌ی این جلسه</h3>
+        <p>{{ session.description|linebreaks }}</p>
+      </div>
+    {% endif %}
+
+    {% if game_enabled %}
+      </div>{# /gm-video-main #}
+      <aside class="gm-video-side" data-gm-twin-summary aria-label="خلاصه‌ی همزاد"></aside>
+      </div>{# /gm-video-grid #}
+      </div>{# /gm-panel video #}
+
+      <div class="gm-panel" id="gm-panel-missions" data-panel="missions" role="tabpanel" aria-labelledby="gm-tab-missions" hidden></div>
+      <div class="gm-panel" id="gm-panel-quiz" data-panel="quiz" role="tabpanel" aria-labelledby="gm-tab-quiz" hidden></div>
+      <div class="gm-panel" id="gm-panel-twin" data-panel="twin" role="tabpanel" aria-labelledby="gm-tab-twin" hidden></div>
+    </div>{# /gm-root #}
+    {{ game_config|json_script:"game-config" }}
+    {% endif %}
+
+    {# ناوبری #}
+    <nav class="sd-nav">
+    {% with prev=session.number|add:"-1" next=session.number|add:"1" %}
+      {% if prev >= first_session_number %}
+        <a href="{% url 'core:session_detail' slug=bootcamp.slug number=prev %}" class="sd-nav-btn">
+          → جلسه‌ی قبل
+        </a>
+      {% else %}
+        <span class="sd-nav-btn sd-nav-disabled">→ جلسه‌ی قبل</span>
+      {% endif %}
+
+      {% if next <= last_session_number and not next_session_locked %}
+        <a href="{% url 'core:session_detail' slug=bootcamp.slug number=next %}" class="sd-nav-btn sd-nav-next">
+          جلسه‌ی بعد ←
+        </a>
+      {% else %}
+        <span class="sd-nav-btn sd-nav-disabled"{% if next_session_locked %} title="برای باز شدن جلسه بعد، مأموریت‌ها و کوییز سریع این جلسه را کامل کنید."{% endif %}>جلسه‌ی بعد ←</span>
+      {% endif %}
+    {% endwith %}
+  </nav>
+
+  </div>
+</section>
+
+<style>
+  .sd-section { padding: 32px 0 64px; }
+
+  .sd-breadcrumb {
+    font-size: .85rem;
+    color: var(--text-muted);
+    margin-bottom: 20px;
+  }
+  .sd-breadcrumb a {
+    color: var(--text-muted);
+    text-decoration: none;
+  }
+  .sd-breadcrumb a:hover { color: var(--coral); }
+  .sd-breadcrumb span { margin: 0 8px; }
+  .sd-current { color: var(--text); font-weight: 700; }
+
+  .sd-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .sd-session-num {
+    display: inline-block;
+    font-size: .8rem;
+    font-weight: 700;
+    color: var(--coral);
+    background: rgba(255,127,80,0.1);
+    padding: 4px 14px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  .sd-title {
+    font-size: 1.6rem;
+    font-weight: 800;
+    margin: 0;
+  }
+  .sd-status {
+    padding: 6px 16px;
+    border-radius: 999px;
+    font-size: .8rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .sd-status-passed  { background: rgba(16,185,129,0.15); color: #047857; }
+  .sd-status-today   { background: rgba(245,158,11,0.15); color: #b45309; }
+  .sd-status-upcoming{ background: rgba(0,0,0,0.05); color: var(--text-muted); }
+
+  .sd-stage {
+    background: var(--surface);
+    border: 1px solid var(--border-soft);
+    border-radius: 20px;
+    padding: 20px;
+    margin-bottom: 24px;
+  }
+  .sd-player {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16/9;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #000;
+  }
+  .sd-player iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%; height: 100%;
+  }
+  .sd-chat-btn {
+    display: block;
+    width: 100%;
+    margin-top: 16px;
+    padding: 14px;
+    text-align: center;
+    font-weight: 700;
+  }
+  .sd-placeholder {
+    text-align: center;
+    padding: 60px 24px;
+    background: linear-gradient(135deg, rgba(255,127,80,0.05), rgba(240,219,30,0.03));
+    border-radius: 14px;
+  }
+  .sd-placeholder-icon { font-size: 3rem; margin-bottom: 14px; }
+  .sd-placeholder h3 {
+    margin: 0 0 8px;
+    font-size: 1.05rem;
+    font-weight: 800;
+  }
+  .sd-placeholder p {
+    color: var(--text-muted);
+    margin: 4px 0;
+    font-size: .9rem;
+  }
+  .sd-placeholder-date {
+    font-weight: 700;
+    color: var(--text) !important;
+    margin-top: 12px !important;
+  }
+
+  .sd-desc {
+    background: var(--surface);
+    border: 1px solid var(--border-soft);
+    border-radius: 16px;
+    padding: 22px 24px;
+    margin-bottom: 24px;
+  }
+  .sd-desc h3 {
+    margin: 0 0 12px;
+    font-size: 1rem;
+    font-weight: 800;
+  }
+  .sd-desc p {
+    color: var(--text-muted);
+    line-height: 1.9;
+    margin: 0;
+    font-size: .95rem;
+  }
+
+  .sd-nav {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .sd-nav-btn {
+    padding: 12px 24px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border-soft);
+    background: var(--surface);
+    color: var(--text);
+    font-weight: 700;
+    font-size: .9rem;
+    text-decoration: none;
+    transition: all .2s ease;
+  }
+  .sd-nav-btn:hover:not(.sd-nav-disabled) {
+    border-color: var(--coral);
+    color: var(--coral);
+  }
+  .sd-nav-next {
+    background: var(--coral);
+    color: #fff;
+    border-color: var(--coral);
+  }
+  .sd-nav-next:hover:not(.sd-nav-disabled) {
+    color: #fff !important;
+    background: #e85d4a;
+  }
+  .sd-nav-disabled {
+    opacity: .4;
+    cursor: not-allowed;
+  }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+  {% if game_enabled %}
+    <script src="{% static 'js/gamify-icons.js' %}"></script>
+    <script src="{% static 'js/gamify.js' %}?v=15"></script>
+    <script src="{% static 'js/px-rich.js' %}"></script>
+    <script src="{% static 'js/gamify-missions.js' %}"></script>
+    <script src="{% static 'js/gamify-quiz.js' %}"></script>
+    <script src="{% static 'js/gamify-twin.js' %}?v=14c"></script>
+  {% endif %}
+{% endblock %}

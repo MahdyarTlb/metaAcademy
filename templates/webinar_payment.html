@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% load static %}
+{% load persian %}
+{% block title %}پرداخت هزینه‌ی وبینار | پارس ایکس{% endblock %}
+
+{% block content %}
+<section class="pay-section">
+  <div class="pay-container">
+    <nav class="pay-breadcrumb">
+      <a href="{% url 'core:webinar_list' %}">وبینارها</a>
+      <span>/</span>
+      <a href="{{ webinar.get_absolute_url }}">{{ webinar.title }}</a>
+      <span>/</span>
+      <span class="pay-current">پرداخت هزینه</span>
+    </nav>
+
+    <div class="pay-card">
+      <div class="pay-header">
+        <div class="pay-header-icon">💳</div>
+        <h1 class="pay-title">پرداخت هزینه‌ی وبینار</h1>
+        <p class="pay-lead">
+          برای ثبت‌نام در وبینار «<strong>{{ webinar.title }}</strong>»، مبلغ زیر را واریز کنید.
+        </p>
+      </div>
+
+      <ul class="pay-breakdown">
+        <li class="pay-discount-row" id="discountRow" hidden>
+          <span>تخفیف <em id="discountCodeLabel"></em></span><b><span id="discountValue"></span> تومان</b>
+        </li>
+      </ul>
+      <div class="pay-amount">
+        <span class="pay-amount-label">مبلغ قابل پرداخت</span>
+        <strong class="pay-amount-value"><span id="finalAmount">{{ final|price_fa }}</span><small> تومان</small></strong>
+      </div>
+
+      <div class="pay-bank-card">
+        <div class="pay-bank-bg">💳</div>
+        <div class="pay-bank-head">
+          <span class="pay-bank-label">شماره کارت</span>
+          <button type="button" class="pay-copy-btn" id="copyBtn" onclick="copyCardNumber()">📋 کپی</button>
+        </div>
+        <div class="pay-bank-number" id="cardNumber">{{ card_number }}</div>
+        <div class="pay-bank-holder"><span>به نام</span><strong>{{ card_holder }}</strong></div>
+      </div>
+
+      {% if registration.tracking_code %}
+        <div class="pay-note">
+          <span class="pay-note-icon">⏳</span>
+          <p>کد پیگیری شما ثبت شده است (<bdi dir="ltr">{{ registration.tracking_code }}</bdi>). بعد از تأیید پرداخت، فاکتور و کد رزرو صادر می‌شود.</p>
+        </div>
+      {% else %}
+        <form method="post" id="payForm">
+          {% csrf_token %}
+          {% include '_discount_box.html' with apply_url=apply_url %}
+          <div class="pay-field">
+            <label for="tracking_code">کد پیگیری پرداخت</label>
+            <input type="text" name="tracking_code" id="tracking_code"
+                   placeholder="مثلاً 123456789" dir="ltr" autocomplete="off" required>
+            <small class="pay-hint" id="freeHint" hidden>مبلغی برای پرداخت نمانده؛ کد پیگیری لازم نیست.</small>
+          </div>
+          <button type="submit" id="submitBtn" class="btn btn-primary btn-large pay-submit">ارسال درخواست تأیید</button>
+        </form>
+        <div class="pay-note">
+          <span class="pay-note-icon">⏳</span>
+          <p>صندلی شما تا تکمیل پرداخت رزرو است. بعد از تأیید توسط پشتیبانی، فاکتور و کد رزرو در همین صفحه‌ی وبینار صادر می‌شود.</p>
+        </div>
+      {% endif %}
+
+      <div class="pay-back"><a href="{{ webinar.get_absolute_url }}">↩️ بازگشت به صفحه‌ی وبینار</a></div>
+    </div>
+  </div>
+</section>
+
+<script>
+function copyCardNumber() {
+  var raw = document.getElementById('cardNumber').innerText.replace(/[\s-]/g, '');
+  var btn = document.getElementById('copyBtn');
+  var done = function () {
+    var old = btn.innerHTML; btn.innerHTML = '✅ کپی شد';
+    setTimeout(function () { btn.innerHTML = old; }, 1800);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(raw).then(done);
+  } else {
+    var ta = document.createElement('textarea'); ta.value = raw; document.body.appendChild(ta);
+    ta.select(); try { document.execCommand('copy'); done(); } catch (e) {} document.body.removeChild(ta);
+  }
+}
+var f = document.getElementById('payForm');
+if (f) f.addEventListener('submit', function () {
+  var b = document.getElementById('submitBtn'); b.disabled = true; b.textContent = '⏳ در حال ارسال...';
+});
+</script>
+{% include "_pay_styles.html" %}
+{% endblock %}

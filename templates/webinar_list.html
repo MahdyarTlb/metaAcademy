@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load static %}
+{% load persian %}
+{% block title %}وبینارها — پارس ایکس{% endblock %}
+
+{% block content %}
+<section class="curriculum" style="padding-top: 48px;">
+  <div class="container">
+    <p class="eyebrow eyebrow-center"># وبینارهای پارس ایکس</p>
+    <h2 class="section-title">با استادها هم‌صحبت شو</h2>
+
+    {% if upcoming %}
+      <div class="wb-list">
+        {% for w in upcoming %}{% include "_webinar_card.html" %}{% endfor %}
+      </div>
+    {% else %}
+      <p class="wb-empty">در حال حاضر وبینار پیش‌رویی برنامه‌ریزی نشده است.</p>
+    {% endif %}
+
+    {% if past %}
+      <h3 class="wb-sub">وبینارهای برگزارشده</h3>
+      <div class="wb-list">
+        {% for w in past %}{% include "_webinar_card.html" %}{% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% include "_webinar_styles.html" %}
+{% endblock %}

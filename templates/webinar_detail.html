@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% load static %}
+{% load persian %}
+{% block title %}{{ webinar.title }} — وبینارهای پارس ایکس{% endblock %}
+
+{% block content %}
+<section class="wbd">
+  <nav class="wbd-crumb"><a href="{% url 'core:webinar_list' %}">وبینارها</a> <span>/</span> <b>{{ webinar.title }}</b></nav>
+
+  <div class="wbd-hero">
+    <div class="wbd-cover">
+      {% if webinar.cover_image %}<img src="{{ webinar.cover_image.url }}" alt="{{ webinar.title }}">{% else %}<span>Parse-X Webinar</span>{% endif %}
+    </div>
+    <div class="wbd-body">
+      <h1 class="wbd-title">{{ webinar.title }}</h1>
+      <p class="wbd-summary">{{ webinar.summary }}</p>
+      {% include "_partners_badge.html" with obj=webinar %}
+
+      <div class="wbd-facts">
+        {% if webinar.event_type != "webinar" %}<div class="wbd-fact"><span>نوع رویداد</span><b>{{ webinar.get_event_type_display }}</b></div>{% endif %}
+        <div class="wbd-fact"><span>نوع برگزاری</span><b>{% if webinar.is_hybrid %}🔴 ترکیبی (حضوری + آنلاین){% elif webinar.is_online %}🎥 آنلاین{% else %}📍 حضوری{% endif %}</b></div>
+        <div class="wbd-fact"><span>قیمت</span><b>{% if webinar.is_free %}رایگان{% else %}{{ webinar.price|price_fa }} تومان{% endif %}</b></div>
+        <div class="wbd-fact{% if webinar.is_multi_day %} wide{% endif %}"><span>تاریخ برگزاری</span><b><bdi>{% if webinar.is_multi_day %}{{ webinar.date_range_text|to_fa_digits }}{% else %}{{ webinar.weekday_fa }} {{ webinar.jalali_date }}{% endif %}</bdi></b></div>
+        <div class="wbd-fact"><span>ساعت</span><b><bdi dir="ltr">{{ webinar.time_text }}</bdi> <small>— مدت {{ webinar.duration_text|to_fa_digits }}</small></b></div>
+        {% if webinar.is_online %}
+          <div class="wbd-fact wide"><span>پلتفرم پخش زنده</span><b>{{ webinar.get_platform_display }}</b></div>
+        {% endif %}
+        {% if webinar.is_in_person %}
+          <div class="wbd-fact wide"><span>مکان برگزاری</span><b>{% if webinar.venue_name %}{{ webinar.venue_name }}<br>{% endif %}{{ webinar.venue_address }}</b></div>
+        {% endif %}
+        <div class="wbd-fact"><span>ظرفیت</span><b>{{ webinar.capacity|to_fa_digits }} نفر{% if not webinar.is_past %} · {{ webinar.seats_left|to_fa_digits }} صندلی خالی{% endif %}</b></div>
+        <div class="wbd-fact"><span>استاد</span><b>{{ webinar.speaker_name }}</b></div>
+      </div>
+
+      {# ─── وضعیت ثبت‌نام ─── #}
+      {% if registration and registration.is_confirmed %}
+        <div class="wbd-reg is-ok">
+          <h3>✅ ثبت‌نام شما تأیید شده است</h3>
+          <div>کد رزرو شما:</div>
+          <div class="wbd-code">{{ registration.reservation_code }}</div>
+          {% if webinar.is_online and webinar.live_url and not webinar.is_past %}
+            <p>لینک پخش زنده ({{ webinar.get_platform_display }}): <a href="{{ webinar.live_url }}" target="_blank" rel="noopener"><bdi dir="ltr">{{ webinar.live_url }}</bdi></a></p>
+          {% endif %}
+          {% if webinar.is_past and webinar.recording_url %}
+            <p>ضبط وبینار: <a href="{{ webinar.recording_url }}" target="_blank" rel="noopener">مشاهده</a></p>
+          {% endif %}
+          <div class="wbd-actions">
+            <a class="btn btn-primary btn-small" href="{% url 'core:webinar_invoice' webinar.slug %}?download=1">⬇️ دانلود فاکتور</a>
+            <a class="btn btn-ghost btn-small" href="{% url 'core:webinar_invoice' webinar.slug %}" target="_blank" rel="noopener">👁 مشاهده / چاپ</a>
+            {% if registration.can_cancel %}
+              <form method="post" action="{% url 'core:webinar_cancel' webinar.slug %}" onsubmit="return confirm('ثبت‌نام لغو شود و صندلی آزاد شود؟');">
+                {% csrf_token %}<button type="submit" class="btn btn-small btn-danger-ghost">لغو ثبت‌نام</button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      {% elif registration and registration.is_pending %}
+        <div class="wbd-reg is-wait">
+          <h3>⏳ صندلی شما رزرو شده است</h3>
+          {% if registration.tracking_code %}
+            <p>کد پیگیری پرداخت شما ثبت شده و در انتظار تأیید پشتیبانی است. بعد از تأیید، فاکتور و کد رزرو در همین‌جا نمایش داده می‌شود.</p>
+          {% else %}
+            <p>برای نهایی‌شدن ثبت‌نام، هزینه را پرداخت و کد پیگیری را ثبت کنید.</p>
+          {% endif %}
+          <div class="wbd-actions">
+            {% if not registration.tracking_code %}
+              <a class="btn btn-primary btn-small" href="{% url 'core:webinar_payment' webinar.slug %}">💳 پرداخت و ثبت کد پیگیری</a>
+            {% endif %}
+            {% if registration.can_cancel %}
+              <form method="post" action="{% url 'core:webinar_cancel' webinar.slug %}" onsubmit="return confirm('ثبت‌نام لغو شود و صندلی آزاد شود؟');">
+                {% csrf_token %}<button type="submit" class="btn btn-small btn-danger-ghost">لغو ثبت‌نام</button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      {% elif webinar.is_past %}
+        <div class="wbd-reg"><h3>این وبینار برگزار شده است</h3></div>
+      {% elif webinar.is_started %}
+        <div class="wbd-reg"><h3>زمان ثبت‌نام این وبینار تمام شده است</h3></div>
+      {% elif webinar.is_full %}
+        <div class="wbd-reg"><h3>ظرفیت این وبینار تکمیل شده است</h3></div>
+      {% else %}
+        <div class="wbd-reg">
+          <h3>ثبت‌نام در وبینار</h3>
+          {% if was_cancelled %}<p>ثبت‌نام قبلی شما لغو شده بود؛ می‌توانید دوباره ثبت‌نام کنید.</p>{% endif %}
+          <form method="post" action="{% url 'core:webinar_register' webinar.slug %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary btn-large">
+              {% if webinar.is_free %}ثبت‌نام رایگان{% else %}رزرو صندلی و پرداخت — {{ webinar.price|price_fa }} تومان{% endif %}
+            </button>
+          </form>
+        </div>
+      {% endif %}
+
+      {# ─── کادر مدرک (جدا از فاکتور) ─── #}
+      {% if registration and registration.is_confirmed and webinar.has_certificate %}
+        <div class="wbd-cert {% if registration.has_certificate %}is-issued{% elif webinar.is_past %}is-ready{% else %}is-locked{% endif %}">
+          <div class="wbd-cert-icon" aria-hidden="true">🎓</div>
+          <div class="wbd-cert-body">
+            <div class="wbd-cert-head">
+              <h3>مدرک شرکت در وبینار</h3>
+              <span class="wbd-cert-badge">رایگان</span>
+            </div>
+            {% if registration.has_certificate %}
+              <p>مدرک شما صادر شده است. هر زمان که بخواهید می‌توانید آن را دانلود یا چاپ کنید.</p>
+              <div class="wbd-cert-meta">کد رهگیری: <bdi dir="ltr">{{ registration.certificate_tracking_code }}</bdi></div>
+            {% elif webinar.is_past %}
+              <p>وبینار برگزار شد. نام خود را وارد کنید و مدرک شرکت‌تان را همین حالا دریافت کنید.</p>
+            {% else %}
+              <p>مدرک شرکت در وبینار بعد از پایان برگزاری فعال می‌شود و از همین‌جا قابل دریافت است.</p>
+            {% endif %}
+          </div>
+          <div class="wbd-cert-cta">
+            {% if registration.has_certificate %}
+              <a class="btn btn-primary btn-large" href="{% url 'core:webinar_certificate' webinar.slug %}">⬇️ دانلود مدرک</a>
+            {% elif webinar.is_past %}
+              <a class="btn btn-primary btn-large" href="{% url 'core:webinar_certificate' webinar.slug %}">🎓 دریافت مدرک</a>
+            {% else %}
+              <span class="wbd-cert-lock">🔒 بعد از برگزاری</span>
+            {% endif %}
+          </div>
+        </div>
+      {% endif %}
+
+      <h3 class="wbd-h">درباره‌ی وبینار</h3>
+      <div class="wbd-text">{{ webinar.description }}</div>
+
+      <h3 class="wbd-h">درباره‌ی استاد</h3>
+      <div class="wbd-speaker">
+        {% if webinar.speaker_photo %}<img src="{{ webinar.speaker_photo.url }}" alt="{{ webinar.speaker_name }}">{% else %}<div class="wbd-speaker-ph">👤</div>{% endif %}
+        <div>
+          <h4>{{ webinar.speaker_name }}</h4>
+          {% if webinar.speaker_title %}<p class="role">{{ webinar.speaker_title }}</p>{% endif %}
+          {% if webinar.speaker_bio %}<p>{{ webinar.speaker_bio }}</p>{% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% include "_webinar_styles.html" %}
+{% endblock %}

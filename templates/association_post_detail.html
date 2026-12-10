@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% load persian association_ui %}
+
+{% block title %}{{ post.title }} | {{ post.association.name }}{% endblock %}
+
+{% block extra_head %}{% include "_association_assets.html" %}{% endblock %}
+
+{% block content %}
+<div class="ax-page">
+  <div class="ax-container">
+    <article class="ax-article">
+      <div class="ax-post__by" style="margin-bottom:6px;">
+        {% include "_association_avatar.html" with a=post.association size="ax-avatar--sm" %}
+        <a href="{{ post.association.get_absolute_url }}" class="ax-link">{{ post.association.name }}</a>
+        <span class="ax-badge ax-badge--coral">{{ post.get_kind_display }}</span>
+      </div>
+      <h1 class="ax-article__title">{{ post.title }}</h1>
+      {% if post.poster_image %}<img src="{{ post.poster_image.url }}" alt="{{ post.title }}" class="ax-article__poster">{% endif %}
+      <p class="ax-article__text">{{ post.body|linebreaksbr }}</p>
+      {% if post.external_url %}
+      <p><a href="{{ post.external_url }}" target="_blank" rel="noopener" class="btn btn-ghost btn-small">مشاهده لینک مرتبط ↗</a></p>
+      {% endif %}
+
+      <section class="ax-section" id="comments">
+        <div class="ax-section__head">
+          <div>
+            <h2 class="ax-section__title">💬 گفت‌وگوی نمایندگان انجمن‌ها
+              {% if features.comments %}<span class="ax-badge">{{ approved_count|to_fa_digits }} نظر</span>{% else %}<span class="ax-soon-pill">به‌زودی</span>{% endif %}
+            </h2>
+            <p class="ax-section__sub">برای هماهنگی همکاری‌ها و پرسش درباره‌ی این پست.</p>
+          </div>
+        </div>
+
+        {% if not features.comments %}
+          {% include "_association_soon.html" with variant="comments" title="گفت‌وگوی نمایندگان انجمن‌ها" text="به‌زودی نمایندگان انجمن‌ها می‌توانند زیر پست‌ها گفت‌وگو و همکاری‌ها را هماهنگ کنند." %}
+        {% elif can_read_comments %}
+          {% if comments %}
+          <div class="ax-comments">
+            {% for c in comments %}
+            <div class="ax-comment">
+              {% include "_association_avatar.html" with a=c.author size="ax-avatar--sm" %}
+              <div>
+                <div class="ax-comment__head">
+                  <a href="{{ c.author.get_absolute_url }}" class="ax-link-plain"><strong>{{ c.author.name }}</strong></a>
+                  {% if c.status == 'pending' %}<span class="ax-badge ax-status-pending">در انتظار تأیید</span>{% endif %}
+                  {% if c.status == 'rejected' %}<span class="ax-badge ax-status-rejected">مخفی (فقط ادمین می‌بیند)</span>{% endif %}
+                  <time>{{ c.created_at|fa_date:"fa" }}</time>
+                </div>
+                <p>{{ c.body|linebreaksbr }}</p>
+                {% if viewer and c.author_id == viewer.pk %}
+                <form method="post" action="" class="ax-inline" data-confirm="این نظر حذف شود؟">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="delete_comment">
+                  <input type="hidden" name="comment_id" value="{{ c.pk }}">
+                  <button type="submit" class="ax-btn-link is-danger">حذف نظر من</button>
+                </form>
+                {% endif %}
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="ax-empty"><b>💭</b>هنوز نظری ثبت نشده است؛ اولین نفر باشید.</div>
+          {% endif %}
+
+          {% if can_comment %}
+          <div class="ax-box" style="margin-top:16px;">
+            <form method="post" action="" class="ax-form">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="add_comment">
+              {% include "_association_field.html" with field=comment_form.body %}
+              <div class="ax-actions" style="margin:0;">
+                <button type="submit" class="btn btn-primary">ثبت نظر به نام «{{ viewer.name }}»</button>
+              </div>
+            </form>
+          </div>
+          {% endif %}
+        {% else %}
+        <div class="ax-box">
+          <p class="ax-muted" style="margin:0 0 14px;line-height:2;">
+            نظرها فقط برای نمایندگان انجمن‌ها قابل مشاهده است.
+          </p>
+          <div class="ax-actions" style="margin:0;">
+            <a href="{% url 'core:association_login' %}" class="btn btn-primary btn-small">ورود به پنل انجمن</a>
+            <a href="{% url 'core:association_join' %}" class="btn btn-ghost btn-small">ثبت‌نام انجمن</a>
+          </div>
+        </div>
+        {% endif %}
+      </section>
+    </article>
+  </div>
+</div>
+{% endblock %}

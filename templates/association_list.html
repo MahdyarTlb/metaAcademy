@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% load persian association_ui %}
+
+{% block title %}انجمن‌های علمی همکار | پارس ایکس{% endblock %}
+
+{% block extra_head %}{% include "_association_assets.html" %}{% endblock %}
+
+{% block content %}
+<section class="ax-hero">
+  <div class="ax-container">
+    <p class="ax-eyebrow"># شبکه انجمن‌های علمی</p>
+    <h1>انجمن‌های علمی همکار پارس ایکس</h1>
+    <p class="ax-lead">
+      شبکه‌ای از انجمن‌های علمی دانشگاه‌های سراسر کشور؛ دوره‌ها و رویدادهای مشترک،
+      تخفیف ویژه‌ی اعضا و پنل اختصاصی برای هر انجمن.
+    </p>
+    <div class="ax-actions">
+      <a href="{% url 'core:association_panel' %}" class="btn btn-primary">ورود به پنل انجمن</a>
+      <a href="{% url 'core:association_join' %}" class="btn btn-ghost">ثبت‌نام انجمن جدید</a>
+    </div>
+    <div class="ax-stats">
+      <div class="ax-stat"><b>{{ stats.associations|to_fa_digits }}</b><span>انجمن فعال</span></div>
+      <div class="ax-stat"><b>{{ stats.joint|to_fa_digits }}</b><span>دوره و رویداد مشترک</span></div>
+      {% if features.posts %}
+      <div class="ax-stat"><b>{{ stats.posts|to_fa_digits }}</b><span>پوستر و اطلاعیه</span></div>
+      {% else %}
+      <div class="ax-stat ax-stat--soon"><b>به‌زودی</b><span>پوستر و اطلاعیه‌ی انجمن‌ها</span></div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<div class="ax-page">
+  <div class="ax-container">
+
+    {# ───── انجمن‌ها ───── #}
+    <section class="ax-section" id="associations" style="margin-top:0;">
+      <div class="ax-section__head">
+        <div>
+          <h2 class="ax-section__title">🏛 انجمن‌های فعال</h2>
+          <p class="ax-section__sub">نمایش <span id="ax-count">{{ associations|length|to_fa_digits }}</span> انجمن</p>
+        </div>
+      </div>
+
+      {% if associations %}
+      <div class="ax-toolbar">
+        <div class="ax-search">
+          <label for="ax-search" class="ax-sr">جستجو در انجمن‌ها</label>
+          <input type="search" id="ax-search" placeholder="جستجوی نام انجمن، دانشگاه یا شهر…" autocomplete="off">
+        </div>
+        <label for="ax-city" class="ax-sr">فیلتر شهر</label>
+        <select id="ax-city"><option value="">همه‌ی شهرها</option></select>
+      </div>
+
+      <div class="ax-grid" id="ax-assoc-grid">
+        {% for assoc in associations %}
+        <article class="ax-card ax-reveal"
+          data-search="{{ assoc.name }} {{ assoc.organization }} {{ assoc.city }}" data-city="{{ assoc.city }}">
+          <div class="ax-card__top">
+            {% include "_association_avatar.html" with a=assoc size="ax-avatar--md" %}
+            <div>
+              <h3 class="ax-card__title"><a href="{{ assoc.get_absolute_url }}" class="ax-link-plain">{{ assoc.name }}</a></h3>
+              {% if assoc.organization or assoc.city %}
+              <p class="ax-card__meta">{{ assoc.organization }}{% if assoc.organization and assoc.city %} · {% endif %}{{ assoc.city }}</p>
+              {% endif %}
+            </div>
+          </div>
+          {% if assoc.description %}<p class="ax-card__desc">{{ assoc.description|truncatechars:150 }}</p>{% endif %}
+          <div class="ax-badges">
+            <span class="ax-badge ax-badge--coral">🎓 {{ assoc.active_bootcamps_count|to_fa_digits }} دوره</span>
+            <span class="ax-badge ax-badge--mint">🎙 {{ assoc.active_webinars_count|to_fa_digits }} رویداد</span>
+            {% if features.posts %}<span class="ax-badge">📌 {{ assoc.posts_count|to_fa_digits }} پست</span>{% endif %}
+          </div>
+          <div class="ax-card__foot">
+            <div class="ax-socials">
+              {% if assoc.telegram_url %}<a href="{{ assoc.telegram_url }}" target="_blank" rel="noopener">تلگرام</a>{% endif %}
+              {% if assoc.bale_url %}<a href="{{ assoc.bale_url }}" target="_blank" rel="noopener">بله</a>{% endif %}
+              {% if assoc.instagram_url %}<a href="{{ assoc.instagram_url }}" target="_blank" rel="noopener">اینستاگرام</a>{% endif %}
+              {% if assoc.website_url %}<a href="{{ assoc.website_url }}" target="_blank" rel="noopener">وب‌سایت</a>{% endif %}
+            </div>
+            <a href="{{ assoc.get_absolute_url }}" class="ax-link">مشاهده انجمن ←</a>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+      <div class="ax-empty" id="ax-filter-empty" hidden><b>🔎</b>انجمنی با این مشخصات پیدا نشد.</div>
+      {% else %}
+      <div class="ax-empty"><b>🏛</b>هنوز انجمنی در شبکه ثبت نشده است.
+        <div class="ax-actions" style="justify-content:center;"><a href="{% url 'core:association_join' %}" class="btn btn-primary btn-small">اولین انجمن باشید</a></div>
+      </div>
+      {% endif %}
+    </section>
+
+    {# ───── بورد پوسترها ───── #}
+    {% if features.posts %}
+    <section class="ax-section" id="board">
+      <div class="ax-section__head">
+        <div>
+          <h2 class="ax-section__title">📌 پوسترها و اطلاعیه‌های انجمن‌ها</h2>
+          <p class="ax-section__sub">فقط محتوای تأییدشده‌ی تیم پارس ایکس نمایش داده می‌شود.</p>
+        </div>
+        <div class="ax-chips">
+          <a href="{% url 'core:association_list' %}#board" class="ax-chip {% if not kind_filter %}is-active{% endif %}">همه</a>
+          {% for val, label in kind_choices %}
+          <a href="{% url 'core:association_list' %}?kind={{ val }}#board" class="ax-chip {% if kind_filter == val %}is-active{% endif %}">{{ label }}</a>
+          {% endfor %}
+        </div>
+      </div>
+
+      {% if posts %}
+      <div class="ax-grid ax-grid--wide">
+        {% for post in posts %}
+        <article class="ax-card ax-post ax-reveal">
+          <a href="{% url 'core:association_post_detail' post.pk %}" class="ax-post__media ax-hue-{{ post.association.pk|hue }}">
+            {% if post.poster_image %}
+            <img src="{{ post.poster_image.url }}" alt="{{ post.title }}" loading="lazy">
+            {% else %}
+            <span class="ax-post__ph">{% if post.kind == 'poster' %}🖼{% elif post.kind == 'announcement' %}📢{% else %}✨{% endif %}</span>
+            {% endif %}
+            <span class="ax-post__kind ax-badge ax-badge--coral">{{ post.get_kind_display }}</span>
+          </a>
+          <div class="ax-post__body">
+            <div class="ax-post__by">
+              {% include "_association_avatar.html" with a=post.association size="ax-avatar--sm" %}
+              <a href="{{ post.association.get_absolute_url }}" class="ax-link-plain">{{ post.association.name }}</a>
+            </div>
+            <h3 class="ax-post__title"><a href="{% url 'core:association_post_detail' post.pk %}" class="ax-link-plain">{{ post.title }}</a></h3>
+            <p class="ax-post__text">{{ post.body|truncatechars:120 }}</p>
+            <div class="ax-post__foot">
+              <a href="{% url 'core:association_post_detail' post.pk %}" class="ax-link">ادامه و گفت‌وگو ←</a>
+              {% if post.external_url %}<a href="{{ post.external_url }}" target="_blank" rel="noopener" class="ax-btn-link">لینک مرتبط ↗</a>{% endif %}
+            </div>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="ax-empty"><b>📭</b>در این دسته‌بندی هنوز پوستر یا اطلاعیه‌ای منتشر نشده است.</div>
+      {% endif %}
+    </section>
+    {% else %}
+    <section class="ax-section" id="board">
+      <div class="ax-section__head">
+        <div>
+          <h2 class="ax-section__title">📌 پوسترها و اطلاعیه‌های انجمن‌ها <span class="ax-soon-pill">به‌زودی</span></h2>
+        </div>
+      </div>
+      {% include "_association_soon.html" with variant="posts" title="بورد پوستر و اطلاعیه‌ی انجمن‌ها" text="به‌زودی انجمن‌ها می‌توانند پوستر، اطلاعیه و معرفی رویدادهای خود را پس از تأیید تیم پارس ایکس در همین بخش منتشر کنند." %}
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

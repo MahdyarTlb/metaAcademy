@@ -2,12 +2,28 @@ from PIL import Image, ImageDraw, ImageFont, ImageMath
 from django.conf import settings
 from io import BytesIO
 from django.core.files.base import ContentFile
+from .models import Enrollment, WebinarRegistration
 import os
+import secrets
 from io import BytesIO
 import arabic_reshaper
 from bidi.algorithm import get_display
+try:
+    from PIL.features import check as _pil_check
+    HAS_RAQM = _pil_check('raqm')
+except Exception:
+    HAS_RAQM = False
 
 FONT_PATH = "static/fonts/YekanBakh-VF.woff2"
+
+def generate_unique_tracking_code():
+    """کد ۷ رقمی یکتا. با حداکثر ۲۰ تلاش."""
+    for _ in range(20):
+        code = ''.join(secrets.choice('0123456789') for _ in range(7))
+        if (not Enrollment.objects.filter(tracking_code=code).exists()
+                and not WebinarRegistration.objects.filter(certificate_tracking_code=code).exists()):
+            return code
+    raise RuntimeError('نتونستم کد رهگیری یکتا پیدا کنم')
 
 def to_persian_digits(text):
     return str(text).translate(
@@ -20,7 +36,28 @@ def to_persian_digits(text):
 def prepare_persian_text(text):
     """آماده‌سازی متن فارسی برای Pillow"""
     reshaped = arabic_reshaper.reshape(str(text))
-    return get_display(reshaped)[::-1]
+    displayed = get_display(reshaped)
+    if HAS_RAQM:
+        return displayed[::-1]
+    return displayed
+
+def prepare_persian_tr(text):
+    """آماده‌سازی متن فارسی برای Pillow"""
+    reshaped = arabic_reshaper.reshape(str(text))
+    displayed = get_display(reshaped)
+
+    if HAS_RAQM:
+        # اعداد را قبل از reverse دوباره reverse می‌کنیم
+        import re
+        displayed = re.sub(
+            r'[۰-۹]+',
+            lambda m: m.group(0)[::-1],
+            displayed
+        )
+
+        return displayed[::-1]
+
+    return displayed
 
 
 def load_font(size, weight=400):
@@ -67,31 +104,34 @@ def draw_centered_text(draw, text, center_x, y, font, fill='black', direction=No
 
     x = center_x - (text_width / 2)
 
-    if direction:
-        draw.text(
-            (x, y),
-            text,
-            fill=fill,
-            font=font,
-            direction=direction
-        )
-    else:
-        draw.text(
-            (x, y),
-            text,
-            fill=fill,
-            font=font,
-        )
+    kwargs = {'fill': fill, 'font': font}
+    
+    if direction and HAS_RAQM:
+        kwargs['direction'] = direction
 
-def generate_certificate_for_student(
-    student,
-    base_template_path = os.path.join(settings.MEDIA_ROOT, 'preview', 'preview_signature.jpg')
-):
+    draw.text((x, y), text, **kwargs)
+
+def generate_certificate_for_student(enrollment, base_template_path=None):
     """
     ساخت مدرک دانشجو.
     نام و کد ملی با فونت، سایز و وزن متفاوت نوشته می‌شوند.
     """
+    student = enrollment.student
+    bootcamp = enrollment.bootcamp
+    
+    if not enrollment.tracking_code:
+        enrollment.tracking_code = generate_unique_tracking_code()
+        enrollment.save(update_fields=['tracking_code'])
 
+    
+    if base_template_path is None:
+        if bootcamp.certificate_template:
+            base_template_path = bootcamp.certificate_template.path
+        else:
+            base_template_path = os.path.join(
+                settings.MEDIA_ROOT, 'preview', 'preview_signature.jpg'
+            )
+            
     template = Image.open(
         base_template_path
     ).convert('RGBA')
@@ -133,7 +173,7 @@ def generate_certificate_for_student(
     # نام دانشجو
     # =========================
 
-    name = prepare_persian_text(student.name)
+    name = prepare_persian_text(enrollment.cert_name_fa)
 
     draw_centered_text(
         draw=draw,
@@ -157,6 +197,18 @@ def generate_certificate_for_student(
         font=national_code_font
     )
 
+    if enrollment.tracking_code:
+        tracking_font = load_font(size=19, weight=400)
+        tracking_text = prepare_persian_tr("کدرهگیری: " + to_persian_digits((enrollment.tracking_code)))
+
+        draw_centered_text(
+            draw=draw,
+            text=tracking_text,
+            center_x=210,
+            y=87,
+            font=tracking_font,
+        )
+    
     # =========================
     # ذخیره
     # =========================
@@ -165,13 +217,15 @@ def generate_certificate_for_student(
     template.convert('RGB').save(
         output,
         format='JPEG',
-        quality=90
+        quality=95,
+        optimize=True,
+        subsampling=0
     )
 
     output.seek(0)
 
     filename = (
-        f"cert_{student.id}_{student.national_code}.jpg"
+        f"cert_{enrollment.bootcamp.slug}_{enrollment.pk}.jpg"
     )
 
     return ContentFile(

@@ -1,5 +1,5 @@
 from django import forms
-from .models import Student, PaymentRequest
+from .models import Student, PaymentRequest, Session
 from django.contrib.auth.hashers import make_password
 from django.core.exceptions import ValidationError
 
@@ -18,6 +18,8 @@ class StudentForm(forms.ModelForm):
             'placeholder': 'رمز عبور را دوباره وارد کنید',
         }),
     )
+    
+    bootcamp_slug = forms.CharField(required=False, widget=forms.HiddenInput())
 
     class Meta:
         model = Student
@@ -128,10 +130,11 @@ class ExcelUploadForm(forms.Form):
 class CertificateForm(forms.Form):
     name = forms.CharField(
         max_length=50,
-        label='نام و نام خانوادگی',
+        label='نام و نام خانوادگی (فارسی)',
         widget=forms.TextInput(attrs={
             'class': 'form-control',
-            'placeholder': 'نام و نام خانوادگی خود را وارد کنید'
+            'placeholder': 'نام و نام خانوادگی را همان‌طور که روی مدرک چاپ شود بنویسید',
+            'autocomplete': 'off',
         })
     )
     
@@ -147,6 +150,25 @@ class CertificateForm(forms.Form):
         })
     )
     
+    def clean_name(self):
+        from .certificates_en import is_valid_persian_name, normalize_persian_name
+        value = normalize_persian_name(self.cleaned_data['name'])
+        if not is_valid_persian_name(value):
+            raise ValidationError('نام باید فارسی باشد: فقط حروف فارسی و فاصله (بدون حروف انگلیسی و عدد). نام انگلیسی را در مدرک انگلیسی وارد کنید.')
+        return value
+
+    def __init__(self, *args, profile_code=None, **kwargs):
+        """
+        profile_code: کد ملیِ ثبت‌شده در پروفایل. اگر معتبر (۱۰ رقم) باشد دوباره پرسیده نمی‌شود
+        و از همان استفاده می‌شود؛ وگرنه فیلد کد ملی نمایش داده می‌شود.
+        نام هرگز از پروفایل پر نمی‌شود: کاربر باید آن را دوباره وارد کند.
+        """
+        super().__init__(*args, **kwargs)
+        code = (profile_code or '').strip()
+        self.profile_code = code if (len(code) == 10 and code.isdigit()) else None
+        if self.profile_code:
+            del self.fields['national_code']
+
     def clean_national_code(self):
         national_code = self.cleaned_data.get('national_code')
         # حذف فاصله‌ها
@@ -159,7 +181,37 @@ class CertificateForm(forms.Form):
             raise ValidationError('کد ملی باید دقیقاً ۱۰ رقم باشد')
         
         return national_code
-    
+
+class EnglishCertificateForm(forms.Form):
+    name_en = forms.CharField(
+        max_length=60,
+        label='نام و نام خانوادگی (انگلیسی)',
+        widget=forms.TextInput(attrs={
+            'class': 'form-control', 'dir': 'ltr',
+            'placeholder': 'Ali Rezaei', 'autocomplete': 'off',
+        })
+    )
+
+    def clean_name_en(self):
+        from .certificates_en import is_valid_latin_name
+        value = ' '.join(self.cleaned_data['name_en'].split())
+        if not is_valid_latin_name(value):
+            raise ValidationError('فقط حروف انگلیسی، فاصله، نقطه و خط‌تیره مجاز است (مثلاً Ali Rezaei).')
+        return value
+
+
+class SessionForm(forms.ModelForm):
+    class Meta:
+        model = Session
+        fields = [
+            'number', 'title', 'description', 'session_type',
+            'date', 'video_url', 'chat_url', 'location', 'is_live',
+        ]
+        widgets = {
+            'date': forms.DateInput(attrs={'type': 'date'}),
+            'description': forms.Textarea(attrs={'rows': 3}),
+        }
+        
 class PaymentForm(forms.ModelForm):
     class Meta:
         model = PaymentRequest
@@ -174,3 +226,63 @@ class PaymentForm(forms.ModelForm):
         labels = {
             'tracking_code': 'کد پیگیری پرداخت'
         }
+
+class StudentProfileForm(forms.ModelForm):
+    """فرم ویرایش پروفایل — بدون شماره موبایل (آیدی یکتا) و رمز."""
+
+    class Meta:
+        model = Student
+        fields = [
+            'name', 'age', 'national_code', 'email',
+            'reshte', 'school', 'city', 'moaref',
+        ]
+        widgets = {
+            'name': forms.TextInput(attrs={'class': 'profile-input', 'placeholder': 'نام و نام خانوادگی کامل'}),
+            'age': forms.NumberInput(attrs={'class': 'profile-input', 'min': 1, 'max': 99}),
+            'national_code': forms.TextInput(attrs={
+                'class': 'profile-input',
+                'placeholder': '۱۰ رقم — مثلاً 1234567890',
+                'dir': 'ltr',
+                'maxlength': 10,
+            }),
+            'email': forms.EmailInput(attrs={'class': 'profile-input', 'placeholder': 'email@example.com', 'dir': 'ltr'}),
+            'reshte': forms.TextInput(attrs={'class': 'profile-input', 'placeholder': 'رشته تحصیلی / پایه'}),
+            'school': forms.TextInput(attrs={'class': 'profile-input', 'placeholder': 'دانشگاه / مدرسه'}),
+            'city': forms.TextInput(attrs={'class': 'profile-input', 'placeholder': 'شهر'}),
+            'moaref': forms.TextInput(attrs={'class': 'profile-input', 'placeholder': 'چطور با ما آشنا شدی؟'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['national_code'].required = False
+        self.fields['email'].required = False
+        self.fields['moaref'].required = False
+
+    def clean_national_code(self):
+        code = self.cleaned_data.get('national_code', '').strip()
+        if not code:
+            return None
+        code = code.replace(' ', '').replace('-', '')
+        if not code.isdigit():
+            raise ValidationError('کد ملی باید فقط شامل اعداد باشد.')
+        if len(code) != 10:
+            raise ValidationError('کد ملی باید دقیقاً ۱۰ رقم باشد.')
+
+        # چک تکراری نبودن — خود دانشجو رو نادیده بگیر
+        qs = Student.objects.filter(national_code=code)
+        if self.instance.pk:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise ValidationError('این کد ملی قبلاً ثبت شده است.')
+        return code
+
+    def clean_email(self):
+        email = self.cleaned_data.get('email', '').strip()
+        if not email:
+            return None
+        qs = Student.objects.filter(email=email)
+        if self.instance.pk:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise ValidationError('این ایمیل قبلاً ثبت شده است.')
+        return email

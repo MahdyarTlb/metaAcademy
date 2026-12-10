@@ -1,0 +1,6 @@
+{# با همکاری انجمن‌ها؛ متغیر obj باید بوت‌کمپ یا وبینار باشد #}
+{% with partners=obj.partner_associations %}{% if partners %}
+<p class="partner-line" style="font-size:.82rem;color:var(--text-muted);margin:8px 0;line-height:2.1;">🤝 با همکاری
+  {% for a in partners %}{% if a.slug %}<a href="{{ a.get_absolute_url }}" class="partner-chip" style="display:inline-block;padding:1px 11px;margin-inline-end:4px;border-radius:999px;background:rgba(255,138,92,.14);border:1px solid rgba(255,138,92,.35);color:var(--text);text-decoration:none;">{{ a.name }}</a>{% else %}<span class="partner-chip" style="display:inline-block;padding:1px 11px;margin-inline-end:4px;border-radius:999px;background:rgba(255,138,92,.14);border:1px solid rgba(255,138,92,.35);color:var(--text);">{{ a.name }}</span>{% endif %}{% endfor %}
+</p>
+{% endif %}{% endwith %}

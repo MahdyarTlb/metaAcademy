@@ -1,66 +1,79 @@
 {% load static %}
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}متا آکادمی — بوت‌کمپ تابستانه پایتون{% endblock %}</title>
+  <title>{% block title %}پارس ایکس — اکوسیستم گیمیفاید شده آموزش{% endblock %}</title>
   <link rel="icon" type="image/x-icon" href="{% static 'img/icon.ico' %}">
-  <meta name="description" content="بوت‌کمپ تابستانه پایتون؛ ۶ هفته آموزش عملی و پروژه‌محور برای دانش‌آموزان.">
+  <meta name="description" content="اولین سیستم آموزش با هوش مصنوعی + گیمیفیکیشن در ایران">
 
   <link rel="stylesheet" href="{% static 'css/style.css' %}">
   {% block extra_head %}{% endblock %}
 </head>
+
 <body>
 
   <header class="site-header">
     <div class="container header-inner">
       <a href="{% url 'core:home' %}" class="logo">
-        <img src="{% static 'img/metaAcademy.png' %}" alt="متا آکادمی" class="img logo-img">
-        <p class="logo-text"><span class="hl">متا</span> آکادمی</p>
+        <img src="{% static 'img/metaAcademy.png' %}" alt="پارس ایکس" class="img logo-img">
+        <p class="logo-text"><span class="hl">پارس</span> ایکس</p>
       </a>
 
       <nav class="main-nav" id="mainNav">
-        <a href="{% url 'core:home' %}" class="nav-link{% if request.resolver_match.url_name == 'home' %} is-active{% endif %}">خانه</a>
-        <a href="{% url 'core:register' %}" class="nav-link{% if request.resolver_match.url_name == 'register' %} is-active{% endif %}">ثبت‌نام</a>
-        <a href="{% url 'core:check_view' %}" class="nav-link{% if request.resolver_match.url_name == 'check' %} is-active{% endif %}">پنل کاربری</a>
+        <a href="{% url 'core:home' %}"
+          class="nav-link{% if request.resolver_match.url_name == 'home' %} is-active{% endif %}">خانه</a>
+        <a href="{% url 'core:bootcamp_list' %}"
+          class="nav-link{% if request.resolver_match.url_name == 'bootcamp_list' or request.resolver_match.url_name == 'bootcamp_detail' %} is-active{% endif %}">دوره‌ها</a>
+        <a href="{% url 'core:webinar_list' %}"
+          class="nav-link{% if 'webinar' in request.resolver_match.url_name %} is-active{% endif %}">وبینارها</a>
+        <a href="{% url 'core:association_list' %}"
+          class="nav-link{% if 'association' in request.resolver_match.url_name %} is-active{% endif %}">انجمن‌ها</a>
+        <a href="{% url 'core:dashboard' %}"
+          class="nav-link{% if request.resolver_match.url_name == 'check_view' or request.path|slice:':7' == '/panel/' %} is-active{% endif %}">پنل
+          کاربری</a>
+        <a href="{% url 'core:certificate_verify' %}"
+          class="nav-link{% if request.resolver_match.url_name == 'certificate_verify' %} is-active{% endif %}">استعلام
+          مدرک</a>
       </nav>
-      {% if not logged_in %}      
-        <div class="header-actions">
-          <a href="{% url 'core:check_view' %}" class="btn btn-primary btn-small header-cta">پنل کاربری</a>
-          <button class="nav-toggle" id="navToggle" aria-label="باز کردن منو" aria-expanded="false">
-            <span></span><span></span><span></span>
-          </button>
-        </div>
+      {% if request.session.auth_student_id %}
+      <div class="header-actions">
+        <a href="{% url 'core:check_logout' %}" class="btn btn-primary btn-small header-cta">خروج</a>
+        <button class="nav-toggle" id="navToggle" aria-label="باز کردن منو" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
       {% else %}
-        <div class="header-actions">
-          <a href="{% url 'core:check_logout' %}" class="btn btn-primary btn-small header-cta">خروج</a>
-          <button class="nav-toggle" id="navToggle" aria-label="باز کردن منو" aria-expanded="false">
-            <span></span><span></span><span></span>
-          </button>
-        </div>
+      <div class="header-actions">
+        <a href="{% url 'core:dashboard' %}" class="btn btn-primary btn-small header-cta">پنل کاربری</a>
+        <button class="nav-toggle" id="navToggle" aria-label="باز کردن منو" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
       {% endif %}
     </div>
   </header>
 
   <main class="site-main">
     {% if messages %}
-    <div class="container">  <!-- اضافه کردن container -->
+    <div class="container"> <!-- اضافه کردن container -->
       <div class="messages-wrap">
         {% for message in messages %}
-          <div class="alert alert-{{ message.tags|default:'info' }}">
-            <span class="alert-icon" aria-hidden="true">
-              {% if message.tags == 'success' %}✓
-              {% elif message.tags == 'error' %}!
-              {% else %}i
-              {% endif %}
-            </span>
-            <span class="alert-text">{{ message }}</span>
-          </div>
+        <div class="alert alert-{{ message.tags|default:'info' }}">
+          <span class="alert-icon" aria-hidden="true">
+            {% if message.tags == 'success' %}✓
+            {% elif message.tags == 'error' %}!
+            {% else %}i
+            {% endif %}
+          </span>
+          <span class="alert-text">{{ message }}</span>
+        </div>
         {% endfor %}
       </div>
     </div>
-  {% endif %}
+    {% endif %}
     {% block content %}{% endblock %}
   </main>
 
@@ -69,22 +82,25 @@
       <div class="footer-brand">
         <a href="{% url 'core:home' %}" class="logo">
           <span class="logo-mark">&gt;&gt;&gt;</span>
-          <span class="logo-text">متا آکادمی</span>
+          <span class="logo-text">پارس ایکس</span>
         </a>
         <p class="footer-tag"># کدنویسی رو خیلی فان با هم یاد می‌گیریم</p>
       </div>
 
       <div class="footer-links">
         <a href="{% url 'core:home' %}">خانه</a>
-        <a href="{% url 'core:register' %}">ثبت‌نام</a>
-        <a href="{% url 'core:check_view' %}">پنل کاربری</a>
+        <a href="{% url 'core:bootcamp_list' %}">دوره‌ها</a>
+        <a href="{% url 'core:webinar_list' %}">وبینارها</a>
+        <a href="{% url 'core:dashboard' %}">پنل کاربری</a>
+        <a href="{% url 'core:certificate_verify' %}">استعلام مدرک</a>
       </div>
 
-      <p class="footer-copy">© تابستان 1405 — متا آکادمی مستقر در خانه خلاق دانشگاه خوارزمی. تمام حقوق محفوظ است.</p>
+      <p class="footer-copy">© 1405 — پارس ایکس مستقر در خانه خلاق دانشگاه خوارزمی. تمام حقوق محفوظ است.</p>
     </div>
   </footer>
 
   <script src="{% static 'js/main.js' %}"></script>
   {% block extra_js %}{% endblock %}
 </body>
+
 </html>

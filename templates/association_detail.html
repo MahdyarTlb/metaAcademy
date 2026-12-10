@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% load persian association_ui %}
+
+{% block title %}{{ assoc.name }} | انجمن‌های همکار پارس ایکس{% endblock %}
+
+{% block extra_head %}{% include "_association_assets.html" %}{% endblock %}
+
+{% block content %}
+<section class="ax-hero ax-hero--compact">
+  <div class="ax-container">
+    <p class="ax-eyebrow"><a href="{% url 'core:association_list' %}" class="ax-link-plain"># انجمن‌های همکار</a></p>
+    <div class="ax-profile">
+      {% include "_association_avatar.html" with a=assoc size="ax-avatar--lg" %}
+      <div class="ax-profile__main">
+        <h1>{{ assoc.name }}</h1>
+        {% if assoc.organization or assoc.city %}
+        <p class="ax-muted" style="margin:0 0 10px;">{{ assoc.organization }}{% if assoc.organization and assoc.city %} — {% endif %}{{ assoc.city }}</p>
+        {% endif %}
+        {% if assoc.description %}<p class="ax-lead" style="margin-bottom:12px;">{{ assoc.description|linebreaksbr }}</p>{% endif %}
+        <div class="ax-badges" style="margin-bottom:12px;">
+          <span class="ax-badge ax-badge--coral">🎓 {{ bootcamps|length|to_fa_digits }} دوره مشترک</span>
+          <span class="ax-badge ax-badge--mint">🎙 {{ webinars|length|to_fa_digits }} رویداد مشترک</span>
+        </div>
+        {% if assoc.telegram_url or assoc.bale_url or assoc.instagram_url or assoc.website_url %}
+        <div class="ax-socials">
+          {% if assoc.telegram_url %}<a href="{{ assoc.telegram_url }}" target="_blank" rel="noopener">تلگرام</a>{% endif %}
+          {% if assoc.bale_url %}<a href="{{ assoc.bale_url }}" target="_blank" rel="noopener">بله</a>{% endif %}
+          {% if assoc.instagram_url %}<a href="{{ assoc.instagram_url }}" target="_blank" rel="noopener">اینستاگرام</a>{% endif %}
+          {% if assoc.website_url %}<a href="{{ assoc.website_url }}" target="_blank" rel="noopener">وب‌سایت</a>{% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<nav class="ax-subnav" aria-label="بخش‌های صفحه">
+  <div class="ax-container">
+    {% if bootcamps or webinars %}<a href="#events" class="ax-chip">🤝 دوره‌ها و رویدادهای مشترک</a>{% endif %}
+    <a href="#posts" class="ax-chip">📌 پوسترها و اطلاعیه‌ها{% if not features.posts %} <span class="ax-soon-pill">به‌زودی</span>{% endif %}</a>
+  </div>
+</nav>
+
+<div class="ax-page">
+  <div class="ax-container">
+
+    {% if bootcamps or webinars %}
+    <section class="ax-section" id="events" style="margin-top:0;">
+      <div class="ax-section__head">
+        <div>
+          <h2 class="ax-section__title">🤝 دوره‌ها و رویدادهای مشترک</h2>
+          <p class="ax-section__sub">برنامه‌هایی که با همکاری این انجمن برگزار می‌شود.</p>
+        </div>
+      </div>
+      <div class="ax-grid">
+        {% for b in bootcamps %}
+        <article class="ax-card ax-event ax-reveal">
+          <div class="ax-event__icon">🎓</div>
+          <div class="ax-badges"><span class="ax-badge ax-badge--coral">دوره / بوت‌کمپ</span></div>
+          <h3>{{ b.title }}</h3>
+          <div class="ax-card__foot">
+            <span class="ax-badge ax-badge--gold">{% if b.price %}{{ b.price|price_fa }} تومان{% else %}رایگان{% endif %}</span>
+            <a href="{% url 'core:bootcamp_detail' b.slug %}" class="ax-link">مشاهده دوره ←</a>
+          </div>
+        </article>
+        {% endfor %}
+        {% for w in webinars %}
+        <article class="ax-card ax-event ax-reveal">
+          <div class="ax-event__icon ax-event__icon--mint">🎙</div>
+          <div class="ax-badges">
+            <span class="ax-badge ax-badge--mint">{{ w.get_event_type_display }}</span>
+            <span class="ax-badge">{% if w.is_multi_day %}{{ w.date_range_text|to_fa_digits }}{% else %}{{ w.weekday_fa }} {{ w.jalali_date|to_fa_digits }}{% endif %}</span>
+          </div>
+          <h3>{{ w.title }}</h3>
+          <div class="ax-card__foot">
+            <span class="ax-badge ax-badge--gold">{% if w.price %}{{ w.price|price_fa }} تومان{% else %}رایگان{% endif %}</span>
+            <a href="{% url 'core:webinar_detail' w.slug %}" class="ax-link">مشاهده رویداد ←</a>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    {% if features.posts %}
+    <section class="ax-section" id="posts"{% if not bootcamps and not webinars %} style="margin-top:0;"{% endif %}>
+      <div class="ax-section__head">
+        <div>
+          <h2 class="ax-section__title">📌 پوسترها و اطلاعیه‌ها</h2>
+        </div>
+        <div class="ax-chips">
+          <a href="{{ assoc.get_absolute_url }}#posts" class="ax-chip {% if not kind_filter %}is-active{% endif %}">همه</a>
+          {% for val, label in kind_choices %}
+          <a href="{{ assoc.get_absolute_url }}?kind={{ val }}#posts" class="ax-chip {% if kind_filter == val %}is-active{% endif %}">{{ label }}</a>
+          {% endfor %}
+        </div>
+      </div>
+      {% if posts %}
+      <div class="ax-grid ax-grid--wide">
+        {% for post in posts %}
+        <article class="ax-card ax-post ax-reveal">
+          <a href="{% url 'core:association_post_detail' post.pk %}" class="ax-post__media ax-hue-{{ assoc.pk|hue }}">
+            {% if post.poster_image %}
+            <img src="{{ post.poster_image.url }}" alt="{{ post.title }}" loading="lazy">
+            {% else %}
+            <span class="ax-post__ph">{% if post.kind == 'poster' %}🖼{% elif post.kind == 'announcement' %}📢{% else %}✨{% endif %}</span>
+            {% endif %}
+            <span class="ax-post__kind ax-badge ax-badge--coral">{{ post.get_kind_display }}</span>
+          </a>
+          <div class="ax-post__body">
+            <h3 class="ax-post__title"><a href="{% url 'core:association_post_detail' post.pk %}" class="ax-link-plain">{{ post.title }}</a></h3>
+            <p class="ax-post__text">{{ post.body|truncatechars:140 }}</p>
+            <div class="ax-post__foot">
+              <a href="{% url 'core:association_post_detail' post.pk %}" class="ax-link">ادامه و گفت‌وگو ←</a>
+              {% if post.external_url %}<a href="{{ post.external_url }}" target="_blank" rel="noopener" class="ax-btn-link">لینک مرتبط ↗</a>{% endif %}
+            </div>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="ax-empty"><b>📭</b>هنوز پوستر یا اطلاعیه‌ای از این انجمن منتشر نشده است.</div>
+      {% endif %}
+    </section>
+    {% else %}
+    <section class="ax-section" id="posts"{% if not bootcamps and not webinars %} style="margin-top:0;"{% endif %}>
+      <div class="ax-section__head">
+        <div><h2 class="ax-section__title">📌 پوسترها و اطلاعیه‌ها <span class="ax-soon-pill">به‌زودی</span></h2></div>
+      </div>
+      {% include "_association_soon.html" with variant="posts" title="پوستر و اطلاعیه‌ی انجمن" text="به‌زودی پوسترها و اطلاعیه‌های این انجمن پس از تأیید تیم پارس ایکس اینجا نمایش داده می‌شود." %}
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% load static %}
+{% load persian %}
+{% block title %}مدرک وبینار {{ webinar.title }} | پارس ایکس{% endblock %}
+
+{% block content %}
+<section class="cert-section">
+  <div class="cert-container">
+    <nav class="cert-breadcrumb">
+      <a href="{% url 'core:webinar_list' %}">وبینارها</a>
+      <span>/</span>
+      <a href="{{ webinar.get_absolute_url }}">{{ webinar.title }}</a>
+      <span>/</span>
+      <span class="cert-current">مدرک</span>
+    </nav>
+
+    <div class="cert-card">
+      {% if mode == 'download' %}
+        <div class="cert-icon cert-icon-success">🎓</div>
+        <h1 class="cert-title">مدرک شما آماده است</h1>
+        <p class="cert-lead">مدرک شرکت در وبینار «{{ webinar.title }}» صادر شد.</p>
+        <div class="cert-tracking"><span>کد رهگیری:</span> <code dir="ltr">{{ registration.certificate_tracking_code }}</code></div>
+        <div class="cert-preview"><img src="{{ certificate_url }}" alt="مدرک وبینار"></div>
+        <div class="cert-actions">
+          <a href="{{ certificate_url }}?download=1" download class="btn btn-primary btn-large">⬇️ دانلود مدرک</a>
+          <button type="button" class="btn btn-ghost btn-large" id="printCert">🖨️ چاپ</button>
+        </div>
+        <script>
+          document.getElementById('printCert').addEventListener('click', function () {
+            var w = window.open('', '_blank'); if (!w) return;
+            w.document.write('<!doctype html><title>Certificate</title><style>@page{size:landscape;margin:0}body{margin:0}img{width:100%;height:auto;display:block}</style><img src="{{ certificate_url }}">');
+            w.document.close();
+            w.document.querySelector('img').onload = function () { w.focus(); w.print(); };
+          });
+        </script>
+
+      {% elif mode == 'form' %}
+        <div class="cert-icon">📝</div>
+        <h1 class="cert-title">دریافت مدرک وبینار</h1>
+        <div class="cert-paid-banner">✅ مدرک وبینار رایگان است.</div>
+        <p class="cert-lead">نام را دقیقاً همان‌طور که می‌خواهید روی مدرک چاپ شود بنویسید. کد ملی از پروفایل شما گرفته می‌شود.</p>
+        <form method="post" class="cert-form">
+          {% csrf_token %}
+          <div class="cert-field">
+            <label for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
+            {{ form.name }}
+            {% if form.name.errors %}<div class="cert-error">{{ form.name.errors.0 }}</div>{% endif %}
+          </div>
+          {% if profile_code %}
+            <div class="cert-field">
+              <label>کد ملی</label>
+              <div class="cert-info-box" style="margin:0"><div class="cert-info-row">
+                <span>از پروفایل شما برداشته می‌شود</span><strong dir="ltr">{{ profile_code }}</strong>
+              </div></div>
+            </div>
+          {% else %}
+            <div class="cert-field">
+              <label for="{{ form.national_code.id_for_label }}">{{ form.national_code.label }}</label>
+              {{ form.national_code }}
+              {% if form.national_code.errors %}<div class="cert-error">{{ form.national_code.errors.0 }}</div>{% endif %}
+            </div>
+          {% endif %}
+          <button type="submit" class="btn btn-primary btn-large cert-submit">🎓 صدور مدرک</button>
+        </form>
+        <p class="cert-note">⚠️ بعد از صدور، امکان ویرایش نام وجود ندارد.</p>
+
+      {% elif mode == 'no_template' %}
+        <div class="cert-icon cert-icon-lock">🔒</div>
+        <h1 class="cert-title">برای این وبینار مدرکی تعریف نشده</h1>
+        <p class="cert-lead">قالب مدرک این وبینار هنوز توسط پشتیبانی ثبت نشده است.</p>
+      {% else %}
+        <div class="cert-icon cert-icon-lock">🔒</div>
+        <h1 class="cert-title">هنوز آماده نیست</h1>
+        <p class="cert-lead">مدرک بعد از برگزاری وبینار قابل دریافت است.</p>
+      {% endif %}
+
+      <div class="cert-actions" style="margin-top:16px">
+        <a href="{{ webinar.get_absolute_url }}" class="btn btn-ghost btn-large">بازگشت به وبینار</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% include "_cert_styles.html" %}
+{% endblock %}

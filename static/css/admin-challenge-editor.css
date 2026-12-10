@@ -1,0 +1,24 @@
+/* ادمین مأموریت */
+.px-cm {
+  direction: ltr; text-align: left; background: #11122a; border-radius: 10px;
+  overflow: hidden; min-height: var(--px-min, 160px); max-width: 900px;
+  border: 1px solid #2c2d52; font-size: 13px;
+}
+.px-cm .cm-editor { min-height: var(--px-min, 160px); }
+.px-cm .cm-scroller { min-height: var(--px-min, 160px) !important; font-family: ui-monospace, Menlo, Consolas, monospace !important; }
+.px-toolbar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 0 0 6px; }
+.px-toolbar button { padding: 3px 10px; min-width: 34px; border-radius: 6px; border: 1px solid #c8c8d0; background: #f4f4f8; cursor: pointer; font-family: ui-monospace, monospace; }
+.px-toolbar button:hover { background: #e4e4ee; }
+.px-toolbar-hint { color: #777; font-size: 12px; margin-inline-start: 8px; }
+.px-preview-label { margin-top: 8px; font-size: 12px; color: #777; }
+.px-preview {
+  max-width: 800px; padding: 10px 16px; border: 1px dashed #b7b7c6; border-radius: 10px;
+  background: #fafaff; line-height: 2; font-size: 14px; color: #333;
+}
+.px-preview p { margin: 0 0 6px; }
+.px-preview ul, .px-preview ol { margin: 0 0 6px; padding-inline-start: 22px; }
+.px-preview code { direction: ltr; unicode-bidi: isolate; font-family: ui-monospace, Menlo, Consolas, monospace; background: #e8f6f3; color: #0b6b5c; padding: 1px 6px; border-radius: 5px; }
+.px-preview pre.px-code { direction: ltr; text-align: left; background: #11122a; color: #f6f1e7; padding: 10px 14px; border-radius: 8px; overflow-x: auto; margin: 6px 0; }
+.px-preview pre.px-code code { background: none; color: inherit; padding: 0; }
+input.px-bad { outline: 2px solid #e5484d; background: #fff1f1; }
+.px-test-preview { margin-top: 6px; font-family: ui-monospace, monospace; font-size: 12px; color: #0b6b5c; }

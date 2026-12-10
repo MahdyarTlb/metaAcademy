@@ -16,7 +16,9 @@ environ.Env.read_env(BASE_DIR / ".env")
 SECRET_KEY = env("SECRET_KEY")
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = False
+print("DEBUG ENV =", os.environ.get("DEBUG"))
+DEBUG = env.bool("DEBUG")
+print("DEBUG VALUE =", DEBUG)
 
 ALLOWED_HOSTS = ['*']
 
@@ -30,7 +32,9 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'core',
+    'core.apps.CoreConfig',
+    'django_jalali',
+    'jalali_date',
 ]
 
 MIDDLEWARE = [
@@ -126,6 +130,10 @@ CSRF_TRUSTED_ORIGINS = [
     'https://www.mtaacademy.ir',
     'http://mtaacademy.ir',
     'http://www.mtaacademy.ir',
+    'https://parse-x.ir',
+    'https://www.parse-x.ir',
+    'http://parse-x.ir',
+    'http://www.parse-x.ir',
 ]
 
 # ============================================
@@ -162,3 +170,5 @@ SESSION_COOKIE_SAMESITE = 'Lax'
 # # SECURE_SSL_REDIRECT = True
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 CSRF_FAILURE_VIEW = 'core.views.csrf_failure'
+
+

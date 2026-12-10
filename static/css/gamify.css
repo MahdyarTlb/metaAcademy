@@ -1,0 +1,370 @@
+/* ═══════════════════════════════════════════════════════
+   گیمیفیکیشن و همزاد دیجیتال — صفحه‌ی جلسه
+   فقط وقتی لود می‌شود که دوره is_gamified باشد.
+   همه‌ی کلاس‌ها با پیشوند gm- هستند تا با style.css تداخل نکنند.
+   ═══════════════════════════════════════════════════════ */
+
+.gm-root { margin-bottom: 24px; }
+
+/* ─── نوار وضعیت بازیکن ─── */
+.gm-strip {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  flex-wrap: wrap;
+  background: linear-gradient(90deg, var(--surface), var(--surface-2));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px 20px;
+  margin-bottom: 22px;
+}
+.gm-avatar {
+  width: 54px; height: 54px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 2px solid var(--coral);
+  display: grid; place-items: center;
+  font-size: 1.6rem;
+  flex: none;
+}
+.gm-lvl { font-weight: 800; font-size: 1.05rem; }
+.gm-lvl small {
+  display: block;
+  font-weight: 400;
+  color: var(--text-muted);
+  font-size: .78rem;
+  margin-top: 2px;
+}
+.gm-xp { flex: 1; min-width: 200px; }
+.gm-xp-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: .8rem;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+.gm-bar {
+  height: 10px;
+  border-radius: 99px;
+  background: var(--bg);
+  overflow: hidden;
+}
+.gm-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--coral), var(--gold));
+  transition: width .5s ease;
+}
+.gm-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg);
+  border: 1px solid var(--border-soft);
+  padding: 8px 14px;
+  border-radius: 12px;
+  font-size: .85rem;
+  white-space: nowrap;
+}
+.gm-chip b { font-size: 1rem; }
+
+/* ─── تب‌ها ─── */
+.gm-tabs {
+  display: flex;
+  gap: 6px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 24px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.gm-tabs::-webkit-scrollbar { display: none; }
+.gm-tab {
+  appearance: none;
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+  padding: 12px 20px;
+  font: inherit;
+  font-size: .95rem;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color .15s ease, border-color .15s ease;
+}
+.gm-tab:hover { color: var(--text); }
+.gm-tab:focus-visible { outline: 2px solid var(--coral); outline-offset: -2px; border-radius: 8px; }
+.gm-tab[aria-selected="true"] {
+  color: var(--text);
+  border-color: var(--coral);
+  font-weight: 700;
+}
+.gm-tab-count {
+  background: var(--coral-soft);
+  color: var(--coral);
+  font-size: .72rem;
+  border-radius: 99px;
+  padding: 1px 8px;
+}
+.gm-tab-count:empty { display: none; }
+
+/* ─── پنل‌ها ─── */
+.gm-panel[hidden] { display: none; }
+.gm-card {
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: 20px;
+  padding: 20px;
+}
+.gm-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.gm-head h2 { margin: 0; font-size: 1.1rem; font-weight: 800; }
+.gm-muted { color: var(--text-muted); font-size: .88rem; }
+.gm-note {
+  margin-top: 16px;
+  font-size: .8rem;
+  color: var(--text-faint);
+}
+
+/* ─── فهرست ساده (مأموریت، سوال، مهارت) ─── */
+.gm-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.gm-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--bg-alt);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  padding: 12px 16px;
+}
+.gm-item-main { flex: 1; min-width: 0; }
+.gm-item-title { font-weight: 700; font-size: .95rem; }
+.gm-item-sub { color: var(--text-muted); font-size: .78rem; margin-top: 2px; }
+.gm-pill {
+  font-size: .72rem;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: var(--bg);
+  border: 1px solid var(--border-soft);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.gm-pill-ok   { background: var(--mint-soft); color: var(--mint); border-color: transparent; }
+.gm-pill-xp   { background: var(--coral-soft); color: var(--coral); border-color: transparent; }
+.gm-skill-bar { width: 120px; height: 8px; border-radius: 99px; background: var(--bg); overflow: hidden; flex: none; }
+.gm-skill-bar > i { display: block; height: 100%; border-radius: 99px; background: var(--mint); }
+.gm-skill-bar.is-weak > i { background: var(--danger); }
+.gm-skill-bar.is-mid  > i { background: var(--gold); }
+
+/* ─── وضعیت‌های خالی/قفل/خطا/بارگذاری ─── */
+.gm-state {
+  text-align: center;
+  padding: 48px 20px;
+  color: var(--text-muted);
+}
+.gm-state-icon { font-size: 2.4rem; margin-bottom: 10px; }
+.gm-state h3 { margin: 0 0 6px; color: var(--text); font-size: 1rem; font-weight: 800; }
+.gm-state p { margin: 0; font-size: .88rem; }
+.gm-state .gm-retry {
+  margin-top: 16px;
+  appearance: none;
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  padding: 8px 20px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.gm-state .gm-retry:hover { border-color: var(--coral); color: var(--coral); }
+
+.gm-skeleton { display: grid; gap: 10px; }
+.gm-skeleton > span {
+  display: block;
+  height: 56px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, var(--bg-alt) 25%, var(--surface-2) 50%, var(--bg-alt) 75%);
+  background-size: 200% 100%;
+  animation: gm-shimmer 1.4s linear infinite;
+}
+@keyframes gm-shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .gm-skeleton > span { animation: none; }
+  .gm-bar > i { transition: none; }
+}
+
+/* ─── موبایل ─── */
+@media (max-width: 640px) {
+  .gm-strip { gap: 12px; padding: 12px 14px; }
+  .gm-lvl { flex: 1 1 calc(100% - 80px); min-width: 0; }
+  .gm-chip { flex: 1 1 40%; justify-content: center; padding: 8px 10px; }
+  .gm-xp { flex-basis: 100%; min-width: 0; order: 3; }
+
+  /* تب‌ها: شبکه‌ی ۲×۲ به‌جای اسکرول افقی */
+  .gm-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    border-bottom: 0;
+    overflow: visible;
+  }
+  .gm-tab {
+    justify-content: center;
+    margin-bottom: 0;
+    padding: 10px 8px;
+    font-size: .85rem;
+    border: 1.5px solid var(--border-soft);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+  .gm-tab[aria-selected="true"] { border-color: var(--coral); background: var(--coral-soft); }
+
+  .gm-skill-bar { width: 72px; }
+  .gm-item { padding: 10px 12px; gap: 10px; }
+}
+
+/* ─── مودال ارتقای سطح ─── */
+.gm-modal-lock { overflow: hidden; }
+.gm-modal-overlay {
+  position: fixed; inset: 0; z-index: 1000;
+  display: grid; place-items: center; padding: 20px;
+  background: rgba(8, 6, 20, .72); backdrop-filter: blur(4px);
+  animation: gm-fade .25s ease;
+}
+.gm-modal {
+  position: relative; overflow: hidden; text-align: center;
+  width: min(420px, 100%); padding: 36px 28px 28px;
+  background: linear-gradient(160deg, var(--surface-2), var(--surface));
+  border: 1.5px solid var(--coral); border-radius: 24px;
+  box-shadow: 0 20px 60px rgba(255, 138, 92, .25);
+  animation: gm-pop .45s cubic-bezier(.2, 1.4, .4, 1);
+}
+.gm-modal-icons { display: flex; align-items: center; justify-content: center; gap: 14px; margin-bottom: 8px; }
+.gm-modal-icon { font-size: 4.6rem; line-height: 1; animation: gm-bounce 1.2s ease-in-out infinite; }
+.gm-modal-old { font-size: 2.2rem; opacity: .5; filter: grayscale(.6); }
+.gm-modal-arrow { color: var(--text-faint); font-size: 1.4rem; }
+.gm-modal-kicker { color: var(--gold); font-weight: 800; font-size: .85rem; letter-spacing: .02em; }
+.gm-modal-title { margin: 6px 0 4px; font-size: 1.35rem; font-weight: 800; }
+.gm-modal-rank {
+  display: inline-block; margin: 6px 0 12px; padding: 4px 16px; border-radius: 99px;
+  background: var(--coral-soft); color: var(--coral); font-weight: 800;
+}
+.gm-modal-text { margin: 0 0 6px; line-height: 2; color: var(--text); font-size: .92rem; }
+.gm-modal-sub { margin: 0 0 20px; color: var(--text-muted); font-size: .82rem; }
+.gm-modal-btn {
+  appearance: none; font: inherit; font-weight: 800; cursor: pointer;
+  padding: 12px 32px; border-radius: 12px; border: 0;
+  background: var(--coral); color: #1a1020;
+}
+.gm-modal-btn:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+.gm-confetti {
+  position: absolute; top: -12px; width: 8px; height: 14px; border-radius: 2px; opacity: 0;
+  animation: gm-fall 2s linear infinite;
+}
+@keyframes gm-fade { from { opacity: 0; } }
+@keyframes gm-pop { from { opacity: 0; transform: scale(.8) translateY(20px); } }
+@keyframes gm-bounce { 50% { transform: translateY(-8px) scale(1.06); } }
+@keyframes gm-fall {
+  0% { opacity: 1; transform: translateY(0) rotate(0); }
+  100% { opacity: 0; transform: translateY(420px) rotate(540deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gm-modal, .gm-modal-overlay, .gm-modal-icon { animation: none; }
+  .gm-confetti { display: none; }
+}
+
+/* ─── فونت: Latin با JetBrains، فارسی/عدد فارسی با یکان‌بخش (JetBrains حروف فارسی ندارد) ─── */
+:root { --gm-font-code: 'JetBrains Mono', var(--font-body), ui-monospace, 'Courier New', monospace; }
+.gm-root, .gm-modal { font-family: var(--font-body); }
+.gm-root code, .gm-root pre, .gm-modal code { font-family: var(--gm-font-code); }
+.gm-root button, .gm-modal button, .gm-root input, .gm-root textarea { font-family: inherit; }
+
+/* ─── آیکون‌های SVG (جایگزین ایموجی) ─── */
+.gm-ico { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -.22em; flex: none; line-height: 1; }
+.gm-ico > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.gm-ico-art { width: 1.25em; height: 1.25em; }
+.gm-ico + .gm-ico { margin-inline-start: .15em; }
+.gm-tab .gm-ico { width: 1.15em; height: 1.15em; }
+.gm-avatar .gm-ico { width: 1.25em; height: 1.25em; vertical-align: middle; }
+.gm-state-icon .gm-ico { width: 1.1em; height: 1.1em; color: var(--text-muted); vertical-align: middle; }
+.gm-head h2 .gm-ico, .gm-twin-title .gm-ico { color: var(--coral); margin-inline-end: .2em; vertical-align: -.2em; }
+.gm-btn .gm-ico { width: 1.05em; height: 1.05em; vertical-align: -.17em; }
+.gm-btn .gm-ico:first-child { margin-inline-end: .35em; }
+.gm-btn .gm-ico:last-child:not(:first-child) { margin-inline-start: .35em; }
+.gm-banner .gm-ico, .gm-pill .gm-ico { vertical-align: -.2em; }
+.gm-chip .gm-ico { width: 1.15em; height: 1.15em; }
+.gm-ico[data-ico="check"] { color: inherit; }
+.gm-ico[data-ico="lock"], .gm-ico[data-ico="warning"] { color: var(--text-muted); }
+.gm-ico[data-ico="bulb"] { color: var(--gold); }
+.gm-ico[data-ico="clipboard"], .gm-ico[data-ico="puzzle"], .gm-ico[data-ico="gift"], .gm-ico[data-ico="target"], .gm-ico[data-ico="web"], .gm-ico[data-ico="dna"] { color: var(--coral); }
+.gm-ico[data-ico="timer"], .gm-ico[data-ico="hourglass"] { color: var(--mint); }
+.gm-tab[aria-selected="true"] .gm-ico { color: var(--coral); }
+.gm-tab[aria-selected="true"] .gm-ico-art { color: inherit; }
+
+.gm-modal-icon { font-size: 6.4rem; }
+.gm-modal-icon .gm-ico, .gm-modal-old .gm-ico { width: 1em; height: 1em; }
+.gm-modal-old { font-size: 3.2rem; }
+.gm-modal-arrow .gm-ico { color: var(--text-faint); }
+.gm-modal-badges { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-bottom: 10px; }
+.gm-modal-badge {
+  width: 100px; height: 100px; border-radius: 28px; font-size: 3.6rem; color: var(--gold);
+  display: grid; place-items: center;
+  background: radial-gradient(circle at 30% 25%, rgba(255, 200, 87, .28), rgba(255, 138, 92, .12));
+  border: 2px solid rgba(255, 200, 87, .55);
+  box-shadow: 0 0 40px rgba(255, 200, 87, .3);
+  animation: gm-bounce 1.4s ease-in-out infinite;
+}
+.gm-modal-badge .gm-ico { width: 1em; height: 1em; }
+.gm-modal-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; font-size: .86rem; line-height: 1.9; }
+.gm-modal-list b { color: var(--gold); }
+.gm-modal.is-badge { border-color: var(--gold); box-shadow: 0 20px 60px rgba(255, 200, 87, .22); }
+.gm-modal.is-badge .gm-modal-btn { background: var(--gold); }
+@media (prefers-reduced-motion: reduce) { .gm-modal-badge { animation: none; } }
+
+/* کنتراست WCAG AA برای متن کم‌رنگ داخل این صفحه (مقدار سراسری #7d7ba3 روی کارت‌ها ۳٫۹:۱ است) */
+.gm-root, .gm-modal { --text-faint: #a09ec3; }
+
+/* مودال سقف تعداد در دقیقه */
+.gm-modal.is-warn { border-color: var(--gold); box-shadow: 0 20px 60px rgba(255, 200, 87, .15); }
+.gm-modal.is-warn .gm-modal-icon { animation: none; color: var(--gold); }
+.gm-modal.is-warn .gm-modal-btn { background: var(--gold); }
+.gm-modal-count { margin: 4px 0 20px; font-weight: 800; font-size: 1.05rem; color: var(--gold); min-height: 1.8em; }
+.gm-modal-count.is-ready { color: var(--mint); }
+
+/* ─── مودال افت سطح: غمگین، سرد و کم‌رنگ ─── */
+.gm-modal.is-down {
+  border-color: #6f82c8;
+  background: linear-gradient(170deg, #20233a, var(--surface));
+  box-shadow: 0 20px 60px rgba(88, 108, 190, .3);
+}
+.gm-modal.is-down .gm-modal-icon { animation: gm-droop 2.6s ease-in-out infinite; filter: grayscale(.8) brightness(.85); }
+.gm-modal.is-down .gm-modal-old { filter: grayscale(1); opacity: .4; }
+.gm-modal.is-down .gm-modal-arrow-down { color: #ff7a7a; font-weight: 800; }
+.gm-modal.is-down .gm-modal-kicker { color: #93a5ee; }
+.gm-modal.is-down .gm-modal-rank { color: #93a5ee; }
+.gm-modal.is-down .gm-modal-btn { background: #6d7fc7; color: #fff; }
+.gm-rain {
+  position: absolute; top: -16px; width: 2px; height: 16px; border-radius: 2px; opacity: 0;
+  background: linear-gradient(to bottom, transparent, #7f93e6);
+  animation: gm-rain 1.4s linear infinite; pointer-events: none;
+}
+@keyframes gm-rain {
+  0% { opacity: .9; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(440px); }
+}
+@keyframes gm-droop { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(6px) rotate(-3deg) scale(.96); } }
+@media (prefers-reduced-motion: reduce) {
+  .gm-rain { display: none; }
+  .gm-modal.is-down .gm-modal-icon { animation: none; }
+}
