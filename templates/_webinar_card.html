@@ -8,7 +8,13 @@
     {% if w.event_type != "webinar" %}<span class="wb-type">{{ w.get_event_type_display }}</span>{% endif %}
     <h3 class="wb-card-title">{{ w.title }}</h3>
     <p class="wb-card-summary">{{ w.summary }}</p>
-    <p class="wb-card-speaker">👤 {{ w.speaker_name }}{% if w.speaker_title %} <small>— {{ w.speaker_title }}</small>{% endif %}</p>
+    {% with sps=w.get_speakers %}{% if sps %}
+    <p class="wb-card-speaker">👤
+      {% if sps|length == 1 %}{{ sps.0.name }}{% if sps.0.title %} <small>— {{ sps.0.title }}</small>{% endif %}
+      {% elif sps|length == 2 %}{{ w.speakers_text }}
+      {% else %}{{ sps.0.name }} <small>و {{ sps|length|add:"-1"|to_fa_digits }} استاد دیگر</small>{% endif %}
+    </p>
+    {% endif %}{% endwith %}
     {% include "_partners_badge.html" with obj=w %}
     <ul class="wb-meta">
       <li>📅 <bdi>{% if w.is_multi_day %}{{ w.date_range_text }}{% else %}{{ w.weekday_fa }} {{ w.jalali_date }}{% endif %}</bdi></li>

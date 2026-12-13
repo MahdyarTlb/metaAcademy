@@ -63,9 +63,9 @@ class Command(BaseCommand):
         self.stdout.write('نمونه‌ی قبلی پاک شد.')
 
     def build(self):
-        # مدرک فارسی بدون تمپلیت اختصاصی از preview_signature.jpg می‌سازد؛ اگر نیست، همین‌جا ساخته شود
-        if not os.path.exists(os.path.join(settings.MEDIA_ROOT, 'preview', 'preview_signature.jpg')):
-            preview_signature_on_template('static/img/signature.jpg')
+        # مدرک فارسی بدون تمپلیت اختصاصی از preview_signature.webp می‌سازد؛ اگر نیست، همین‌جا ساخته شود
+        if not os.path.exists(os.path.join(settings.MEDIA_ROOT, 'preview', 'preview_signature.webp')):
+            preview_signature_on_template('static/img/signature.webp')
         today = timezone.localdate()
         bootcamp = Bootcamp.objects.create(
             title='پایتون مقدماتی (نمونه)', title_en='Introductory Python', slug=SLUG,

@@ -18,7 +18,7 @@
   <header class="site-header">
     <div class="container header-inner">
       <a href="{% url 'core:home' %}" class="logo">
-        <img src="{% static 'img/metaAcademy.png' %}" alt="پارس ایکس" class="img logo-img">
+        <img src="{% static 'img/metaAcademy.webp' %}" alt="پارس ایکس" class="img logo-img">
         <p class="logo-text"><span class="hl">پارس</span> ایکس</p>
       </a>
 
@@ -93,6 +93,33 @@
         <a href="{% url 'core:webinar_list' %}">وبینارها</a>
         <a href="{% url 'core:dashboard' %}">پنل کاربری</a>
         <a href="{% url 'core:certificate_verify' %}">استعلام مدرک</a>
+      </div>
+
+      <div class="footer-trust-group">
+        <!-- ۱. لوگوی مرکز رشد واحدهای فناور دانشگاه خوارزمی -->
+        <div class="footer-trust">
+          <div class="trust-box trust-box-dark">
+            <img src="{% static 'img/logo_black_white_transparent.webp' %}"
+                 alt="مرکز رشد واحدهای فناور دانشگاه خوارزمی"
+                 class="trust-logo-light">
+          </div>
+          <span class="trust-caption">مرکز رشد دانشگاه خوارزمی</span>
+        </div>
+
+        <!-- ۲. نماد اعتماد الکترونیکی (اینماد) -->
+        <div class="footer-trust">
+          <div class="trust-box trust-box-light">
+            <a referrerpolicy='origin' target='_blank'
+               href='https://trustseal.enamad.ir/?id=9124697&Code=Azg2L1DFG5L285q3LiHdGufzwhK5TNID'>
+              <img referrerpolicy='origin'
+                   src='https://trustseal.enamad.ir/logo.aspx?id=9124697&Code=Azg2L1DFG5L285q3LiHdGufzwhK5TNID'
+                   alt='نماد اعتماد الکترونیکی پارس ایکس'
+                   style='cursor:pointer'
+                   code='Azg2L1DFG5L285q3LiHdGufzwhK5TNID'>
+            </a>
+          </div>
+          <span class="trust-caption">نماد اعتماد الکترونیکی</span>
+        </div>
       </div>
 
       <p class="footer-copy">© 1405 — پارس ایکس مستقر در خانه خلاق دانشگاه خوارزمی. تمام حقوق محفوظ است.</p>

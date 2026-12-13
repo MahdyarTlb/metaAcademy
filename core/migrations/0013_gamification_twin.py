@@ -60,7 +60,7 @@ class Migration(migrations.Migration):
             name="is_gamified",
             field=models.BooleanField(
                 default=False,
-                help_text="اگه فعال باشه، صفحه\u200cی جلسات این دوره تب\u200cهای مأموریت، کوییز و همزاد من رو نشون می\u200cده.",
+                help_text="اگه فعال باشه، صفحه\u200cی جلسات این دوره تب\u200cهای مأموریت، کوییز و دوقلوی دیجیتالرو نشون می\u200cده.",
                 verbose_name="گیمیفیکیشن و همزاد دیجیتال فعال",
             ),
         ),

@@ -19,8 +19,8 @@ from PIL import Image, ImageDraw, ImageFont
 from .utils import generate_unique_tracking_code, remove_white_background
 
 FONT_PATH = "static/fonts/YekanBakh-VF.woff2"
-BASE_TEMPLATE = "static/img/certificate_template.jpg"
-SIGNATURE_PATH = "static/img/signature.jpg"
+BASE_TEMPLATE = "static/img/certificate_template.webp"
+SIGNATURE_PATH = "static/img/signature.webp"
 
 # متن‌های ثابت مدرک (قابل‌ویرایش اینجا). نام امضاکنندگان باید با املای رسمی‌شان چک شود.
 ORG_NAME = "Meta Academy"
@@ -170,7 +170,7 @@ def _compose_default(enrollment, name_en, issued):
     if bootcamp.certificate_template:
         path = bootcamp.certificate_template.path
     else:
-        path = os.path.join(settings.MEDIA_ROOT, 'preview', 'preview_signature.jpg')
+        path = os.path.join(settings.MEDIA_ROOT, 'preview', 'preview_signature.webp')
         if not os.path.exists(path):
             path = BASE_TEMPLATE
     img = Image.open(path).convert('RGB')
@@ -266,7 +266,7 @@ def generate_certificate_en(enrollment, name_en=None):
     out = BytesIO()
     img.save(out, format='JPEG', quality=95, optimize=True, subsampling=0)
     out.seek(0)
-    return ContentFile(out.read(), name=f"cert_en_{enrollment.bootcamp.slug}_{enrollment.pk}.jpg")
+    return ContentFile(out.read(), name=f"cert_en_{enrollment.bootcamp.slug}_{enrollment.pk}.webp")
 
 
 def issue_english_certificate(enrollment, name_en):

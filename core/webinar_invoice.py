@@ -116,7 +116,7 @@ def build_rows(reg):
     local = w.local_start
     webinar_rows = [
         ('عنوان وبینار', w.title),
-        ('استاد', w.speaker_name + (f' — {w.speaker_title}' if w.speaker_title else '')),
+        ('اساتید' if len(w.get_speakers()) > 1 else 'استاد', w.speakers_line or '—'),
         ('نوع برگزاری', 'ترکیبی (حضوری + آنلاین)' if w.is_hybrid else ('آنلاین' if w.is_online else 'حضوری')), 
         ('تاریخ برگزاری', _jalali(w.starts_at)),
         ('ساعت شروع', f'{local.strftime("%H:%M")} — مدت {w.duration_text}'),

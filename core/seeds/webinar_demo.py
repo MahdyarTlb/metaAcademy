@@ -19,7 +19,8 @@ from django.utils import timezone
 from PIL import Image, ImageDraw
 
 from core import webinar_certificate
-from core.models import DiscountCode, DiscountRedemption, Student, Webinar, WebinarRegistration
+from core.models import (DiscountCode, DiscountRedemption, Student, Webinar, WebinarRegistration,
+                         WebinarSpeaker)
 from core.utils import draw_centered_text, load_font, prepare_persian_text
 
 PREFIX = 'demo-'
@@ -62,7 +63,7 @@ def make_template(title):
                        font=load_font(size=24, weight=400), direction='rtl', fill=(90, 90, 90))
     buf = BytesIO()
     img.save(buf, 'JPEG', quality=92)
-    return ContentFile(buf.getvalue(), name='demo-template.jpg')
+    return ContentFile(buf.getvalue(), name='demo-template.webp')
 
 
 class Command(BaseCommand):
@@ -111,27 +112,36 @@ class Command(BaseCommand):
                 code=code, scope=scope, kind=kind, value=value, max_uses=max_uses,
                 expires_at=now - day if expired else None)
 
-        def webinar(slug, with_template=True, **kw):
+        def webinar(slug, with_template=True, speakers=(), **kw):
             w = Webinar(slug=PREFIX + slug, **kw)
             w.save()
+            for order, (sp_name, sp_title, sp_bio) in enumerate(speakers):
+                WebinarSpeaker.objects.create(webinar=w, name=sp_name, title=sp_title, bio=sp_bio, order=order)
             if with_template:
-                w.certificate_template.save('t.jpg', make_template(w.title), save=True)
+                w.certificate_template.save('t.webp', make_template(w.title), save=True)
             return w
 
         w_ai = webinar(
             'ai-future', title='هوش مصنوعی در آینده‌ی برنامه‌نویسی', kind='online', platform='aparat',
             summary='گفتگو درباره‌ی اینکه ابزارهای هوش مصنوعی شغل برنامه‌نویس را چگونه تغییر می‌دهند.',
             description='در این وبینار بررسی می‌کنیم هوش مصنوعی چه بخش‌هایی از توسعه‌ی نرم‌افزار را تغییر می‌دهد.\n\nبخش پرسش و پاسخ هم داریم.',
-            speaker_name='دکتر سارا احمدی', speaker_title='مهندس ارشد یادگیری ماشین',
-            speaker_bio='دکترای مهندسی کامپیوتر از دانشگاه تهران؛ ۱۰ سال سابقه‌ی کار در توسعه‌ی سیستم‌های هوشمند.',
+            speakers=[
+                ('دکتر سارا احمدی', 'مهندس ارشد یادگیری ماشین',
+                 'دکترای مهندسی کامپیوتر از دانشگاه تهران؛ ۱۰ سال سابقه‌ی کار در توسعه‌ی سیستم‌های هوشمند.'),
+                ('مهندس رضا نجفی', 'مهندس داده', 'مسئول زیرساخت داده در یک شرکت فناوری؛ مدرس دوره‌های تحلیل داده.'),
+                ('مهندس الهام رضایی', 'تحلیلگر داده', ''),
+            ],
             starts_at=now + 5 * day, duration_minutes=90, live_url='https://www.aparat.com/',
             capacity=3, price=0)
         w_career = webinar(
             'web-career', title='کارگاه حضوری: مسیر شغلی در توسعه‌ی وب', kind='in_person',
             summary='کارگاه حضوری با یک مدیر فنی درباره‌ی ساخت رزومه و مسیر رشد در توسعه‌ی وب.',
             description='این کارگاه حضوری است و ظرفیت محدودی دارد. نمونه‌ی رزومه‌های موفق را با هم بررسی می‌کنیم.',
-            speaker_name='مهندس علی کریمی', speaker_title='مدیر فنی یک شرکت فناوری',
-            speaker_bio='کارشناسی ارشد نرم‌افزار؛ ۸ سال سابقه‌ی مدیریت تیم‌های توسعه.',
+            speakers=[
+                ('مهندس علی کریمی', 'مدیر فنی یک شرکت فناوری',
+                 'کارشناسی ارشد نرم‌افزار؛ ۸ سال سابقه‌ی مدیریت تیم‌های توسعه.'),
+                ('دکتر مهدی کامیاب', 'مدیر تیم داده', ''),
+            ],
             starts_at=now + 12 * day, duration_minutes=120, venue_name='سالن همایش پارس ایکس',
             venue_address='تهران، خیابان انقلاب، نبش خیابان ۱۲ فروردین، پلاک ۱۲۳۴، طبقه سوم',
             capacity=30, price=150_000)
@@ -139,19 +149,19 @@ class Command(BaseCommand):
             'python-advanced', title='پایتون پیشرفته (ظرفیت کم)', kind='online', platform='aparat',
             summary='وبینار پولی با ظرفیت دو نفر؛ برای آزمایش «ظرفیت تکمیل».',
             description='ظرفیت این وبینار کم است تا حالت تکمیل‌شدن را ببینید.',
-            speaker_name='مهندس نیما صادقی', speaker_title='توسعه‌دهنده‌ی ارشد پایتون',
+            speakers=[('مهندس نیما صادقی', 'توسعه‌دهنده‌ی ارشد پایتون', '')],
             starts_at=now + 3 * day, duration_minutes=60, live_url='https://www.aparat.com/',
             capacity=2, price=300_000)
         w_past = webinar(
             'databases', title='آشنایی با دیتابیس‌ها', kind='online', platform='aparat',
             summary='وبینار برگزارشده؛ مدرک دارد.', description='نمونه‌ی وبینار برگزارشده با قالب مدرک.',
-            speaker_name='مهندس رضا نجفی', speaker_title='مهندس داده',
+            speakers=[('مهندس رضا نجفی', 'مهندس داده', '')],
             starts_at=now - 10 * day, duration_minutes=60, recording_url='https://www.aparat.com/',
             capacity=100, price=0)
         w_old = webinar(
             'old-no-template', title='وبینار برگزارشده‌ی بدون قالب مدرک', kind='online', platform='aparat',
             summary='برگزارشده؛ قالب مدرک آپلود نشده.', description='برای آزمایش پیام «مدرکی تعریف نشده».',
-            speaker_name='مهندس رضا نجفی', starts_at=now - 20 * day, duration_minutes=60,
+            speakers=[('مهندس رضا نجفی', '', '')], starts_at=now - 20 * day, duration_minutes=60,
             capacity=100, price=0, with_template=False)
 
         def reg(w, who, status='confirmed', amount=None, tracking='', code=None):

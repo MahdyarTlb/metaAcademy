@@ -26,7 +26,7 @@ def mk_student(n, code='0012345678'):
 def tpl():
     b = BytesIO()
     Image.new('RGB', (1403, 992), 'white').save(b, 'JPEG')
-    return SimpleUploadedFile('t.jpg', b.getvalue(), content_type='image/jpeg')
+    return SimpleUploadedFile('t.webp', b.getvalue(), content_type='image/jpeg')
 
 
 def mk_webinar(slug='w1', days=5, price=PRICE, **kw):

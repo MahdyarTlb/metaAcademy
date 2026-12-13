@@ -36,6 +36,7 @@ from core.models import (
     Student,
     Webinar,
     WebinarRegistration,
+    WebinarSpeaker,
 )
 
 MARKER = "[community-demo]"
@@ -108,6 +109,7 @@ WEBINARS = [
          speaker="دکتر سارا احمدی", speaker_title="پژوهشگر یادگیری ماشین", price=0, capacity=200,
          summary="مسیر یادگیری هوش مصنوعی از صفر؛ ابزارها، منابع و فرصت‌های پژوهشی.",
          description="وبینار رایگان با پرسش و پاسخ زنده. مناسب دانشجویان سال اول و دوم.",
+         extra_speakers=[("مهندس الهام رضایی", "تحلیلگر داده"), ("دکتر مهدی کامیاب", "مدیر تیم داده")],
          assoc=["sbu"], start_in=6, minutes=90),
     dict(slug="gamification-workshop", title="کارگاه آشنایی با گیمیفیکیشن در آموزش", event_type="gamification_workshop",
          kind="in_person", speaker="مهندس نیما صادقی", speaker_title="طراح تجربه‌ی یادگیری", price=120_000,
@@ -120,6 +122,7 @@ WEBINARS = [
          venue="مرکز نوآوری دانشگاه", address="تهران، مرکز رشد و نوآوری، سالن اصلی",
          summary="از ایده تا پیچ در ۴۸ ساعت؛ رویداد مشترک سه انجمن علمی.",
          description="تیم‌سازی، اعتبارسنجی ایده، ساخت MVP و ارائه‌ی نهایی به داوران.",
+         extra_speakers=[("مهندس نیما صادقی", "طراح تجربه‌ی یادگیری"), ("دکتر سارا احمدی", "داور و منتور")],
          assoc=["khu", "iut", "um"], start_in=20, minutes=2880),
     dict(slug="data-workshop", title="کارگاه تحلیل داده با پایتون", event_type="workshop", kind="online",
          speaker="مهندس الهام رضایی", speaker_title="تحلیلگر داده", price=80_000, capacity=80,
@@ -257,7 +260,7 @@ def make_logo(idx):
     img = _shapes(_gradient((256, 256), c1, c2), idx, 1)
     buf = BytesIO()
     img.save(buf, "PNG")
-    return ContentFile(buf.getvalue(), name=f"{PREFIX}logo-{idx}.png")
+    return ContentFile(buf.getvalue(), name=f"{PREFIX}logo-{idx}.webp")
 
 
 def make_poster(idx):
@@ -265,7 +268,7 @@ def make_poster(idx):
     img = _shapes(_gradient((1200, 675), c1, c2), idx + 1, 3)
     buf = BytesIO()
     img.save(buf, "JPEG", quality=84)
-    return ContentFile(buf.getvalue(), name=f"{PREFIX}poster-{idx}.jpg")
+    return ContentFile(buf.getvalue(), name=f"{PREFIX}poster-{idx}.webp")
 
 
 class Command(BaseCommand):
@@ -343,7 +346,7 @@ class Command(BaseCommand):
                 instagram_url=spec["instagram"], website_url=spec["website"],
                 is_active=spec.get("active", True), note=MARKER)
             if spec["key"] != "um":  # «um» عمداً بدون لوگو تا حالت پیش‌فرض دیده شود
-                a.logo.save(f"{PREFIX}logo-{i}.png", make_logo(i), save=True)
+                a.logo.save(f"{PREFIX}logo-{i}.webp", make_logo(i), save=True)
             assoc[spec["key"]] = a
 
         # دانشجوها
@@ -369,7 +372,6 @@ class Command(BaseCommand):
             w = Webinar(
                 slug=PREFIX + spec["slug"], title=spec["title"], summary=spec["summary"],
                 description=spec["description"], kind=spec["kind"], event_type=spec["event_type"],
-                speaker_name=spec["speaker"], speaker_title=spec.get("speaker_title", ""),
                 starts_at=now + spec["start_in"] * day, duration_minutes=spec["minutes"],
                 capacity=spec["capacity"], price=spec["price"], is_active=spec.get("active", True),
                 platform="aparat")
@@ -380,9 +382,13 @@ class Command(BaseCommand):
             if spec.get("recording"):
                 w.recording_url = "https://www.aparat.com/"
             w.save()
+            # اساتید: استاد اصلی + اساتید همراه (اختیاری) برای نمایش حالت «چند استاد»
+            speakers = [(spec["speaker"], spec.get("speaker_title", ""))] + list(spec.get("extra_speakers", []))
+            for order, (sp_name, sp_title) in enumerate(speakers):
+                WebinarSpeaker.objects.create(webinar=w, name=sp_name, title=sp_title, order=order)
             if spec.get("template"):
                 from core.seeds.webinar_demo import make_template
-                w.certificate_template.save("t.jpg", make_template(w.title), save=True)
+                w.certificate_template.save("t.webp", make_template(w.title), save=True)
             w.associations.set([assoc[k] for k in spec["assoc"]])
             webinars[spec["slug"]] = w
 
@@ -453,7 +459,7 @@ class Command(BaseCommand):
                 association=assoc[key], kind=kind, title=title, body=body, status=status,
                 is_published=published, rejection_reason=reason, external_url=link)
             if image:
-                p.poster_image.save(f"{PREFIX}poster-{i}.jpg", make_poster(i), save=True)
+                p.poster_image.save(f"{PREFIX}poster-{i}.webp", make_poster(i), save=True)
             if status != P:
                 Post.objects.filter(pk=p.pk).update(reviewed_at=now - ago * day)
             Post.objects.filter(pk=p.pk).update(created_at=now - ago * day - datetime.timedelta(hours=3))
