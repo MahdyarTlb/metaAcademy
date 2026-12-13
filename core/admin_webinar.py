@@ -4,7 +4,7 @@ from django.http import HttpResponse
 from django.utils import timezone
 from django.utils.html import format_html
 
-from .models import Webinar, WebinarRegistration
+from .models import Webinar, WebinarRegistration, WebinarSpeaker
 
 
 class WebinarRegistrationInline(admin.TabularInline):
@@ -18,17 +18,27 @@ class WebinarRegistrationInline(admin.TabularInline):
         return False
 
 
+class WebinarSpeakerInline(admin.StackedInline):
+    """چند استاد برای هر وبینار؛ ترتیب نمایش با فیلد «ترتیب نمایش» تعیین می‌شود."""
+    model = WebinarSpeaker
+    extra = 0
+    min_num = 1
+    validate_min = True
+    fields = [('name', 'title'), 'bio', ('photo', 'order')]
+    verbose_name = 'استاد'
+    verbose_name_plural = '👤 اساتید (حداقل یک نفر؛ برای افزودن استاد بعدی روی «افزودن استاد» بزنید)'
+
+
 @admin.register(Webinar)
 class WebinarAdmin(admin.ModelAdmin):
-    list_display = ['title', 'event_type', 'kind', 'when_display', 'speaker_name', 'seats_display', 'price_display', 'is_active']
+    list_display = ['title', 'event_type', 'kind', 'when_display', 'speakers_display', 'seats_display', 'price_display', 'is_active']
     list_filter = ['event_type', 'kind', 'is_active', 'associations']
     filter_horizontal = ['associations']
-    search_fields = ['title', 'speaker_name', 'slug']
+    search_fields = ['title', 'speakers__name', 'speaker_name', 'slug']
     prepopulated_fields = {'slug': ('title',)}
-    inlines = [WebinarRegistrationInline]
+    inlines = [WebinarSpeakerInline, WebinarRegistrationInline]
     fieldsets = [
         ('اطلاعات اصلی', {'fields': ['title', 'slug', 'summary', 'description', 'cover_image', 'is_active']}),
-        ('استاد', {'fields': ['speaker_name', 'speaker_title', 'speaker_bio', 'speaker_photo']}),
         ('زمان و نوع برگزاری', {
             'fields': ['event_type', 'kind', 'starts_at', 'duration_minutes'],
             'description': 'برای رویداد چندروزه (مثل استارتاپ‌ویکند) «مدت» را به دقیقه وارد کنید؛ '
@@ -47,6 +57,13 @@ class WebinarAdmin(admin.ModelAdmin):
                            'نام خود را وارد و مدرک را دریافت کنند. بدون قالب، مدرکی صادر نمی‌شود.',
         }),
     ]
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).prefetch_related('speakers')
+
+    @admin.display(description='اساتید')
+    def speakers_display(self, obj):
+        return obj.speakers_text or '—'
 
     @admin.display(description='زمان برگزاری', ordering='starts_at')
     def when_display(self, obj):

@@ -33,7 +33,7 @@ def render(registration):
                            font=load_font(size=int(19 * sy), weight=400))
     out = BytesIO()
     img.save(out, format='JPEG', quality=95, optimize=True, subsampling=0)
-    return ContentFile(out.getvalue(), name=f'webinar_cert_{registration.webinar.slug}_{registration.pk}.jpg')
+    return ContentFile(out.getvalue(), name=f'webinar_cert_{registration.webinar.slug}_{registration.pk}.webp')
 
 
 def issue(registration, name):

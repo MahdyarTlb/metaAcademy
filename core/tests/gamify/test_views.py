@@ -819,7 +819,8 @@ class QuizThrottleAndQueryTests(BaseViewTest):
     def test_read_endpoints_use_bounded_queries(self):
         # شمارنده‌ها حد بالاست تا N+1 جدید جلوی چشم باشد
         for name, args, limit in (
-            ("game_session_state", (2,), 27),
+            # جلسه‌ی ۲ یک جلسه‌ی قبلی دارد و قفل ترتیبی جلسه‌ها حدود ۵ کوئری اضافه می‌کند
+            ("game_session_state", (2,), 32),
             ("game_quiz", (1,), 27),
             ("game_twin", (), 27),
         ):

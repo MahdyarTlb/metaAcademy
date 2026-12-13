@@ -129,7 +129,7 @@ def generate_certificate_for_student(enrollment, base_template_path=None):
             base_template_path = bootcamp.certificate_template.path
         else:
             base_template_path = os.path.join(
-                settings.MEDIA_ROOT, 'preview', 'preview_signature.jpg'
+                settings.MEDIA_ROOT, 'preview', 'preview_signature.webp'
             )
             
     template = Image.open(
@@ -225,7 +225,7 @@ def generate_certificate_for_student(enrollment, base_template_path=None):
     output.seek(0)
 
     filename = (
-        f"cert_{enrollment.bootcamp.slug}_{enrollment.pk}.jpg"
+        f"cert_{enrollment.bootcamp.slug}_{enrollment.pk}.webp"
     )
 
     return ContentFile(
@@ -256,7 +256,7 @@ def remove_white_background(image, threshold=240, opacity=0.5):
     image.putdata(new_data)
     return image
 
-def preview_signature_on_template(signature_image_path, template_path='static/img/certificate_template.jpg'):
+def preview_signature_on_template(signature_image_path, template_path='static/img/certificate_template.webp'):
     """
     فقط امضا را روی قالب خالی مدرک می‌چسباند (بدون نام و کد ملی)
     برای پیشنمایش در پنل مدیریت
@@ -284,7 +284,7 @@ def preview_signature_on_template(signature_image_path, template_path='static/im
     
     preview_dir = os.path.join(settings.MEDIA_ROOT, 'preview')
     os.makedirs(preview_dir, exist_ok=True)
-    preview_path = os.path.join(preview_dir, 'preview_signature.jpg')
+    preview_path = os.path.join(preview_dir, 'preview_signature.webp')
     template.convert('RGB').save(preview_path, 'JPEG', quality=90)
     
-    return os.path.join(settings.MEDIA_URL, 'preview', 'preview_signature.jpg')
+    return os.path.join(settings.MEDIA_URL, 'preview', 'preview_signature.webp')

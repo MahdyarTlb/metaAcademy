@@ -37,7 +37,7 @@ class WebinarListView(StudentSessionRequiredMixin, TemplateView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         student = self.request.student
-        webinars = list(Webinar.objects.filter(is_active=True).prefetch_related('associations'))
+        webinars = list(Webinar.objects.filter(is_active=True).prefetch_related('associations', 'speakers'))
         mine = {r.webinar_id: r for r in
                 WebinarRegistration.objects.filter(student=student).exclude(status=WebinarRegistration.CANCELLED)}
         for w in webinars:
@@ -52,17 +52,26 @@ class WebinarDetailView(WebinarBaseMixin, View):
     template_name = 'webinar_detail.html'
 
     def get(self, request, slug):
-        webinar = self.get_webinar(slug)
+        webinar = get_object_or_404(
+            Webinar.objects.prefetch_related('associations', 'speakers'), slug=slug, is_active=True)
         reg = _registration(request.student, webinar)
         if reg and reg.is_cancelled:
             reg_active = None
         else:
             reg_active = reg
+        # ظرفیت یک‌بار محاسبه می‌شود تا تمپلیت کوئری تکراری نزند
+        seats_taken = webinar.seats_taken
+        seats_left = max(0, webinar.capacity - seats_taken)
+        seats_percent = min(100, round(seats_taken * 100 / webinar.capacity)) if webinar.capacity else 100
         return render(request, self.template_name, {
             'webinar': webinar,
             'registration': reg_active,
             'was_cancelled': bool(reg and reg.is_cancelled),
             'title': webinar.title,
+            'speakers': webinar.get_speakers(),
+            'seats_taken': seats_taken,
+            'seats_left': seats_left,
+            'seats_percent': seats_percent,
         })
 
 

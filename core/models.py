@@ -15,6 +15,8 @@ import datetime
 import json
 import re
 import secrets
+from types import SimpleNamespace
+from urllib.parse import urlencode
 
 from .quiz_schemas import (
     QUIZ_TYPE_CHOICES,
@@ -181,7 +183,7 @@ class Bootcamp(models.Model):
     is_gamified = models.BooleanField(
         default=False,
         verbose_name="گیمیفیکیشن و همزاد دیجیتال فعال",
-        help_text="اگه فعال باشه، صفحه‌ی جلسات این دوره تب‌های مأموریت، کوییز و همزاد من رو نشون می‌ده.",
+        help_text="اگه فعال باشه، صفحه‌ی جلسات این دوره تب‌های مأموریت، کوییز و دوقلوی دیجیتالرو نشون می‌ده.",
     )
 
     order = models.PositiveSmallIntegerField(default=0, verbose_name="ترتیب نمایش")
@@ -238,6 +240,7 @@ class Bootcamp(models.Model):
 
         super().save(*args, **kwargs)
         self._original_capacity = self.capacity
+
 
 class Student(models.Model):
     name = models.CharField(max_length=100, verbose_name="نام و نام خانوادگی")
@@ -1277,7 +1280,9 @@ class Association(models.Model):
     def clean(self):
         super().clean()
         if self.slug and self.slug in self.RESERVED_SLUGS:
-            raise ValidationError({"slug": "این نشانی رزرو شده است؛ نشانی دیگری انتخاب کنید."})
+            raise ValidationError(
+                {"slug": "این نشانی رزرو شده است؛ نشانی دیگری انتخاب کنید."}
+            )
 
     def save(self, *args, **kwargs):
         if not self.slug:
@@ -1583,6 +1588,17 @@ def generate_reservation_code():
     raise RuntimeError("تولید کد رزرو یکتا ممکن نشد.")
 
 
+_SPEAKER_HONORIFICS = ("دکتر", "مهندس", "استاد", "پروفسور", "خانم", "آقای", "دکتری")
+
+
+def speaker_initial(name):
+    """حرف اول نام (بدون عنوان‌هایی مثل «دکتر»/«مهندس») برای آواتار جایگزین عکس."""
+    words = [w for w in (name or "").split() if w not in _SPEAKER_HONORIFICS]
+    for w in words or (name or "").split():
+        return w[0]
+    return "؟"
+
+
 class Webinar(models.Model):
     KIND_IN_PERSON = "in_person"
     KIND_ONLINE = "online"
@@ -1638,17 +1654,21 @@ class Webinar(models.Model):
         verbose_name="نوع رویداد",
     )
 
-    speaker_name = models.CharField(max_length=100, verbose_name="نام استاد")
+    # ── فیلدهای قدیمیِ «یک استاد» ──
+    # منسوخ‌اند: اساتید حالا در مدل WebinarSpeaker نگهداری می‌شوند (چند استاد برای هر وبینار).
+    # این فیلدها فقط برای سازگاری با رکوردها/کدهای قدیمی مانده‌اند و در ادمین نمایش داده نمی‌شوند.
+    speaker_name = models.CharField(
+        max_length=100, blank=True, default="", verbose_name="نام استاد (قدیمی)"
+    )
     speaker_title = models.CharField(
-        max_length=150, blank=True, verbose_name="شغل / سمت استاد"
+        max_length=150, blank=True, verbose_name="شغل / سمت استاد (قدیمی)"
     )
-    speaker_bio = models.TextField(
-        blank=True,
-        verbose_name="معرفی استاد",
-        help_text="تحصیلات، سوابق و توضیحات دیگر.",
-    )
+    speaker_bio = models.TextField(blank=True, verbose_name="معرفی استاد (قدیمی)")
     speaker_photo = models.ImageField(
-        upload_to="webinars/speakers/", blank=True, null=True, verbose_name="عکس استاد"
+        upload_to="webinars/speakers/",
+        blank=True,
+        null=True,
+        verbose_name="عکس استاد (قدیمی)",
     )
 
     starts_at = models.DateTimeField(verbose_name="زمان برگزاری")
@@ -1714,13 +1734,14 @@ class Webinar(models.Model):
     def get_absolute_url(self):
         return reverse("core:webinar_detail", args=[self.slug])
 
-        
     def clean(self):
         errors = {}
 
         if self.kind in (self.KIND_IN_PERSON, self.KIND_HYBRID):
             if not (self.venue_address or "").strip():
-                errors["venue_address"] = "برای وبینار حضوری یا ترکیبی، آدرس محل برگزاری را وارد کنید."
+                errors["venue_address"] = (
+                    "برای وبینار حضوری یا ترکیبی، آدرس محل برگزاری را وارد کنید."
+                )
 
         if self.kind == self.KIND_HYBRID:
             if not (self.live_url or "").strip():
@@ -1729,12 +1750,10 @@ class Webinar(models.Model):
         if errors:
             raise ValidationError(errors)
 
-
     # ── قیمت و ظرفیت ──
     @property
     def is_free(self):
         return self.price == 0
-
 
     @property
     def is_online(self):
@@ -1747,7 +1766,6 @@ class Webinar(models.Model):
     @property
     def is_hybrid(self):
         return self.kind == self.KIND_HYBRID
-
 
     @property
     def has_certificate(self):
@@ -1803,6 +1821,59 @@ class Webinar(models.Model):
             f"{WEEKDAYS_FA[j_end.weekday()]} {j_end.strftime('%Y/%m/%d')}"
         )
 
+    # ── اساتید ──
+    def get_speakers(self):
+        """لیست اساتید به ترتیب نمایش (با prefetch_related('speakers') کوئری اضافه نمی‌زند).
+
+        رکوردهای قدیمی که فقط فیلد speaker_name دارند هم به‌شکل یک استاد برگردانده می‌شوند.
+        """
+        if self.pk:
+            speakers = list(self.speakers.all())
+            if speakers:
+                return speakers
+        name = (self.speaker_name or "").strip()
+        if not name:
+            return []
+        return [
+            SimpleNamespace(
+                name=name,
+                title=(self.speaker_title or "").strip(),
+                bio=(self.speaker_bio or "").strip(),
+                photo=self.speaker_photo,
+                initial=speaker_initial(name),
+            )
+        ]
+
+    @property
+    def speakers_text(self):
+        """نام اساتید با «،» جدا شده: «دکتر احمدی، مهندس کریمی»"""
+        return "، ".join(sp.name for sp in self.get_speakers())
+
+    @property
+    def speakers_line(self):
+        """برای فاکتور: «دکتر احمدی — مدیر فنی؛ مهندس کریمی»"""
+        return "؛ ".join(
+            f"{sp.name} — {sp.title}" if sp.title else sp.name
+            for sp in self.get_speakers()
+        )
+
+    # ── تقویم ──
+    @property
+    def google_calendar_url(self):
+        """لینک «افزودن به Google Calendar» با زمان شروع و پایان."""
+        fmt = "%Y%m%dT%H%M%SZ"
+        utc = datetime.timezone.utc
+        start = self.starts_at.astimezone(utc).strftime(fmt)
+        end = self.ends_at.astimezone(utc).strftime(fmt)
+        params = {
+            "action": "TEMPLATE",
+            "text": self.title,
+            "dates": f"{start}/{end}",
+            "details": self.summary,
+            "location": self.place_text,
+        }
+        return "https://calendar.google.com/calendar/render?" + urlencode(params)
+
     def partner_associations(self):
         """انجمن‌های فعالِ همکار (با prefetch_related('associations') بدون کوئری اضافه)."""
         return [a for a in self.associations.all() if a.is_active]
@@ -1849,7 +1920,6 @@ class Webinar(models.Model):
         """شنبه 1405/12/12 — ساعت 18:30"""
         return f"{self.weekday_fa} {self.jalali_date} — ساعت {self.time_text}"
 
-    
     @property
     def place_text(self):
         name = (self.venue_name or "").strip()
@@ -1865,6 +1935,43 @@ class Webinar(models.Model):
 
         return f"{name}، {addr}" if name and addr else (name or addr)
 
+
+class WebinarSpeaker(models.Model):
+    """استادِ یک وبینار؛ هر وبینار می‌تواند چند استاد داشته باشد."""
+
+    webinar = models.ForeignKey(
+        Webinar,
+        on_delete=models.CASCADE,
+        related_name="speakers",
+        verbose_name="وبینار",
+    )
+    name = models.CharField(max_length=100, verbose_name="نام استاد")
+    title = models.CharField(max_length=150, blank=True, verbose_name="شغل / سمت")
+    bio = models.TextField(
+        blank=True,
+        verbose_name="معرفی",
+        help_text="تحصیلات، سوابق و توضیحات دیگر.",
+    )
+    photo = models.ImageField(
+        upload_to="webinars/speakers/", blank=True, null=True, verbose_name="عکس"
+    )
+    order = models.PositiveSmallIntegerField(
+        default=0,
+        verbose_name="ترتیب نمایش",
+        help_text="عدد کوچک‌تر زودتر نمایش داده می‌شود.",
+    )
+
+    class Meta:
+        verbose_name = "استاد وبینار"
+        verbose_name_plural = "اساتید وبینار"
+        ordering = ["order", "id"]
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def initial(self):
+        return speaker_initial(self.name)
 
 
 class WebinarRegistration(models.Model):
@@ -2053,9 +2160,7 @@ class AssociationPost(models.Model):
         verbose_name="دلیل رد",
         help_text="برای نماینده انجمن نمایش داده می‌شود.",
     )
-    reviewed_at = models.DateTimeField(
-        null=True, blank=True, verbose_name="زمان بررسی"
-    )
+    reviewed_at = models.DateTimeField(null=True, blank=True, verbose_name="زمان بررسی")
     reviewed_by = models.ForeignKey(
         User,
         null=True,

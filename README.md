@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="static/img/metaAcademy.png" width="220" alt="metaAcademy logo" />
+<img src="static/img/metaAcademy.webp" width="220" alt="metaAcademy logo" />
 
 # metaAcademy
 
@@ -9,16 +9,16 @@
 <p align="center">
   <table>
     <tr>
-      <td align="center"><img src="images/1.png" width="200" /></td>
-      <td align="center"><img src="images/2.png" width="200" /></td>
-      <td align="center"><img src="images/3.png" width="200" /></td>
-      <td align="center"><img src="images/4.png" width="200" /></td>
+      <td align="center"><img src="images/1.webp" width="200" /></td>
+      <td align="center"><img src="images/2.webp" width="200" /></td>
+      <td align="center"><img src="images/3.webp" width="200" /></td>
+      <td align="center"><img src="images/4.webp" width="200" /></td>
     </tr>
     <tr>
-      <td align="center"><img src="images/5.png" width="200" /></td>
-      <td align="center"><img src="images/6.png" width="200" /></td>
-      <td align="center"><img src="images/7.png" width="200" /></td>
-      <td align="center"><img src="images/9.png" width="200" /></td>
+      <td align="center"><img src="images/5.webp" width="200" /></td>
+      <td align="center"><img src="images/6.webp" width="200" /></td>
+      <td align="center"><img src="images/7.webp" width="200" /></td>
+      <td align="center"><img src="images/9.webp" width="200" /></td>
     </tr>
   </table>
 </p>

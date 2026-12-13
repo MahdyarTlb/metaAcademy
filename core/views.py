@@ -1099,7 +1099,7 @@ class CertificateImageView(EnrolledStudentRequiredMixin, View):
         resp = HttpResponse(data, content_type='image/jpeg')
         resp['Cache-Control'] = 'private, no-store, max-age=0'
         if request.GET.get('download'):
-            resp['Content-Disposition'] = f'attachment; filename="certificate-{lang}-{slug}.jpg"'
+            resp['Content-Disposition'] = f'attachment; filename="certificate-{lang}-{slug}.webp"'
         return resp
 
 
@@ -1289,7 +1289,7 @@ def admin_dashboard(request):
         try:
             preview_image_url = preview_signature_on_template(
                 signature.image.path,
-                'static/img/certificate_template.jpg'
+                'static/img/certificate_template.webp'
             )
         except Exception as e:
             import traceback

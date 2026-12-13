@@ -61,7 +61,7 @@
             <div class="verify-row"><span class="verify-label">نام و نام خانوادگی</span><strong class="verify-value">{{ webinar_reg.certificate_name }}</strong></div>
             <div class="verify-row"><span class="verify-label">کد ملی</span><strong class="verify-value" dir="ltr">{{ webinar_reg.student.national_code|default:"—" }}</strong></div>
             <div class="verify-row"><span class="verify-label">وبینار</span><strong class="verify-value">{{ webinar_reg.webinar.title }}</strong></div>
-            <div class="verify-row"><span class="verify-label">استاد</span><strong class="verify-value">{{ webinar_reg.webinar.speaker_name }}</strong></div>
+            <div class="verify-row"><span class="verify-label">استاد</span><strong class="verify-value">{{ webinar_reg.webinar.speakers_text|default:"—" }}</strong></div>
             <div class="verify-row"><span class="verify-label">تاریخ صدور</span><strong class="verify-value">{{ webinar_reg.certificate_issued_at|fa_date }}</strong></div>
             <div class="verify-row"><span class="verify-label">کد رهگیری</span><strong class="verify-value verify-code" dir="ltr">{{ webinar_reg.certificate_tracking_code }}</strong></div>
           </div>

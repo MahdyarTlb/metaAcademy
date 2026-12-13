@@ -1,6 +1,81 @@
 {# با همکاری انجمن‌ها؛ متغیر obj باید بوت‌کمپ یا وبینار باشد #}
 {% with partners=obj.partner_associations %}{% if partners %}
-<p class="partner-line" style="font-size:.82rem;color:var(--text-muted);margin:8px 0;line-height:2.1;">🤝 با همکاری
-  {% for a in partners %}{% if a.slug %}<a href="{{ a.get_absolute_url }}" class="partner-chip" style="display:inline-block;padding:1px 11px;margin-inline-end:4px;border-radius:999px;background:rgba(255,138,92,.14);border:1px solid rgba(255,138,92,.35);color:var(--text);text-decoration:none;">{{ a.name }}</a>{% else %}<span class="partner-chip" style="display:inline-block;padding:1px 11px;margin-inline-end:4px;border-radius:999px;background:rgba(255,138,92,.14);border:1px solid rgba(255,138,92,.35);color:var(--text);">{{ a.name }}</span>{% endif %}{% endfor %}
-</p>
+<div class="partner-block">
+  <div class="partner-heading">با همکاری</div>
+  <div class="partner-scroll">
+    {% for a in partners %}
+    {% if a.slug %}
+    <a href="{{ a.get_absolute_url }}" class="partner-chip">{{ a.name }}</a>
+    {% else %}
+    <span class="partner-chip">{{ a.name }}</span>
+    {% endif %}
+    {% endfor %}
+  </div>
+</div>
 {% endif %}{% endwith %}
+
+<style>
+  .partner-block {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+    padding: 8px 10px;
+    background: var(--bg-alt);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-sm);
+  }
+
+  .partner-heading {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--coral);
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+
+  .partner-scroll {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 3px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  .partner-scroll::-webkit-scrollbar {
+    height: 5px;
+  }
+
+  .partner-scroll::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 999px;
+  }
+
+  .partner-chip {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    font-size: 0.72rem;
+    line-height: 1.35;
+    padding: 4px 10px;
+    border-radius: 7px;
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border-soft);
+    white-space: nowrap;
+    text-decoration: none;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+
+  a.partner-chip:hover {
+    border-color: var(--coral);
+    color: var(--coral);
+  }
+</style>
