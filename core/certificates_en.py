@@ -35,6 +35,12 @@ INK = (20, 20, 20)
 GREY = (90, 90, 90)
 
 W, H = 1403, 992
+
+# جای کد ملی روی «قالب سفارشی انگلیسی»: وسطِ جای خالی بین «with National ID» و «, has successfully»
+# (x از ۴۷۳ تا ۶۴۹؛ خط پایه‌ی متن y=۶۸۹). برای فارسی همان مختصات قبلی (۹۳۵، ۶۷۲) درست است.
+EN_CODE_POS = (561, 662)     # (مرکز افقی، y بالای متن)
+EN_CODE_FONT = (28, 500)     # (اندازه، وزن)
+EN_CODE_MAX_W = 168
 LATIN_NAME_RE = re.compile(r"^[A-Za-z][A-Za-z .'\-]{1,58}$")
 
 
@@ -228,6 +234,12 @@ def _compose_default(enrollment, name_en, issued):
     return img
 
 
+def draw_en_national_id(d, national_code, sx=1.0, sy=1.0):
+    """کد ملی را داخل جای خالیِ «with National ID ______ , has successfully…» می‌نویسد."""
+    cf = _fit(d, national_code, EN_CODE_MAX_W * sx, int(EN_CODE_FONT[0] * sy), EN_CODE_FONT[1])
+    _center(d, national_code, EN_CODE_POS[0] * sx, EN_CODE_POS[1] * sy, cf)
+
+
 def _compose_custom(enrollment, name_en, issued, template_path):
     img = Image.open(template_path).convert('RGB')
     d = ImageDraw.Draw(img)
@@ -237,7 +249,7 @@ def _compose_custom(enrollment, name_en, issued, template_path):
     _center(d, name_en, 737 * sx, 470 * sy, nf)
     nc = enrollment.student.national_code
     if nc:
-        _center(d, nc, 935 * sx, 672 * sy, _font(int(25 * sy)))
+        draw_en_national_id(d, nc, sx, sy)
     d.text((110 * sx, 70 * sy), f"Tracking code: {enrollment.tracking_code}",
            font=_font(int(20 * sy)), fill=GREY)
     return img

@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}همزاد دیجیتال یادگیری (Learning Twin) — پارس ایکس{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/twin-landing.css' %}?v=1">
+{{ twin_config|json_script:"twin-config" }}
+
+<div class="tl-progress" aria-hidden="true"><i></i></div>
+<nav class="tl-dots" id="tlDots" aria-label="اسلایدهای ارائه"></nav>
+
+<div class="tl">
+
+  {# ───── ۱) جلد ───── #}
+  <section class="tl-slide" id="slide-1" data-slide data-title="شروع">
+    <div class="tl-wrap tl-grid2">
+      <div>
+        <span class="tl-eyebrow rv">Learning Twin · همزاد دیجیتال یادگیری</span>
+        <h1 class="tl-h rv" style="--rv:.08s">یادگیری‌ات یک <span class="hl">همزاد</span> دارد؛<br>نسخه‌ای زنده از آنچه بلدی</h1>
+        <p class="tl-lead rv" style="--rv:.16s">برای هر دانشجو و هر مفهوم، یک عدد تسلط ساخته می‌شود؛ با تمرین بالا می‌رود، با فراموشی پایین می‌آید و مسیر بعدی را پیشنهاد می‌دهد. نه حدس، نه حفظیات.</p>
+        <div class="tl-actions rv" style="--rv:.24s">
+          <a href="#slide-2" class="btn btn-primary">شروع ارائه ↓</a>
+          <a href="{% url 'core:bootcamp_list' %}" class="btn btn-ghost">مشاهده دوره‌ها</a>
+        </div>
+        <div class="tl-chiprow rv" style="--rv:.32s">
+          <span class="tl-pill">تسلط ۰ تا ۱۰۰٪ برای هر مفهوم</span>
+          <span class="tl-pill">فراموشی روزانه</span>
+          <span class="tl-pill">پیش‌نیاز و مرور</span>
+        </div>
+      </div>
+      <div class="rv" style="--rv:.2s">{% include "_twin_visual.html" %}</div>
+    </div>
+  </section>
+
+  {# ───── ۲) مسئله ───── #}
+  <section class="tl-slide" id="slide-2" data-slide data-title="مسئله">
+    <div class="tl-wrap">
+      <span class="tl-eyebrow rv">مسئله</span>
+      <h2 class="tl-h rv">چرا یک ویدیوی خوب <span class="hl">کافی نیست؟</span></h2>
+      <p class="tl-lead rv">بیشتر دوره‌ها برای «میانگین» کلاس ساخته می‌شوند. هیچ‌کس، حتی خودت، دقیق نمی‌داند الان کجا ایستاده‌ای.</p>
+      <div class="tl-cards3">
+        <article class="tl-card rv">
+          <svg class="tl-geo" viewBox="0 0 54 54" aria-hidden="true"><rect x="6" y="6" width="42" height="42" rx="10" fill="none" stroke="#ff8a5c" stroke-width="2.5"/><path d="M14 40 27 14l13 26z" fill="rgba(255,138,92,.25)" stroke="#ff8a5c" stroke-width="2.5" stroke-linejoin="round"/></svg>
+          <h3>همه یک مسیر</h3><p>همه یک ترتیب و یک سرعت را می‌روند؛ ضعف‌های شخصی دیده نمی‌شود و بخش‌هایی که از قبل بلدی هم تکرار می‌شود.</p>
+        </article>
+        <article class="tl-card rv" style="--rv:.1s">
+          <svg class="tl-geo" viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="20" fill="none" stroke="#ffc857" stroke-width="2.5" stroke-dasharray="4 6"/><circle cx="27" cy="27" r="9" fill="rgba(255,200,87,.28)" stroke="#ffc857" stroke-width="2.5"/></svg>
+          <h3>فراموشی نامرئی</h3><p>بدون مرور، یادگیری آرام‌آرام کم‌رنگ می‌شود؛ ولی معمولاً تا امتحان یا پروژه بعدی هیچ نشانه‌ای از آن نیست.</p>
+        </article>
+        <article class="tl-card rv" style="--rv:.2s">
+          <svg class="tl-geo" viewBox="0 0 54 54" aria-hidden="true"><path d="M8 40V14m14 26V24m14 16V8m10 32" stroke="#5eead4" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M6 46h42" stroke="rgba(246,241,231,.4)" stroke-width="2.5" stroke-linecap="round"/></svg>
+          <h3>بازخورد دیر</h3><p>معمولاً آخر دوره می‌فهمی کجا ضعیف بودی؛ یعنی وقتی دیگر برای جبرانش وقت نداری.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  {# ───── ۳) همزاد چیست ───── #}
+  <section class="tl-slide" id="slide-3" data-slide data-title="همزاد چیست؟">
+    <div class="tl-wrap">
+      <span class="tl-eyebrow rv">ایده</span>
+      <h2 class="tl-h rv">همزاد دیجیتال <span class="hl">چطور ساخته می‌شود؟</span></h2>
+      <p class="tl-lead rv">هر تلاش تو، یک رویداد است. همزاد این رویدادها را به یک مدل قابل‌فهم از دانسته‌هایت تبدیل می‌کند، و برعکس، از مدل، قدم بعدی را پیشنهاد می‌دهد.</p>
+      <div class="tl-pipe">
+        <article class="tl-step rv">
+          <svg class="tl-geo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="rgba(255,200,87,.25)" stroke="#ffc857" stroke-width="2" stroke-linejoin="round"/></svg>
+          <h3>تلاش‌ها</h3><p>حل مأموریت‌های کدنویسی و کوییزهای سریع؛ با ثبت درستی و حتی زمان حل.</p>
+        </article>
+        <article class="tl-step rv" style="--rv:.08s">
+          <svg class="tl-geo" viewBox="0 0 40 40" aria-hidden="true"><polygon points="20,4 35,12 35,28 20,36 5,28 5,12" fill="rgba(94,234,212,.2)" stroke="#5eead4" stroke-width="2"/><circle cx="20" cy="20" r="5" fill="#5eead4"/></svg>
+          <h3>مدل تسلط</h3><p>برای هر مفهوم، یک عدد بین ۰ تا ۱ نگه‌داری می‌شود و با هر تلاش به‌روز می‌شود.</p>
+        </article>
+        <article class="tl-step rv" style="--rv:.16s">
+          <svg class="tl-geo" viewBox="0 0 40 40" aria-hidden="true"><path d="M6 10c8 0 8 20 14 20s6-20 14-20" fill="none" stroke="#ff8a5c" stroke-width="2.5" stroke-linecap="round"/><circle cx="20" cy="30" r="3" fill="#ff8a5c"/></svg>
+          <h3>فراموشی و پیش‌نیاز</h3><p>تسلط با گذر روز کم می‌شود و مفهوم‌ها به هم وابسته‌اند؛ هر مفهوم پیش‌نیاز خودش را دارد.</p>
+        </article>
+        <article class="tl-step rv" style="--rv:.24s">
+          <svg class="tl-geo" viewBox="0 0 40 40" aria-hidden="true"><path d="M6 20h22m-8-9 9 9-9 9" fill="none" stroke="#5e78e6" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <h3>پیشنهاد</h3><p>مأموریت بعدی، مرورِ لازم و نقطه‌ی رشد؛ با زبان ساده و بر پایه‌ی قواعد شفاف.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  {# ───── ۴) دموی فراموشی ───── #}
+  <section class="tl-slide" id="slide-4" data-slide data-title="فراموشی">
+    <div class="tl-wrap tl-grid2">
+      <div>
+        <span class="tl-eyebrow rv">امتحانش کن (۱)</span>
+        <h2 class="tl-h rv">تسلط هم <span class="hl">کم‌رنگ می‌شود</span></h2>
+        <p class="tl-lead rv">هر روز بدون تمرین، تسلط در مفهوم حدود <b>{{ twin_config.decay_loss_percent }}٪</b> کم می‌شود. وقتی از آخرین تمرین <b>{{ twin_config.review_days_fa }}</b> روز گذشت و افت محسوس بود، همزاد پیشنهاد مرور می‌دهد. نمودار را با لغزنده‌ها بازی بده.</p>
+      </div>
+      <div class="tl-demo rv" style="--rv:.12s">
+        <svg id="dcSvg" viewBox="0 0 520 246" role="img" aria-label="نمودار افت تسلط در گذر روزها"></svg>
+        <div class="tl-ctrl">
+          <div><label for="dcM0">تسلط در آخرین تمرین <b id="dcM0v"></b></label><input id="dcM0" type="range" min="50" max="100" step="5" value="90"></div>
+          <div><label for="dcDays">روزهای بدون تمرین <b id="dcDv"></b></label><input id="dcDays" type="range" min="0" max="30" step="1" value="10"></div>
+        </div>
+        <div class="tl-readout" aria-live="polite"><span>تسلط فعلی: <b id="dcNow"></b></span><span id="dcSt" class="tl-st"></span><span id="dcNote" style="flex-basis:100%"></span></div>
+      </div>
+    </div>
+  </section>
+
+  {# ───── ۵) نقشه‌ی مهارت ───── #}
+  <section class="tl-slide" id="slide-5" data-slide data-title="نقشه‌ی مهارت">
+    <div class="tl-wrap tl-grid2">
+      <div class="tl-demo rv">
+        <svg id="skSvg" class="sk-svg" viewBox="0 0 520 320" role="group" aria-label="نقشه‌ی مفهوم‌ها و پیش‌نیازها"></svg>
+        <div class="sk-legend">
+          <span class="tl-st st-strong">قوی ≥ {{ twin_config.strong_percent_fa }}٪</span><span class="tl-st st-mid">متوسط ≥ {{ twin_config.mid_percent_fa }}٪</span>
+          <span class="tl-st st-weak">ضعیف</span><span class="tl-st st-new">شروع‌نشده</span>
+          <button type="button" id="skReset" class="btn btn-ghost btn-small" style="margin-inline-start:auto">از نو</button>
+        </div>
+        <p class="sk-msg" id="skMsg" aria-live="polite"></p>
+      </div>
+      <div>
+        <span class="tl-eyebrow rv">امتحانش کن (۲)</span>
+        <h2 class="tl-h rv">مفهوم‌ها <span class="hl">به هم وصل‌اند</span></h2>
+        <p class="tl-lead rv">هر مفهوم می‌تواند پیش‌نیاز داشته باشد. همزاد مفهوم بعدی را وقتی پیشنهاد می‌دهد که پیش‌نیازها به حد کافی (حدود {{ twin_config.prereq_percent_fa }}٪) تثبیت شده باشند؛ پس از «حلقه» نمی‌پری روی «Closure».</p>
+        <p class="tl-foot rv">نمونه‌ی تعاملی ساده‌شده است: عددهای واقعی در دوره‌ها از نتیجه‌ی مأموریت‌ها، سختی سوال و سرعت حل ساخته می‌شود.</p>
+      </div>
+    </div>
+  </section>
+
+  {# ───── ۶) چه می‌بینی ───── #}
+  <section class="tl-slide" id="slide-6" data-slide data-title="خروجی">
+    <div class="tl-wrap tl-grid2">
+      <div>
+        <span class="tl-eyebrow rv">خروجی</span>
+        <h2 class="tl-h rv">همزاد با تو <span class="hl">حرف می‌زند</span></h2>
+        <p class="tl-lead rv">نتیجه‌ی مدل، گزارش‌های پیچیده نیست؛ چند جمله‌ی روشن که می‌گویند کجا قوی هستی، کجا باید مرور کنی و بعد چه کنی. همراه با XP، سطح و streak برای انگیزه.</p>
+        <div class="tl-stats rv" style="--rv:.12s">
+          <div class="tl-stat"><b>XP</b><span>امتیاز و سطح</span></div>
+          <div class="tl-stat"><b>🔥</b><span>streak روزانه</span></div>
+          <div class="tl-stat"><b>🏅</b><span>نشان‌ها</span></div>
+        </div>
+      </div>
+      <div class="tl-chat">
+        <div class="tl-bubble mint rv"><small>همزاد · نقطه‌ی قوت</small>در «حلقه‌ها» و «شرط» قوی هستی.</div>
+        <div class="tl-bubble gold rv" style="--rv:.1s"><small>همزاد · نقطه‌ی رشد</small>مهم‌ترین نقطه‌ی رشدت الان «Closure» هست.</div>
+        <div class="tl-bubble coral rv" style="--rv:.2s"><small>همزاد · مرور</small>چند روزه «تابع» رو تمرین نکردی؛ یه مرور خوبه.</div>
+      </div>
+    </div>
+  </section>
+
+  {# ───── ۷) دعوت ───── #}
+  <section class="tl-slide" id="slide-7" data-slide data-title="شروع کن">
+    <div class="tl-wrap" style="text-align:center">
+      <span class="tl-eyebrow rv">قدم بعدی</span>
+      <h2 class="tl-h rv" style="margin-inline:auto">همزاد خودت را <span class="hl">بساز</span></h2>
+      <p class="tl-lead rv" style="margin-inline:auto">در دوره‌های گیمیفای‌شده‌ی پارس ایکس، از اولین مأموریت همزادت شکل می‌گیرد و تا آخر دوره همراهت می‌ماند.</p>
+      <div class="tl-actions rv" style="justify-content:center">
+        <a href="{% url 'core:bootcamp_list' %}" class="btn btn-primary">مشاهده دوره‌ها</a>
+        <a href="{% url 'core:webinar_list' %}" class="btn btn-ghost">وبینارهای پیش‌رو</a>
+        <a href="{% url 'core:home' %}" class="btn btn-ghost">بازگشت به خانه</a>
+      </div>
+      <p class="tl-foot rv">این صفحه معرفی اولیه‌ی همزاد دیجیتال یادگیری است. اعداد داخل نمودارها و پیام‌ها نمونه‌ی نمایشی‌اند.</p>
+    </div>
+  </section>
+</div>
+
+<script src="{% static 'js/twin-landing.js' %}?v=1"></script>
+{% endblock %}
