@@ -115,12 +115,39 @@ class ModelTests(Base):
 
 
 class AccessTests(Base):
-    def test_login_required_for_list_and_detail(self):
+    def test_list_and_detail_are_public(self):
         mk_webinar()
         for name, args in (('webinar_list', []), ('webinar_detail', ['w1'])):
             r = self.client.get(reverse(f'core:{name}', args=args))
+            self.assertEqual(r.status_code, 200)
+
+    def test_guest_detail_shows_login_cta_and_no_live_link(self):
+        w = mk_webinar()
+        r = self.client.get(reverse('core:webinar_detail', args=[w.slug]))
+        self.assertContains(r, f"{reverse('core:check_view')}?next={reverse('core:webinar_detail', args=[w.slug])}")
+        self.assertNotContains(r, reverse('core:webinar_register', args=[w.slug]))
+        if w.live_url:
+            self.assertNotContains(r, w.live_url)
+
+    def test_guest_register_redirects_to_login_then_back_to_detail(self):
+        w = mk_webinar()
+        for method in (self.client.post, self.client.get):
+            r = method(reverse('core:webinar_register', args=[w.slug]))
             self.assertEqual(r.status_code, 302)
             self.assertIn(reverse('core:check_view'), r['Location'])
+            self.assertIn(f"next={reverse('core:webinar_detail', args=[w.slug])}", r['Location'])
+        self.assertEqual(WebinarRegistration.objects.count(), 0)
+
+    def test_guest_cannot_use_other_webinar_actions(self):
+        w = mk_webinar()
+        for name in ('webinar_payment', 'webinar_certificate', 'webinar_invoice'):
+            r = self.client.get(reverse(f'core:{name}', args=[w.slug]))
+            self.assertEqual(r.status_code, 302)
+            self.assertIn(reverse('core:check_view'), r['Location'])
+
+    def test_bootcamp_list_is_public(self):
+        r = self.client.get(reverse('core:bootcamp_list'))
+        self.assertEqual(r.status_code, 200)
 
     def test_header_has_webinar_link(self):
         r = self.client.get(reverse('core:home'))

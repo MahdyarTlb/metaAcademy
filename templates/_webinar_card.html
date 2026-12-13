@@ -1,7 +1,7 @@
 {% load persian %}
 <article class="wb-card{% if w.is_past %} is-past{% endif %}">
   <div class="wb-card-cover">
-    {% if w.cover_image %}<img src="{{ w.cover_image.url }}" alt="{{ w.title }}">{% else %}<span>Parse-X Webinar</span>{% endif %}
+    {% if w.cover_image %}<img class="wb-cover-bg" src="{{ w.cover_image.url }}" alt="" aria-hidden="true" loading="lazy"><img class="wb-cover-img" src="{{ w.cover_image.url }}" alt="{{ w.title }}" loading="lazy">{% else %}<span>Parse-X Webinar</span>{% endif %}
     <span class="wb-kind wb-kind-{{ w.kind }}">{% if w.is_hybrid %}🔴 ترکیبی{% elif w.is_online %}🎥 آنلاین{% else %}📍 حضوری{% endif %}</span>
   </div>
   <div class="wb-card-body">

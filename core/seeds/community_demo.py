@@ -379,6 +379,7 @@ class Command(BaseCommand):
                 w.live_url = "https://www.aparat.com/"
             else:
                 w.venue_name, w.venue_address = spec.get("venue", ""), spec.get("address", "")
+                w.venue_lat, w.venue_lng = "35.689200", "51.389000"   # نمونه: مرکز تهران
             if spec.get("recording"):
                 w.recording_url = "https://www.aparat.com/"
             w.save()

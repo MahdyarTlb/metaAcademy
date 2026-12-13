@@ -10,12 +10,22 @@
   .wd-hero-media { position: absolute; inset: 0; z-index: -2; display: grid; place-items: center;
     background: linear-gradient(135deg, rgba(255,138,92,.28), rgba(94,120,230,.28)); }
   .wd-hero-media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .wd-hero-ph { color: var(--coral); font-weight: 800; font-size: 1.4rem; opacity: .6; letter-spacing: .04em; }
+  /* بدون تصویر کاور: پس‌زمینه‌ی تزئینی (بدون متن) و هیروی جمع‌وجورتر */
+  .wd-hero.no-cover { min-height: 0; }
+  .wd-hero.no-cover .wd-hero-media {
+    background:
+      radial-gradient(circle at 12% 18%, rgba(255,138,92,.30), transparent 42%),
+      radial-gradient(circle at 88% 82%, rgba(94,120,230,.34), transparent 48%),
+      radial-gradient(rgba(255,255,255,.07) 1px, transparent 1px),
+      var(--surface);
+    background-size: auto, auto, 22px 22px, auto; }
+  .wd-hero.no-cover .wd-hero-shade { background: linear-gradient(to top, rgba(21,22,42,.55), rgba(21,22,42,0) 70%); }
+  .wd-hero.no-cover .wd-hero-content { padding-top: 44px; }
   .wd-hero-shade { position: absolute; inset: 0; z-index: -1;
     background: linear-gradient(to top, rgba(21,22,42,.96) 8%, rgba(21,22,42,.72) 48%, rgba(21,22,42,.25) 100%); }
   .wd-hero-content { padding: 90px 34px 30px; width: 100%; }
-  .wd-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-  .wd-badge { font-size: .78rem; font-weight: 800; padding: 5px 13px; border-radius: 999px; background: rgba(21,22,42,.75);
+  .wd-badges { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin-bottom: 14px; }
+  .wd-badge { display: inline-flex; align-items: center; gap: 6px; line-height: 1.5; white-space: nowrap; font-size: .78rem; font-weight: 800; padding: 5px 13px; border-radius: 999px; background: rgba(21,22,42,.75);
     border: 1px solid var(--border); color: var(--text); backdrop-filter: blur(6px); }
   .wd-badge.is-type { background: var(--coral-soft); border-color: rgba(255,138,92,.45); color: var(--coral); }
   .wd-badge.is-open { background: var(--mint-soft); border-color: rgba(94,234,212,.45); color: var(--mint); }
@@ -132,6 +142,17 @@
   .wd-cert.is-ready::before { background: var(--coral); }
   .wd-cert.is-issued { border-color: rgba(52,211,153,.5); background: linear-gradient(135deg, rgba(52,211,153,.10), rgba(52,211,153,.02)); }
   .wd-cert.is-issued::before { background: var(--mint); }
+
+  /* ── دکمه‌ی نشان ── */
+  .wd-map-btn { display: inline-flex; align-items: center; gap: 10px; margin-top: 6px; padding: 8px 16px 8px 14px; border-radius: 999px;
+    background: var(--bg-alt); border: 1px solid var(--border); color: var(--text); text-decoration: none; font-weight: 800; font-size: .88rem;
+    transition: border-color .2s, transform .2s; }
+  .wd-map-btn:hover { border-color: #1f6feb; transform: translateY(-1px); }
+  .wd-map-ic { flex: none; border-radius: 9px; }
+  .wd-map-btn.is-compact { display: flex; justify-content: center; width: 100%; margin-top: 0; }
+  .wd-map-side { margin-top: 12px; }
+  .wd-map { margin-top: 14px; border-radius: 16px; overflow: hidden; border: 1px solid var(--border-soft); }
+  .wd-map iframe { display: block; width: 100%; height: 300px; border: 0; }
 
   .wd-sticky-cta { display: none; }
 

@@ -8,14 +8,14 @@
   <nav class="wd-crumb" aria-label="مسیر صفحه"><a href="{% url 'core:webinar_list' %}">وبینارها</a> <span>/</span> <b>{{ webinar.title }}</b></nav>
 
   {# ═════════ هیرو ═════════ #}
-  <header class="wd-hero">
+  <header class="wd-hero {% if webinar.cover_image %}has-cover{% else %}no-cover{% endif %}">
     <div class="wd-hero-media">
-      {% if webinar.cover_image %}<img src="{{ webinar.cover_image.url }}" alt="{{ webinar.title }}">{% else %}<span class="wd-hero-ph">Parse-X Webinar</span>{% endif %}
+      {% if webinar.cover_image %}<img src="{{ webinar.cover_image.url }}" alt="{{ webinar.title }}">{% endif %}
     </div>
     <div class="wd-hero-shade"></div>
     <div class="wd-hero-content">
       <div class="wd-badges">
-        {% if webinar.event_type != "webinar" %}<li><span class="ic" aria-hidden="true">🏷</span><div><small>نوع رویداد</small><b>{{ webinar.get_event_type_display }}</b></div></li>{% endif %}
+        {% if webinar.event_type != "webinar" %}<span class="wd-badge is-type">{{ webinar.get_event_type_display }}</span>{% endif %}
         <span class="wd-badge is-kind">{% if webinar.is_hybrid %}🔴 ترکیبی{% elif webinar.is_online %}🎥 آنلاین{% else %}📍 حضوری{% endif %}</span>
         {% if webinar.is_past %}<span class="wd-badge is-past">برگزار شد</span>
         {% elif webinar.is_started %}<span class="wd-badge is-live">🔴 در حال برگزاری</span>
@@ -83,7 +83,7 @@
               <div>
                 <b>حضوری{% if webinar.venue_name %} — {{ webinar.venue_name }}{% endif %}</b>
                 <p>{{ webinar.venue_address }}</p>
-                {% if webinar.venue_address %}<a class="wd-link" href="https://www.google.com/maps/search/?api=1&amp;query={{ webinar.venue_address|urlencode }}" target="_blank" rel="noopener">🗺 مشاهده روی نقشه</a>{% endif %}
+                {% include "_neshan_btn.html" with webinar=webinar %}
               </div>
             </div>
           {% endif %}
@@ -101,6 +101,12 @@
             </div>
           {% endif %}
         </div>
+        {% if webinar.is_in_person and webinar.osm_embed_url %}
+          <div class="wd-map">
+            <iframe src="{{ webinar.osm_embed_url }}" title="نقشه‌ی محل برگزاری: {{ webinar.venue_name|default:webinar.title }}"
+              loading="lazy" referrerpolicy="no-referrer" allowfullscreen></iframe>
+          </div>
+        {% endif %}
       </section>
     </main>
 
@@ -117,6 +123,7 @@
         </div>
 
         <ul class="wd-facts">
+          {% if webinar.event_type != "webinar" %}<li><span class="ic" aria-hidden="true">🏷</span><div><small>نوع رویداد</small><b>{{ webinar.get_event_type_display }}</b></div></li>{% endif %}
           <li><span class="ic" aria-hidden="true">📅</span><div><small>تاریخ برگزاری</small><b><bdi>{% if webinar.is_multi_day %}{{ webinar.date_range_text|to_fa_digits }}{% else %}{{ webinar.weekday_fa }} {{ webinar.jalali_date }}{% endif %}</bdi></b></div></li>
           <li><span class="ic" aria-hidden="true">🕒</span><div><small>ساعت و مدت</small><b><bdi dir="ltr">{{ webinar.time_text }}</bdi> <em>— مدت {{ webinar.duration_text|to_fa_digits }}</em></b></div></li>
           <li><span class="ic" aria-hidden="true">{% if webinar.is_in_person and not webinar.is_online %}📍{% else %}🎥{% endif %}</span><div><small>مکان / پلتفرم</small><b>{% if webinar.is_hybrid %}{% if webinar.venue_name %}{{ webinar.venue_name }}{% else %}حضوری{% endif %} + آنلاین ({{ webinar.get_platform_display }}){% elif webinar.is_online %}آنلاین — {{ webinar.get_platform_display }}{% else %}{{ webinar.venue_name|default:"حضوری" }}{% endif %}</b></div></li>
@@ -184,19 +191,25 @@
         {% else %}
           <div class="wd-reg is-open">
             {% if was_cancelled %}<p>ثبت‌نام قبلی شما لغو شده بود؛ می‌توانید دوباره ثبت‌نام کنید.</p>{% endif %}
-            <form method="post" action="{% url 'core:webinar_register' webinar.slug %}">
-              {% csrf_token %}
-              <button type="submit" class="btn btn-primary btn-large wd-cta">
-                {% if webinar.is_free %}ثبت‌نام رایگان{% else %}رزرو صندلی و پرداخت{% endif %}
-              </button>
-            </form>
-            <p class="wd-note">{% if webinar.is_free %}بدون هزینه — با یک کلیک ثبت‌نام می‌شوید و کد رزرو می‌گیرید.{% else %}صندلی شما بلافاصله رزرو می‌شود و در مرحله‌ی بعد هزینه را پرداخت می‌کنید.{% endif %}</p>
+            {% if is_logged_in %}
+              <form method="post" action="{% url 'core:webinar_register' webinar.slug %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-primary btn-large wd-cta">
+                  {% if webinar.is_free %}ثبت‌نام رایگان{% else %}رزرو صندلی و پرداخت{% endif %}
+                </button>
+              </form>
+              <p class="wd-note">{% if webinar.is_free %}بدون هزینه — با یک کلیک ثبت‌نام می‌شوید و کد رزرو می‌گیرید.{% else %}صندلی شما بلافاصله رزرو می‌شود و در مرحله‌ی بعد هزینه را پرداخت می‌کنید.{% endif %}</p>
+            {% else %}
+              <a class="btn btn-primary btn-large wd-cta" href="{% url 'core:check_view' %}?next={{ request.path|urlencode }}">ورود / ثبت‌نام برای شرکت در وبینار</a>
+              <p class="wd-note">دیدن اطلاعات وبینار نیازی به ورود ندارد؛ فقط برای ثبت‌نام و شرکت باید وارد حساب‌تان شوید یا یک حساب بسازید.</p>
+            {% endif %}
           </div>
         {% endif %}
 
         {% if not webinar.is_past %}
           <a class="wd-link wd-cal" href="{{ webinar.google_calendar_url }}" target="_blank" rel="noopener">📆 افزودن به تقویم گوگل</a>
         {% endif %}
+        {% if webinar.is_in_person and webinar.neshan_url %}<div class="wd-map-side">{% include "_neshan_btn.html" with webinar=webinar compact=True %}</div>{% endif %}
       </div>
 
       {# ─── کادر مدرک (جدا از فاکتور) ─── #}
@@ -253,6 +266,17 @@
     };
     tick(); setInterval(tick, 30000);
   }
+  // دکمه‌ی نشان: در iOS با دیپ‌لینک اپ باز می‌شود و اگر نصب نبود به نسخه‌ی وب برمی‌گردد
+  document.querySelectorAll('.wd-map-btn').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      var ios = a.getAttribute('data-ios');
+      if (!ios || !/iP(hone|ad|od)/.test(navigator.userAgent)) return;
+      e.preventDefault();
+      var web = a.href;
+      window.location.href = ios;
+      setTimeout(function () { if (!document.hidden) window.open(web, '_blank'); }, 1200);
+    });
+  });
   // کپی کد رزرو
   document.querySelectorAll('.wd-copy').forEach(function (btn) {
     btn.addEventListener('click', function () {

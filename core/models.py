@@ -1680,6 +1680,25 @@ class Webinar(models.Model):
         max_length=150, blank=True, verbose_name="نام محل (حضوری)"
     )
     venue_address = models.TextField(blank=True, verbose_name="آدرس (حضوری)")
+    venue_lat = models.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(-90), MaxValueValidator(90)],
+        verbose_name="عرض جغرافیایی (lat)",
+        help_text="برای دکمه‌ی «مسیریابی با نشان». در نقشه‌ی نشان روی محل بزنید و مختصات را کپی کنید؛ "
+        "عدد اول (عرض) برای ایران حدود ۲۵ تا ۴۰ است. مثال: 35.700000",
+    )
+    venue_lng = models.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(-180), MaxValueValidator(180)],
+        verbose_name="طول جغرافیایی (lng)",
+        help_text="عدد دوم مختصات؛ برای ایران حدود ۴۴ تا ۶۴. مثال: 51.400000",
+    )
     platform = models.CharField(
         max_length=10,
         choices=PLATFORM_CHOICES,
@@ -1746,6 +1765,11 @@ class Webinar(models.Model):
         if self.kind == self.KIND_HYBRID:
             if not (self.live_url or "").strip():
                 errors["live_url"] = "برای وبینار ترکیبی، لینک پخش زنده الزامی است."
+
+        if (self.venue_lat is None) != (self.venue_lng is None):
+            errors["venue_lng" if self.venue_lat is not None else "venue_lat"] = (
+                "عرض و طول جغرافیایی را با هم وارد کنید (یا هر دو را خالی بگذارید)."
+            )
 
         if errors:
             raise ValidationError(errors)
@@ -1856,6 +1880,37 @@ class Webinar(models.Model):
             f"{sp.name} — {sp.title}" if sp.title else sp.name
             for sp in self.get_speakers()
         )
+
+    # ── نقشه (نشان) ──
+    @property
+    def has_map_point(self):
+        return self.venue_lat is not None and self.venue_lng is not None
+
+    @property
+    def neshan_url(self):
+        """لینک نقطه‌ی محل روی نشان (وب و اندروید؛ اگر اپ نصب باشد در اپ باز می‌شود)."""
+        if not self.has_map_point:
+            return ""
+        return f"https://nshn.ir/?lat={self.venue_lat}&lng={self.venue_lng}"
+
+    @property
+    def osm_embed_url(self):
+        """آدرس iframe نقشه (OpenStreetMap، بدون کلید API) با پین روی مختصات."""
+        if not self.has_map_point:
+            return ""
+        lat, lng = float(self.venue_lat), float(self.venue_lng)
+        bbox = f"{lng - 0.006:.6f},{lat - 0.0035:.6f},{lng + 0.006:.6f},{lat + 0.0035:.6f}"
+        return (
+            "https://www.openstreetmap.org/export/embed.html"
+            f"?bbox={bbox}&layer=mapnik&marker={lat:.6f},{lng:.6f}"
+        )
+
+    @property
+    def neshan_ios_url(self):
+        """دیپ‌لینک iOS نشان."""
+        if not self.has_map_point:
+            return ""
+        return f"neshan://?ll={self.venue_lat},{self.venue_lng}"
 
     # ── تقویم ──
     @property

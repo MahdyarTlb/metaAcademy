@@ -4,6 +4,7 @@ from django.http import HttpResponse
 from django.utils import timezone
 from django.utils.html import format_html
 
+from .geocoding import geocode_address
 from .models import Webinar, WebinarRegistration, WebinarSpeaker
 
 
@@ -16,6 +17,64 @@ class WebinarRegistrationInline(admin.TabularInline):
 
     def has_add_permission(self, request, obj=None):
         return False
+
+
+def resolve_coordinates(obj, changed_data, geocode=geocode_address):
+    """
+    تصمیم می‌گیرد مختصات وبینار بعد از ذخیره‌ی ادمین چه شود.
+    مختصات فقط از روی آدرس خودکار پر می‌شود که ادمین همان لحظه دستی دست‌شان نزده باشد؛ اگر آدرس عوض شده
+    و مختصات پیدا نشود، مختصات قدیمی پاک می‌شود تا «مکانِ اشتباه و ثابت» نمایش داده نشود.
+
+    خروجی: (status, result) با status یکی از: 'skip' | 'found' | 'cleared' | 'missing'
+    """
+    if obj.kind == Webinar.KIND_ONLINE or not (obj.venue_address or '').strip():
+        return 'skip', None
+    coords_edited = 'venue_lat' in changed_data or 'venue_lng' in changed_data
+    address_changed = 'venue_address' in changed_data or 'venue_name' in changed_data
+    if coords_edited or not (address_changed or not obj.has_map_point):
+        return 'skip', None
+    had_point = obj.has_map_point
+    res = geocode(obj.venue_address, obj.venue_name)
+    if res:
+        obj.venue_lat, obj.venue_lng = res['lat'], res['lng']
+        return 'found', res
+    if had_point and address_changed:
+        obj.venue_lat = obj.venue_lng = None
+        return 'cleared', None
+    return 'missing', None
+
+
+def _report(request, obj, status, res):
+    if status == 'found':
+        link = obj.neshan_url
+        note = '' if res['exact'] else ' (فقط تا سطح خیابان/محله پیدا شد؛ دقت را روی نقشه بررسی کنید)'
+        messages.success(request, format_html(
+            'مختصات از روی آدرس پیدا شد: «{}»{} — <a href="{}" target="_blank" rel="noopener">بررسی روی نشان</a>. '
+            'اگر دقیق نبود، عرض و طول جغرافیایی را دستی اصلاح کنید.', res['label'], note, link))
+    elif status == 'cleared':
+        messages.warning(request, 'آدرس تغییر کرد ولی مختصات جدیدش پیدا نشد؛ مختصات قبلی پاک شد تا مکان اشتباه '
+                                  'نمایش داده نشود. عرض و طول جغرافیایی را از نقشه‌ی نشان دستی وارد کنید.')
+    elif status == 'missing':
+        messages.warning(request, 'مختصات آدرس پیدا نشد (یا اتصال به سرویس جست‌وجو برقرار نبود). '
+                                  'عرض و طول جغرافیایی را از نقشه‌ی نشان دستی وارد کنید تا دکمه‌ی نشان و نقشه نمایش داده شود.')
+
+
+@admin.action(description='پیداکردن مختصات از روی آدرس (حداکثر ۵ وبینار)')
+def geocode_webinars(modeladmin, request, queryset):
+    items = list(queryset[:5])
+    if queryset.count() > 5:
+        messages.warning(request, 'فقط ۵ وبینار اول پردازش شد (محدودیت سرویس جست‌وجو).')
+    for w in items:
+        if w.kind == Webinar.KIND_ONLINE or not (w.venue_address or '').strip():
+            continue
+        res = geocode_address(w.venue_address, w.venue_name)
+        if res:
+            w.venue_lat, w.venue_lng = res['lat'], res['lng']
+            w.save(update_fields=['venue_lat', 'venue_lng'])
+            messages.success(request, format_html('{}: «{}» — <a href="{}" target="_blank" rel="noopener">بررسی روی نشان</a>',
+                                                 w.title, res['label'], w.neshan_url))
+        else:
+            messages.warning(request, f'{w.title}: مختصات پیدا نشد؛ دستی وارد کنید.')
 
 
 class WebinarSpeakerInline(admin.StackedInline):
@@ -48,7 +107,7 @@ class WebinarAdmin(admin.ModelAdmin):
             'fields': ['associations'],
             'description': 'رویداد مشترک می‌تواند با چند انجمن برگزار شود. فقط انجمن‌های فعال نمایش داده می‌شوند.',
         }),
-        ('اطلاعات حضوری', {'fields': ['venue_name', 'venue_address'], 'description': 'برای حالت ترکیبی نیز نام و نشانی محل را وارد کنید.'}),
+        ('اطلاعات حضوری', {'fields': ['venue_name', 'venue_address', ('venue_lat', 'venue_lng')], 'description': 'برای حالت ترکیبی نیز نام و نشانی محل را وارد کنید. با پرکردن مختصات، دکمه‌ی «مسیریابی با نشان» در صفحه‌ی وبینار نمایش داده می‌شود.'}),
         ('اطلاعات آنلاین', {'fields': ['platform', 'live_url', 'recording_url'], 'description': 'برای حالت ترکیبی، لینک پخش زنده نیز الزامی است.'}),
         ('ظرفیت و قیمت', {'fields': ['capacity', 'price']}),
         ('مدرک (همیشه رایگان)', {
@@ -60,6 +119,11 @@ class WebinarAdmin(admin.ModelAdmin):
 
     def get_queryset(self, request):
         return super().get_queryset(request).prefetch_related('speakers')
+
+    def save_model(self, request, obj, form, change):
+        status, res = resolve_coordinates(obj, form.changed_data)
+        super().save_model(request, obj, form, change)
+        _report(request, obj, status, res)
 
     @admin.display(description='اساتید')
     def speakers_display(self, obj):
@@ -138,7 +202,7 @@ class WebinarRegistrationAdmin(admin.ModelAdmin):
     readonly_fields = ['webinar', 'student', 'reservation_code', 'amount_due', 'tracking_code',
                        'created_at', 'confirmed_at', 'cancelled_at', 'certificate_name', 'certificate_file',
                        'certificate_tracking_code', 'certificate_issued_at']
-    actions = [confirm_webinar_payment, cancel_webinar_registration, export_registrations_excel]
+    actions = [confirm_webinar_payment, cancel_webinar_registration, export_registrations_excel, geocode_webinars]
 
     def has_add_permission(self, request):
         return False

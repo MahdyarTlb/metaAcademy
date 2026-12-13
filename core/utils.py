@@ -132,105 +132,15 @@ def generate_certificate_for_student(enrollment, base_template_path=None):
                 settings.MEDIA_ROOT, 'preview', 'preview_signature.webp'
             )
             
-    template = Image.open(
-        base_template_path
-    ).convert('RGBA')
+    from .certificate_render import render_certificate
 
-    draw = ImageDraw.Draw(template)
-
-    # =========================
-    # فونت نام
-    # =========================
-
-    name_font = load_font(
-        size=70,
-        weight=800
-    )
-
-    # =========================
-    # فونت کد ملی
-    # =========================
-
-    national_code_font = load_font(
-        size=25,
-        weight=400
-    )
-
-    # =========================
-    # تنظیمات موقعیت نام
-    # =========================
-    name_center_x = 737
-    name_y = 470
-
-
-    # =========================
-    # تنظیمات موقعیت کد ملی
-    # =========================
-    national_code_center_x = 935
-    national_code_y = 672
-
-    # =========================
-    # نام دانشجو
-    # =========================
-
-    name = prepare_persian_text(enrollment.cert_name_fa)
-
-    draw_centered_text(
-        draw=draw,
-        text=name,
-        center_x=name_center_x,
-        y=name_y,
-        direction='rtl',
-        font=name_font
-    )
-
-    # =========================
-    # کد ملی
-    # =========================
-    national_code = to_persian_digits(student.national_code)
-
-    draw_centered_text(
-        draw=draw,
-        text=national_code,
-        center_x=national_code_center_x,
-        y=national_code_y,
-        font=national_code_font
-    )
-
-    if enrollment.tracking_code:
-        tracking_font = load_font(size=19, weight=400)
-        tracking_text = prepare_persian_tr("کدرهگیری: " + to_persian_digits((enrollment.tracking_code)))
-
-        draw_centered_text(
-            draw=draw,
-            text=tracking_text,
-            center_x=210,
-            y=87,
-            font=tracking_font,
-        )
-    
-    # =========================
-    # ذخیره
-    # =========================
-    output = BytesIO()
-
-    template.convert('RGB').save(
-        output,
-        format='JPEG',
-        quality=95,
-        optimize=True,
-        subsampling=0
-    )
-
-    output.seek(0)
-
-    filename = (
-        f"cert_{enrollment.bootcamp.slug}_{enrollment.pk}.webp"
-    )
-
-    return ContentFile(
-        output.read(),
-        name=filename
+    # نام/کد ملی/کد رهگیری با همان رندر مشترکِ وبینارها نوشته می‌شود (certificate_render.py)
+    return render_certificate(
+        base_template_path,
+        enrollment.cert_name_fa,
+        student.national_code,
+        enrollment.tracking_code,
+        f"cert_{enrollment.bootcamp.slug}_{enrollment.pk}.webp",
     )
 
 
