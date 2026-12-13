@@ -31,15 +31,25 @@ class WebinarBaseMixin(StudentSessionRequiredMixin):
         return get_object_or_404(Webinar, slug=slug, is_active=True)
 
 
-class WebinarListView(StudentSessionRequiredMixin, TemplateView):
+class WebinarPublicMixin(StudentSessionRequiredMixin):
+    """صفحه‌های عمومی: مشاهده برای همه آزاد است. اگر کاربر وارد شده باشد request.student ست می‌شود، وگرنه None."""
+
+    def dispatch(self, request, *args, **kwargs):
+        request.student = self.get_authenticated_student(request)
+        return super(StudentSessionRequiredMixin, self).dispatch(request, *args, **kwargs)
+
+
+class WebinarListView(WebinarPublicMixin, TemplateView):
     template_name = 'webinar_list.html'
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         student = self.request.student
         webinars = list(Webinar.objects.filter(is_active=True).prefetch_related('associations', 'speakers'))
-        mine = {r.webinar_id: r for r in
-                WebinarRegistration.objects.filter(student=student).exclude(status=WebinarRegistration.CANCELLED)}
+        mine = {}
+        if student:
+            mine = {r.webinar_id: r for r in
+                    WebinarRegistration.objects.filter(student=student).exclude(status=WebinarRegistration.CANCELLED)}
         for w in webinars:
             w.my_registration = mine.get(w.pk)
         upcoming = sorted((w for w in webinars if not w.is_past), key=lambda w: w.starts_at)
@@ -48,13 +58,13 @@ class WebinarListView(StudentSessionRequiredMixin, TemplateView):
         return ctx
 
 
-class WebinarDetailView(WebinarBaseMixin, View):
+class WebinarDetailView(WebinarPublicMixin, View):
     template_name = 'webinar_detail.html'
 
     def get(self, request, slug):
         webinar = get_object_or_404(
             Webinar.objects.prefetch_related('associations', 'speakers'), slug=slug, is_active=True)
-        reg = _registration(request.student, webinar)
+        reg = _registration(request.student, webinar) if request.student else None
         if reg and reg.is_cancelled:
             reg_active = None
         else:
@@ -68,6 +78,7 @@ class WebinarDetailView(WebinarBaseMixin, View):
             'registration': reg_active,
             'was_cancelled': bool(reg and reg.is_cancelled),
             'title': webinar.title,
+            'is_logged_in': bool(request.student),
             'speakers': webinar.get_speakers(),
             'seats_taken': seats_taken,
             'seats_left': seats_left,
@@ -76,6 +87,14 @@ class WebinarDetailView(WebinarBaseMixin, View):
 
 
 class WebinarRegisterView(WebinarBaseMixin, View):
+    def dispatch(self, request, *args, **kwargs):
+        # مهمان بعد از ورود باید به صفحه‌ی خود وبینار برگردد (این آدرس فقط POST می‌پذیرد)
+        if not self.get_authenticated_student(request):
+            messages.info(request, 'برای ثبت‌نام در وبینار ابتدا وارد شوید یا ثبت‌نام کنید.')
+            detail = reverse('core:webinar_detail', args=[kwargs['slug']])
+            return redirect(f"{reverse('core:check_view')}?next={detail}")
+        return super().dispatch(request, *args, **kwargs)
+
     def post(self, request, slug):
         student = request.student
         with transaction.atomic():
@@ -319,7 +338,7 @@ class WebinarCertificateImageView(WebinarBaseMixin, View):
         if not (reg and reg.is_confirmed and reg.has_certificate):
             raise Http404
         try:
-            data = certificate_dates.render_with_current_date(reg.certificate_file, 'fa', erase=False)
+            data = certificate_dates.render_with_current_date(reg.certificate_file, 'fa', erase=True)
         except (FileNotFoundError, OSError):
             raise Http404
         resp = HttpResponse(data, content_type='image/jpeg')
