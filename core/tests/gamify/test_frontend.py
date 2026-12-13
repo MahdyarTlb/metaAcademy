@@ -111,7 +111,7 @@ class GamifiedPageTests(BaseViewTest):
 
     def test_unstarted_concept_is_red_in_radar(self):
         js = open(finders.find('js/gamify-twin.js'), encoding='utf-8').read()
-        self.assertIn("s.status === 'weak' || s.status === 'new'", js)
+        self.assertRegex(js, r"""s\.status === ['"]weak['"] \|\| s\.status === ['"]new['"]""")
 
     def test_video_tab_is_default_and_other_panels_hidden(self):
         html = self.get().content.decode()

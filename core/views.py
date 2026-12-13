@@ -61,7 +61,44 @@ class HomeView(TemplateView):
                      .values_list('teacher', flat=True)
                      .distinct()
         )
+        context['home_webinars'] = home_webinars()
         return context
+
+
+def home_webinars(limit=3):
+    """وبینارهای صفحه‌ی اصلی: اول پیش‌رو‌ترین‌ها (نزدیک‌ترین اول)، اگر کم بود با آخرین برگزارشده‌ها پر می‌شود."""
+    from .models import Webinar
+    pool = list(Webinar.objects.filter(is_active=True)
+                .prefetch_related('associations', 'speakers').order_by('-starts_at')[:30])
+    upcoming = sorted((w for w in pool if not w.is_past), key=lambda w: w.starts_at)
+    past = [w for w in pool if w.is_past]            # از قبل به ترتیب جدیدترین
+    picked = (upcoming + past)[:limit]
+    for w in picked:
+        w.home_is_next = bool(upcoming) and w is upcoming[0]
+    return picked
+
+
+class DigitalTwinView(TemplateView):
+    """صفحه‌ی ارائه‌ی همزاد دیجیتال یادگیری (عمومی)."""
+    template_name = 'digital_twin.html'
+
+    def get_context_data(self, **kwargs):
+        from . import gamify as g
+        ctx = super().get_context_data(**kwargs)
+        fa = lambda n: str(n).translate(str.maketrans('0123456789', '۰۱۲۳۴۵۶۷۸۹'))
+        ctx['twin_config'] = {
+            'decay': g.DECAY_PER_DAY,
+            'strong': g.STRONG_THRESHOLD,
+            'mid': g.MID_THRESHOLD,
+            'prereq': g.PREREQ_THRESHOLD,
+            'review_days': g.REVIEW_AFTER_DAYS,
+            'decay_loss_percent': fa(round((1 - g.DECAY_PER_DAY) * 100)),
+            'review_days_fa': fa(g.REVIEW_AFTER_DAYS),
+            'strong_percent_fa': fa(round(g.STRONG_THRESHOLD * 100)),
+            'mid_percent_fa': fa(round(g.MID_THRESHOLD * 100)),
+            'prereq_percent_fa': fa(round(g.PREREQ_THRESHOLD * 100)),
+        }
+        return ctx
  
 class BootcampListView(ListView):
     model = Bootcamp

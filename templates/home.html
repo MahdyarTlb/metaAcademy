@@ -6,6 +6,7 @@
 {% block title %}پارس ایکس (Parse-X) — پلتفرم جامع آموزش برنامه‌نویسی و هوش مصنوعی{% endblock %}
 
 {% block content %}
+<link rel="stylesheet" href="{% static 'css/twin-landing.css' %}?v=1">
 <!-- ===== استایل‌های اختصاصی صفحه اصلی ===== -->
 <style>
   :root {
@@ -431,7 +432,7 @@
       <div class="hero-actions">
         <a href="#courses" class="btn btn-primary">مشاهده همه دوره‌ها</a>
         <a href="#why-parsex" class="btn btn-ghost">چرا پارس ایکس؟</a>
-        <a href="#instructor" class="btn btn-ghost">تیم مدرسین</a>
+        <a href="{% url 'core:digital_twin' %}" class="btn btn-ghost">🧬 همزاد دیجیتال</a>
       </div>
 
       <div class="hero-notes-grid" style="display: flex; flex-wrap: wrap; gap: 16px; margin-top: 24px;">
@@ -450,24 +451,11 @@
       </div>
     </div>
 
-    <!-- ترمینال شبیه‌سازی Parse-X -->
+    <!-- همزاد دیجیتال یادگیری -->
     <div class="hero-visual">
-      <div class="terminal" role="img" aria-label="شبیه‌ساز ترمینال پارس ایکس">
-        <div class="terminal-bar">
-          <span class="tdot tdot-r"></span>
-          <span class="tdot tdot-y"></span>
-          <span class="tdot tdot-g"></span>
-          <span class="terminal-title">ParseX Engine — CLI v2.4</span>
-        </div>
-        <div class="terminal-body" id="terminalBody" data-typed>
-          <p class="tline"><span class="prompt">&gt;&gt;&gt;</span> <span class="code">import parseX</span></p>
-          <p class="tline"><span class="prompt">&gt;&gt;&gt;</span> <span class="code">parseX.load_platform()</span></p>
-          <p class="tline out">"خوش آمدید! آماده‌اید وارد دنیای برنامه‌نویسی حرفه‌ای بشید؟ 🎯"</p>
-          <p class="tline"><span class="prompt">&gt;&gt;&gt;</span> <span class="code">parseX.get_status()</span></p>
-          <p class="tline out">[✓] دوره‌های فعال: پایتون، html-css, بازیسازی</p>
-          <p class="tline out">[✓] کیفیت: ۱۰۰٪ پروژه واقعی + گیمیفیکیشن</p>
-          <p class="tline cursor-line"><span class="prompt">&gt;&gt;&gt;</span> <span class="caret"></span></p>
-        </div>
+      {% include "_twin_visual.html" %}
+      <div class="tw-cta-wrap">
+        <a class="tw-cta" href="{% url 'core:digital_twin' %}">🧬 ببین همزاد دیجیتال چطور کار می‌کند <span aria-hidden="true">←</span></a>
       </div>
     </div>
   </div>
@@ -577,6 +565,103 @@
       <div style="text-align: center; padding: 60px 20px; background: var(--px-card-bg); border-radius: 20px; border: 1px dashed var(--px-border); margin-top: 32px;">
         <p style="font-size: 1.2rem; font-weight: 700; color: var(--text-muted);">در حال حاضر دوره‌ی جدیدی در حال پیش‌ثبت‌نام است.</p>
         <p style="font-size: 0.95rem; color: var(--text-muted);">به زودی لیست دوره‌های جدید پارس ایکس منتشر خواهد شد.</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- ===== وبینارها و رویدادها ===== -->
+<section class="home-webinars" id="webinars">
+  <style>
+    .home-webinars { padding: 20px 0 70px; }
+    .hw-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 8px; }
+    .hw-head .section-title { margin-bottom: 0; text-align: start; }
+    .hw-sub { color: var(--text-muted); margin: 10px 0 0; line-height: 2; max-width: 560px; }
+    .hw-grid { margin-top: 30px; }
+    .hw-card { position: relative; }
+    .hw-card.is-next { border-color: rgba(255, 138, 92, .55); box-shadow: 0 0 0 1px rgba(255, 138, 92, .25), var(--shadow-lift); }
+    .hw-ribbon { position: absolute; z-index: 3; top: 14px; inset-inline-start: 14px; padding: 4px 12px; border-radius: 999px; font-size: .74rem; font-weight: 800;
+      background: linear-gradient(135deg, var(--coral), var(--gold)); color: #15162a; }
+    .hw-cover { position: relative; overflow: hidden; }
+    .bootcamp-card-cover .hw-bg { position: absolute; inset: -14px; width: calc(100% + 28px); height: calc(100% + 28px); object-fit: cover; filter: blur(16px) brightness(.55); }
+    .bootcamp-card-cover .hw-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transform: none; }
+    .hw-ph { width: 100%; height: 100%; display: grid; place-items: center; font-weight: 800; color: var(--px-primary);
+      background: linear-gradient(135deg, rgba(255,107,53,.12), rgba(94,120,230,.14)); }
+    .hw-kind { position: absolute; z-index: 2; bottom: 12px; inset-inline-end: 12px; padding: 3px 11px; border-radius: 999px; font-size: .74rem; font-weight: 800;
+      background: rgba(21,22,42,.82); border: 1px solid var(--border); backdrop-filter: blur(6px); }
+    .hw-type { align-self: flex-start; font-size: .72rem; font-weight: 800; padding: 2px 10px; border-radius: 999px; background: rgba(255,138,92,.14); color: var(--coral); }
+    .hw-speakers { font-size: .85rem; color: var(--text-muted); }
+    .hw-when { display: grid; gap: 4px; padding: 10px 12px; border-radius: 12px; background: var(--bg-alt); border: 1px solid var(--border-soft); font-size: .84rem; }
+    .hw-when b { font-weight: 800; }
+    .hw-when span { color: var(--text-muted); }
+    .hw-seats { font-size: .78rem; font-weight: 700; }
+    .hw-seats.low { color: var(--gold); } .hw-seats.full, .hw-seats.past { color: var(--text-muted); }
+  </style>
+  <div class="container">
+    <p class="eyebrow eyebrow-center"># وبینارها و رویدادها</p>
+    <div class="hw-head">
+      <div>
+        <h2 class="section-title">رویدادهای زنده‌ی پارس ایکس</h2>
+        <p class="hw-sub">وبینار، کارگاه و رویداد؛ با اساتید و انجمن‌های علمی همکار، و مدرک شرکت برای رویدادهای دارای مدرک.</p>
+      </div>
+      <a href="{% url 'core:webinar_list' %}" class="btn btn-ghost">همه‌ی وبینارها ←</a>
+    </div>
+
+    {% if home_webinars %}
+      <div class="bootcamp-grid hw-grid">
+        {% for w in home_webinars %}
+          {% with sps=w.get_speakers %}
+          <article class="bootcamp-card hw-card{% if w.home_is_next %} is-next{% endif %}">
+            {% if w.home_is_next %}<span class="hw-ribbon">نزدیک‌ترین رویداد</span>{% endif %}
+            <div class="bootcamp-card-cover hw-cover">
+              {% if w.cover_image %}
+                <img class="hw-bg" src="{{ w.cover_image.url }}" alt="" aria-hidden="true" loading="lazy">
+                <img class="hw-img" src="{{ w.cover_image.url }}" alt="{{ w.title }}" loading="lazy">
+              {% else %}
+                <div class="hw-ph">Parse-X Webinar</div>
+              {% endif %}
+              <span class="hw-kind">{% if w.is_hybrid %}🔴 ترکیبی{% elif w.is_online %}🎥 آنلاین{% else %}📍 حضوری{% endif %}</span>
+            </div>
+
+            <div class="bootcamp-card-body">
+              {% if w.event_type != "webinar" %}<span class="hw-type">{{ w.get_event_type_display }}</span>{% endif %}
+              <h3 class="bootcamp-card-title">{{ w.title }}</h3>
+              {% if w.summary %}<p class="bootcamp-card-summary">{{ w.summary|truncatewords:18 }}</p>{% endif %}
+
+              {% if sps %}
+                <div class="hw-speakers">👤
+                  {% if sps|length <= 2 %}{{ w.speakers_text }}{% else %}{{ sps.0.name }} و {{ sps|length|add:"-1"|to_fa_digits }} استاد دیگر{% endif %}
+                </div>
+              {% endif %}
+
+              <div class="hw-when">
+                <b>📅 {% if w.is_multi_day %}{{ w.date_range_text|to_fa_digits }}{% else %}{{ w.weekday_fa }} {{ w.jalali_date }}{% endif %}</b>
+                <span>🕒 <bdi dir="ltr">{{ w.time_text }}</bdi> — مدت {{ w.duration_text|to_fa_digits }}</span>
+              </div>
+
+              {% include "_partners_badge.html" with obj=w %}
+
+              <div class="bootcamp-card-meta">
+                <span class="bootcamp-badge bootcamp-badge-price {% if w.is_free %}is-free{% endif %}">
+                  {% if w.is_free %}🎁 رایگان{% else %}{{ w.price|price_fa }} تومان{% endif %}
+                </span>
+                {% if w.is_past %}<span class="hw-seats past">برگزار شد</span>
+                {% elif w.is_full %}<span class="hw-seats full">ظرفیت تکمیل</span>
+                {% else %}{% with left=w.seats_left %}<span class="hw-seats{% if left <= 5 %} low{% endif %}">{{ left|to_fa_digits }} صندلی خالی</span>{% endwith %}{% endif %}
+              </div>
+
+              <a href="{% url 'core:webinar_detail' w.slug %}" class="btn {% if w.is_past or w.is_full %}btn-ghost{% else %}btn-primary{% endif %} btn-small" style="margin-top: 8px; width: 100%; text-align: center;">
+                {% if w.is_past %}مشاهده‌ی جزئیات{% elif w.is_full %}مشاهده‌ی جزئیات{% else %}مشاهده و ثبت‌نام{% endif %}
+              </a>
+            </div>
+          </article>
+          {% endwith %}
+        {% endfor %}
+      </div>
+    {% else %}
+      <div style="text-align: center; padding: 50px 20px; background: var(--px-card-bg); border-radius: 20px; border: 1px dashed var(--px-border); margin-top: 32px;">
+        <p style="font-size: 1.1rem; font-weight: 700; color: var(--text-muted);">فعلاً وبینار فعالی ثبت نشده است.</p>
+        <p style="font-size: .92rem; color: var(--text-muted);">رویدادهای بعدی همین‌جا اعلام می‌شود.</p>
       </div>
     {% endif %}
   </div>

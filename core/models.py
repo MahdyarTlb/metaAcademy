@@ -1588,6 +1588,24 @@ def generate_reservation_code():
     raise RuntimeError("تولید کد رزرو یکتا ممکن نشد.")
 
 
+_NESHAN_HOSTS = ("nshn.ir", "neshan.org")
+
+
+def _check_neshan_url(value):
+    """فقط لینک https از دامنه‌های نشان پذیرفته می‌شود (جلوگیری از لینک/iframe دلخواه)."""
+    value = (value or "").strip()
+    if not value:
+        return ""
+    from urllib.parse import urlparse
+
+    p = urlparse(value)
+    host = (p.hostname or "").lower()
+    ok_host = any(host == h or host.endswith("." + h) for h in _NESHAN_HOSTS)
+    if p.scheme != "https" or not ok_host:
+        return "فقط لینک https از نشان (nshn.ir یا neshan.org) پذیرفته می‌شود."
+    return ""
+
+
 _SPEAKER_HONORIFICS = ("دکتر", "مهندس", "استاد", "پروفسور", "خانم", "آقای", "دکتری")
 
 
@@ -1680,6 +1698,20 @@ class Webinar(models.Model):
         max_length=150, blank=True, verbose_name="نام محل (حضوری)"
     )
     venue_address = models.TextField(blank=True, verbose_name="آدرس (حضوری)")
+    neshan_link = models.URLField(
+        max_length=300,
+        blank=True,
+        verbose_name="لینک نشان (برای دکمه و نقشه)",
+        help_text="لینک اشتراک‌گذاری مکان از نشان؛ مثال: https://nshn.ir/xxxxxxxx — دکمه‌ی «مسیریابی با نشان» "
+        "و نقشه‌ی صفحه دقیقاً از همین لینک ساخته می‌شود. اگر خالی باشد از مختصات (پایین) استفاده می‌شود.",
+    )
+    neshan_embed_url = models.URLField(
+        max_length=500,
+        blank=True,
+        verbose_name="آدرس iframe نشان (اختیاری)",
+        help_text="فقط اگر نقشه با «لینک نشان» بالا در صفحه نمایش داده نشد: از گزینه‌ی جاسازی (embed) نشان، "
+        "مقدار src کد iframe را اینجا بگذارید.",
+    )
     venue_lat = models.DecimalField(
         max_digits=9,
         decimal_places=6,
@@ -1765,6 +1797,11 @@ class Webinar(models.Model):
         if self.kind == self.KIND_HYBRID:
             if not (self.live_url or "").strip():
                 errors["live_url"] = "برای وبینار ترکیبی، لینک پخش زنده الزامی است."
+
+        for fname in ("neshan_link", "neshan_embed_url"):
+            err = _check_neshan_url(getattr(self, fname))
+            if err:
+                errors[fname] = err
 
         if (self.venue_lat is None) != (self.venue_lng is None):
             errors["venue_lng" if self.venue_lat is not None else "venue_lat"] = (
@@ -1889,6 +1926,8 @@ class Webinar(models.Model):
     @property
     def neshan_url(self):
         """لینک نقطه‌ی محل روی نشان (وب و اندروید؛ اگر اپ نصب باشد در اپ باز می‌شود)."""
+        if (self.neshan_link or "").strip():
+            return self.neshan_link.strip()
         if not self.has_map_point:
             return ""
         return f"https://nshn.ir/?lat={self.venue_lat}&lng={self.venue_lng}"
@@ -1906,9 +1945,18 @@ class Webinar(models.Model):
         )
 
     @property
+    def map_embed_url(self):
+        """src نقشه‌ی iframe: آدرس iframe نشان ← لینک نشان ← (اگر هیچ‌کدام نبود) نقشه‌ی OSM از روی مختصات."""
+        return (
+            (self.neshan_embed_url or "").strip()
+            or (self.neshan_link or "").strip()
+            or self.osm_embed_url
+        )
+
+    @property
     def neshan_ios_url(self):
-        """دیپ‌لینک iOS نشان."""
-        if not self.has_map_point:
+        """دیپ‌لینک iOS نشان (فقط وقتی از مختصات استفاده می‌شود؛ با لینک دستی همان لینک باز می‌شود)."""
+        if (self.neshan_link or "").strip() or not self.has_map_point:
             return ""
         return f"neshan://?ll={self.venue_lat},{self.venue_lng}"
 

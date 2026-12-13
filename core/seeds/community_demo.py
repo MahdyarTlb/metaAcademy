@@ -380,6 +380,8 @@ class Command(BaseCommand):
             else:
                 w.venue_name, w.venue_address = spec.get("venue", ""), spec.get("address", "")
                 w.venue_lat, w.venue_lng = "35.689200", "51.389000"   # نمونه: مرکز تهران
+                # لینک‌های تستی نشان: کتابخانه‌ی مرکزی و دانشکده‌ی فنی (به‌صورت یک‌درمیان)
+                w.neshan_link = ["https://nshn.ir/65_bvFCTIx15QI", "https://nshn.ir/ee_bvFZZOx1Lx5"][len(spec.get("venue", "")) % 2]
             if spec.get("recording"):
                 w.recording_url = "https://www.aparat.com/"
             w.save()

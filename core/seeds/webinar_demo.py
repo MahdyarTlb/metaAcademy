@@ -144,6 +144,7 @@ class Command(BaseCommand):
             ],
             starts_at=now + 12 * day, duration_minutes=120, venue_name='سالن همایش پارس ایکس',
             venue_address='تهران، خیابان انقلاب، نبش خیابان ۱۲ فروردین، پلاک ۱۲۳۴، طبقه سوم',
+            neshan_link='https://nshn.ir/65_bvFCTIx15QI',   # تست: کتابخانه‌ی مرکزی
             venue_lat='35.700800', venue_lng='51.391300',
             capacity=30, price=150_000)
         w_full = webinar(

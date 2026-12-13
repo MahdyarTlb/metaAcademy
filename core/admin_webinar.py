@@ -29,6 +29,8 @@ def resolve_coordinates(obj, changed_data, geocode=geocode_address):
     """
     if obj.kind == Webinar.KIND_ONLINE or not (obj.venue_address or '').strip():
         return 'skip', None
+    if (obj.neshan_link or '').strip():
+        return 'skip', None          # لینک دستیِ نشان اولویت دارد؛ نیازی به جست‌وجوی خودکار نیست
     coords_edited = 'venue_lat' in changed_data or 'venue_lng' in changed_data
     address_changed = 'venue_address' in changed_data or 'venue_name' in changed_data
     if coords_edited or not (address_changed or not obj.has_map_point):
@@ -107,7 +109,7 @@ class WebinarAdmin(admin.ModelAdmin):
             'fields': ['associations'],
             'description': 'رویداد مشترک می‌تواند با چند انجمن برگزار شود. فقط انجمن‌های فعال نمایش داده می‌شوند.',
         }),
-        ('اطلاعات حضوری', {'fields': ['venue_name', 'venue_address', ('venue_lat', 'venue_lng')], 'description': 'برای حالت ترکیبی نیز نام و نشانی محل را وارد کنید. با پرکردن مختصات، دکمه‌ی «مسیریابی با نشان» در صفحه‌ی وبینار نمایش داده می‌شود.'}),
+        ('اطلاعات حضوری', {'fields': ['venue_name', 'venue_address', 'neshan_link', 'neshan_embed_url', ('venue_lat', 'venue_lng')], 'description': 'برای حالت ترکیبی نیز نام و نشانی محل را وارد کنید. «لینک نشان» را از اپ/سایت نشان (اشتراک‌گذاری مکان) کپی کنید؛ دکمه‌ی «مسیریابی با نشان» و نقشه‌ی صفحه دقیقاً از همین لینک ساخته می‌شود. مختصات فقط وقتی لینکی نگذاشته‌اید استفاده می‌شود.'}),
         ('اطلاعات آنلاین', {'fields': ['platform', 'live_url', 'recording_url'], 'description': 'برای حالت ترکیبی، لینک پخش زنده نیز الزامی است.'}),
         ('ظرفیت و قیمت', {'fields': ['capacity', 'price']}),
         ('مدرک (همیشه رایگان)', {
