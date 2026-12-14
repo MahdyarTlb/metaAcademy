@@ -594,6 +594,8 @@
     .hw-when { display: grid; gap: 4px; padding: 10px 12px; border-radius: 12px; background: var(--bg-alt); border: 1px solid var(--border-soft); font-size: .84rem; }
     .hw-when b { font-weight: 800; }
     .hw-when span { color: var(--text-muted); }
+    /* فیلتر تار (blur) روی گوشی‌های ضعیف سنگین است؛ روی موبایل/لمسی جایش یک پس‌زمینه‌ی ساده می‌گذاریم */
+    @media (max-width: 768px), (pointer: coarse) { .bootcamp-card-cover .hw-bg { display: none; } .hw-cover { background: var(--bg-alt); } }
     .hw-seats { font-size: .78rem; font-weight: 700; }
     .hw-seats.low { color: var(--gold); } .hw-seats.full, .hw-seats.past { color: var(--text-muted); }
   </style>
@@ -818,6 +820,50 @@
             </div>
           </div>
 
+          <!-- کارت مدرس 3: محمد ساعی -->
+          <div class="instructor-card">
+            <div class="instructor-avatar">
+              <img class="ms-image" src="{% static 'img/ax3.webp' %}" alt="محمد ساعی">
+            </div>
+            
+            <div class="instructor-info">
+              <h3 class="instructor-name">محمد ساعی</h3>
+              
+              <div class="instructor-badges">
+                <span class="badge badge-primary">مدرس Parse-X</span>
+                <span class="badge badge-secondary">دانشجوی مهندسی کامپیوتر</span>
+              </div>
+
+              <ul class="instructor-list">
+                <li>
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                  </svg>
+                  <span>دانشجوی <strong>مهندسی کامپیوتر</strong></span>
+                </li>
+                <li>
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+                  </svg>
+                  <span>فعال و متخصص حوزه <strong>طراحی و توسعه وب</strong> و Frontend Developer</span>
+                </li>
+              </ul>
+
+              <div class="instructor-social">
+                <a href="https://www.linkedin.com/in/amin%D9%80safari/" class="social-link" aria-label="لینکدین" target="_blank" rel="noopener">
+                  <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
+                  </svg>
+                </a>
+                <a href="https://github.com/Amin-Safari" class="social-link" aria-label="گیت‌هاب" target="_blank" rel="noopener">
+                  <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.468-2.38 1.235-3.22-.123-.3-.535-1.52.117-3.16 0 0 1.008-.322 3.3 1.23.96-.267 1.98-.399 3-.399s2.04.132 3 .399c2.292-1.552 3.3-1.23 3.3-1.23.653 1.64.24 2.86.118 3.16.768.84 1.233 1.91 1.233 3.22 0 4.61-2.804 5.62-5.476 5.92.43.37.824 1.102.824 2.22 0 1.602-.015 2.894-.015 3.287 0 .322.216.694.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/>
+                  </svg>
+                </a>
+              </div>
+            </div>
+          </div>
+
         </div>
       </div>
 
@@ -833,6 +879,7 @@
     <div class="slider-dots" id="sliderDots">
       <span class="dot active" data-index="0"></span>
       <span class="dot" data-index="1"></span>
+      <span class="dot" data-index="2"></span>
     </div>
 
   </div>

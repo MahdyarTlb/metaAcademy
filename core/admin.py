@@ -396,16 +396,54 @@ class SessionAdmin(admin.ModelAdmin):
 #  Enrollment
 # ═══════════════════════════════════════════════════════
 
+class CertPaymentApprovalFilter(admin.SimpleListFilter):
+    """فیلتر وضعیت تأیید «پرداخت پول مدرک» (روی PaymentRequest)."""
+    title = 'وضعیت تأیید'
+    parameter_name = 'approval'
+
+    def lookups(self, request, model_admin):
+        return [('pending', '⏳ در انتظار تأیید'), ('done', '✅ تأیید شده')]
+
+    def queryset(self, request, queryset):
+        if self.value() == 'pending':
+            return queryset.filter(enrollment__is_certified=False)
+        if self.value() == 'done':
+            return queryset.filter(enrollment__is_certified=True)
+        return queryset
+
+
+class EnrollmentCertPaymentFilter(admin.SimpleListFilter):
+    """فیلتر ثبت‌نام‌ها بر اساس «پرداخت پول مدرک»."""
+    title = 'پرداخت مدرک'
+    parameter_name = 'cert_payment'
+
+    def lookups(self, request, model_admin):
+        return [('pending', '⏳ کد پیگیری ثبت شده، در انتظار تأیید'),
+                ('approved', '✅ پرداخت مدرک تأیید شده'),
+                ('none', 'بدون درخواست پرداخت مدرک')]
+
+    def queryset(self, request, queryset):
+        v = self.value()
+        if v == 'pending':
+            return queryset.filter(payment_request__isnull=False, is_certified=False)
+        if v == 'approved':
+            return queryset.filter(is_certified=True)
+        if v == 'none':
+            return queryset.filter(payment_request__isnull=True)
+        return queryset
+
+
 @admin.register(Enrollment)
 class EnrollmentAdmin(admin.ModelAdmin):
     list_display = [
         'student_link', 'bootcamp_link', 'progress_display', 'referral_source_display', 'registration_status', 'registration_tracking_code', 'registration_amount_due', 'certificate_choice_display',
+        'cert_payment_code', 'cert_payment_amount',
         'is_certified', 'certificate_link', 'created_at_jalali',
     ]
-    list_filter = ['is_active', 'is_certified', 'with_certificate', 'bootcamp', 'created_at']
+    list_filter = [EnrollmentCertPaymentFilter, 'is_active', 'is_certified', 'with_certificate', 'bootcamp', 'created_at']
     search_fields = [
         'student__name', 'student__phone_number', 'student__national_code',
-        'bootcamp__title',
+        'bootcamp__title', 'registration_tracking_code', 'payment_request__tracking_code',
     ]
     readonly_fields = [
         'created_at', 'certificate_issued_at',
@@ -418,7 +456,7 @@ class EnrollmentAdmin(admin.ModelAdmin):
         revoke_certificate,
         approve_registration_payment,
     ]
-    list_select_related = ['student', 'bootcamp']
+    list_select_related = ['student', 'bootcamp', 'payment_request']
     autocomplete_fields = ['student', 'bootcamp']
     date_hierarchy = 'created_at'
 
@@ -534,6 +572,18 @@ class EnrollmentAdmin(admin.ModelAdmin):
         return '❌ مدرکی صادر نشده'
     certificate_preview.short_description = 'پیش‌نمایش'
     
+    @admin.display(description='کد پیگیری پرداخت مدرک')
+    def cert_payment_code(self, obj):
+        pr = getattr(obj, 'payment_request', None)
+        return pr.tracking_code if pr else '—'
+
+    @admin.display(description='مبلغ پرداخت مدرک (تومان)')
+    def cert_payment_amount(self, obj):
+        pr = getattr(obj, 'payment_request', None)
+        if not pr or pr.amount_due is None:
+            return '—'
+        return f'{pr.amount_due:,}'
+
     def registration_status(self, obj):
         if obj.is_active:
             return mark_safe('<span style="color:#10b981; font-weight:700;">✅ فعال</span>')
@@ -632,7 +682,8 @@ class PaymentRequestAdmin(admin.ModelAdmin):
         'student_link', 'bootcamp_link', 'tracking_code', 'amount_due',
         'created_at_jalali', 'payment_status', 'certificate_status',
     ]
-    list_filter = ['created_at', 'enrollment__bootcamp']
+    list_filter = [CertPaymentApprovalFilter, 'created_at', 'enrollment__bootcamp']
+    ordering = ['-created_at']
     search_fields = [
         'tracking_code',
         'enrollment__student__name',
