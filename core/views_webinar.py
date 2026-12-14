@@ -16,8 +16,8 @@ from .models import DiscountRedemption, Webinar, WebinarRegistration
 from .templatetags.persian import price_fa
 from .views import MSG_DISCOUNT_THROTTLED, StudentSessionRequiredMixin, _discount_throttled
 
-CARD_NUMBER = '6219-8619-9587-9706'
-CARD_HOLDER = 'مهدیار طالبی'
+CARD_NUMBER = '6219-8613-1566-5793'
+CARD_HOLDER = 'مهدیار طالبی (پارس ایکس)'
 
 
 def _registration(student, webinar):
