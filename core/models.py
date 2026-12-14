@@ -364,7 +364,14 @@ class PaymentRequest(models.Model):
     )
     created_at = models.DateTimeField(auto_now_add=True)
 
+    class Meta:
+        # این مدل فقط «پرداخت پول مدرک» است (پرداخت پول دوره روی خودِ ثبت‌نام ذخیره می‌شود)
+        verbose_name = "پرداخت مدرک"
+        verbose_name_plural = "پرداخت‌های مدرک"
+
     def __str__(self):
+        if not self.enrollment_id:
+            return f"پرداخت مدرک ({self.tracking_code})"
         return f"{self.enrollment.student.name} - {self.enrollment.bootcamp.title}"
 
 

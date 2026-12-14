@@ -2,9 +2,11 @@
    همزاد دیجیتال یادگیری (Learning Twin) — ویژوال صفحه‌ی اصلی + صفحه‌ی ارائه
    ═══════════════════════════════════════════════════════════ */
 
-/* ── ویژوال (هیرو و کاور ارائه) ── */
+/* ── ویژوال (هیرو و کاور ارائه) ──
+   طراحی کم‌مصرف: فقط transform و opacity روی لایه‌های جداگانه‌ی GPU انیمیشن می‌شوند؛ بنابراین
+   هیچ فریمی دوباره‌رسم (repaint) نمی‌شود و رشته‌ی اصلی مرورگر تقریباً بیکار می‌ماند. */
 .tw-stage {
-  position: relative; width: 100%; max-width: 560px; margin-inline: auto; aspect-ratio: 560 / 480;
+  position: relative; width: 100%; max-width: 560px; margin-inline: auto; aspect-ratio: 560 / 480; container-type: inline-size;
   border-radius: 30px; border: 1px solid var(--border); isolation: isolate; overflow: hidden;
   background:
     radial-gradient(60% 50% at 28% 18%, rgba(255, 138, 92, .16), transparent 70%),
@@ -12,33 +14,38 @@
     var(--surface);
   box-shadow: var(--shadow-lift);
 }
-.tw-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tw-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .tw-grid { fill: none; stroke: rgba(246, 241, 231, .12); stroke-width: 1; }
 .tw-hex-dash { fill: none; stroke: rgba(94, 234, 212, .38); stroke-width: 1.5; stroke-dasharray: 3 9; stroke-linecap: round; }
 .tw-hex-faint { fill: none; stroke: rgba(255, 138, 92, .2); stroke-width: 1.2; }
-.tw-spin, .tw-spin-rev { transform-box: view-box; transform-origin: 300px 240px; }
-.tw-spin { animation: tw-rot 70s linear infinite; }
-.tw-spin-rev { animation: tw-rot 110s linear infinite reverse; }
 .tw-ax { fill: var(--text-muted); font: 700 13px var(--font-body); }
 .tw-dot { fill: #5eead4; stroke: #15162a; stroke-width: 2; }
-.tw-core-hex { filter: drop-shadow(0 0 10px rgba(255, 138, 92, .75)); }
-.tw-stream { fill: none; stroke: rgba(255, 200, 87, .5); stroke-width: 2; stroke-dasharray: 5 7; stroke-linecap: round; animation: tw-dash 1.4s linear infinite; }
-.tw-stream.is-back { stroke: rgba(94, 234, 212, .5); }
+.tw-core-hex { stroke: rgba(255, 138, 92, .45); stroke-width: 6; paint-order: stroke; }
+.tw-stream { fill: none; stroke: rgba(255, 200, 87, .45); stroke-width: 2; stroke-dasharray: 5 7; stroke-linecap: round; }
+.tw-stream.is-back { stroke: rgba(94, 234, 212, .45); }
 .tw-ev rect { fill: var(--surface-2); stroke: rgba(246, 241, 231, .2); }
 .tw-ev text { font-size: 13px; }
 .tw-ring { fill: rgba(255, 138, 92, .08); stroke: rgba(255, 138, 92, .55); stroke-width: 1.6; stroke-dasharray: 4 6; }
-.tw-deco > * { animation: tw-bob 7s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
-.tw-deco > *:nth-child(2n) { animation-delay: -2s; } .tw-deco > *:nth-child(3n) { animation-delay: -4s; }
 .tw-d1 { fill: rgba(255, 138, 92, .55); } .tw-d2 { fill: rgba(94, 234, 212, .5); }
 .tw-d3 { fill: none; stroke: rgba(255, 200, 87, .7); stroke-width: 2; } .tw-d4 { fill: none; stroke: rgba(246, 241, 231, .4); stroke-width: 2; stroke-linecap: round; }
 
+/* لایه‌های متحرک (هرکدام مستقل؛ مرکز چرخش = مرکز رادار) */
+.tw-spin, .tw-breathe { transform-origin: 53.571% 50%; will-change: transform; }
+.tw-spin { animation: tw-rot 70s linear infinite; }
+.tw-breathe { animation: tw-breathe 6s ease-in-out infinite; }
+.tw-glow { position: absolute; left: 35.714%; top: 29.167%; width: 35.714%; aspect-ratio: 1; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(94, 234, 212, .42), rgba(94, 234, 212, 0) 70%); }
+.tw-pk { position: absolute; left: 0; top: 0; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: #ffc857; pointer-events: none;
+  box-shadow: 0 0 8px rgba(255, 200, 87, .85); opacity: 0; will-change: transform, opacity; animation: tw-pk-in 2.8s linear infinite; animation-delay: var(--d, 0s); }
+.tw-pk.is-back { background: #5eead4; box-shadow: 0 0 8px rgba(94, 234, 212, .85); animation-name: tw-pk-out; animation-duration: 2.4s; }
+
 .tw-chip { position: absolute; display: flex; align-items: center; gap: 10px; padding: 9px 13px; border-radius: 14px; font-size: .78rem; line-height: 1.5;
-  background: rgba(21, 22, 42, .8); backdrop-filter: blur(8px); border: 1px solid var(--border); box-shadow: var(--shadow-soft); animation: tw-bob 6s ease-in-out infinite; }
+  background: rgba(21, 22, 42, .92); border: 1px solid var(--border); box-shadow: var(--shadow-soft); }
 .tw-chip b { display: block; font-weight: 800; color: var(--text); }
 .tw-chip small { display: block; color: var(--text-muted); font-size: .72rem; }
 .tw-chip-ic { font-size: 1.15rem; }
-.tw-c1 { top: 6%; right: 3%; } .tw-c2 { bottom: 9%; right: 4%; min-width: 150px; flex-direction: column; align-items: stretch; gap: 7px; animation-delay: -2s; }
-.tw-c3 { top: 24%; left: 3%; animation-delay: -4s; }
+.tw-c1 { top: 6%; right: 3%; } .tw-c2 { bottom: 9%; right: 4%; min-width: 150px; flex-direction: column; align-items: stretch; gap: 7px; }
+.tw-c3 { top: 24%; left: 3%; }
 .tw-chip-row { display: flex; justify-content: space-between; gap: 14px; } .tw-chip-row em { font-style: normal; font-weight: 800; color: var(--mint); }
 .tw-bar { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, .08); overflow: hidden; }
 .tw-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #5eead4, #5e78e6); }
@@ -48,9 +55,39 @@
 .tw-cta:hover { border-color: var(--mint); transform: translateY(-2px); }
 .tw-cta-wrap { text-align: center; }
 
+/* توقف وقتی دیده نمی‌شود (JS کلاس is-paused را می‌گذارد) یا «کاهش حرکت» فعال است */
+.tw-stage.is-paused, .tw-stage.is-paused * { animation-play-state: paused !important; }
+
 @keyframes tw-rot { to { transform: rotate(360deg); } }
-@keyframes tw-dash { to { stroke-dashoffset: -24; } }
+@keyframes tw-breathe { 0%, 100% { transform: scale(.93); } 50% { transform: scale(1.05); } }
+@keyframes tw-glow { 0%, 100% { transform: scale(.88); opacity: .75; } 50% { transform: scale(1.1); opacity: 1; } }
 @keyframes tw-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@keyframes tw-dash { to { stroke-dashoffset: -24; } }
+@keyframes tw-pk-in {
+  0% { opacity:0;transform: translate(20.000cqw, 67.857cqw); }
+  12% { opacity:1;transform: translate(23.704cqw, 65.931cqw); }
+  25% { transform: translate(27.095cqw, 63.901cqw); }
+  38% { transform: translate(30.249cqw, 61.761cqw); }
+  50% { transform: translate(33.237cqw, 59.509cqw); }
+  62% { transform: translate(36.132cqw, 57.139cqw); }
+  75% { transform: translate(39.009cqw, 54.648cqw); }
+  88% { opacity:1;transform: translate(41.941cqw, 52.032cqw); }
+  100% { opacity:0;transform: translate(45.000cqw, 49.286cqw); }
+}
+@keyframes tw-pk-out {
+  0% { opacity:0;transform: translate(66.429cqw, 30.357cqw); }
+  12% { opacity:1;transform: translate(68.913cqw, 28.486cqw); }
+  25% { transform: translate(71.300cqw, 26.635cqw); }
+  38% { transform: translate(73.629cqw, 24.826cqw); }
+  50% { transform: translate(75.938cqw, 23.080cqw); }
+  62% { transform: translate(78.262cqw, 21.418cqw); }
+  75% { transform: translate(80.642cqw, 19.860cqw); }
+  88% { opacity:1;transform: translate(83.113cqw, 18.428cqw); }
+  100% { opacity:0;transform: translate(85.714cqw, 17.143cqw); }
+}
+
+/* موبایل / صفحه‌ی لمسی: چرخش حلقه هم خاموش؛ فقط تنفس رادار و ذره‌های جریان داده می‌مانند */
+@media (max-width: 768px), (pointer: coarse) { .tw-spin { animation: none; } }
 @media (max-width: 520px) { .tw-c3 { display: none; } .tw-chip { font-size: .7rem; padding: 7px 10px; } .tw-c2 { min-width: 128px; } }
 @media (prefers-reduced-motion: reduce) { .tw-stage *, .tl *, .tl *::before { animation: none !important; transition: none !important; } .tl .rv { opacity: 1 !important; transform: none !important; } }
 
