@@ -1,0 +1,193 @@
+/* ═══════════════════════════════════════════════════════
+   تب «مأموریت‌ها» (فقط برای دوره‌های is_gamified)
+   ═══════════════════════════════════════════════════════ */
+
+.gm-quest {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 20px;
+  align-items: start;
+}
+.gm-quest-main, .gm-quest-side { display: grid; gap: 16px; min-width: 0; }
+
+/* ─── لیست مأموریت‌ها ─── */
+.gm-quest-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.gm-quest-item {
+  appearance: none;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: start;
+  font: inherit;
+  color: inherit;
+  background: var(--bg-alt);
+  border: 1.5px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease;
+}
+.gm-quest-item:hover { border-color: var(--border); }
+.gm-quest-item:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
+.gm-quest-item.is-active { border-color: var(--coral); background: rgba(255, 138, 92, 0.1); }
+.gm-quest-item-info { flex: 1; min-width: 0; }
+.gm-quest-xp { font-family: var(--font-body); font-size: .78rem; color: var(--gold); white-space: nowrap; }
+.gm-quest-dot {
+  width: 28px; height: 28px; flex: none;
+  border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--surface-2);
+  color: var(--mint);
+  font-size: .85rem;
+}
+.gm-quest-item.is-done .gm-quest-dot { background: var(--mint-soft); }
+.gm-quest-item.is-active:not(.is-done) .gm-quest-dot { background: var(--surface-2); box-shadow: inset 0 0 0 7px var(--surface-2), inset 0 0 0 14px var(--text); }
+
+/* ─── سربرگ مأموریت ─── */
+.gm-mission-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.gm-mission-title h2 { margin: 0; font-size: 1.05rem; font-weight: 800; flex: 1 1 auto; }
+.gm-diff-1 { background: var(--mint-soft); color: var(--mint); border-color: transparent; }
+.gm-diff-2 { background: rgba(255, 200, 87, 0.14); color: var(--gold); border-color: transparent; }
+.gm-diff-3 { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
+.gm-mission-desc p { margin: 0 0 8px; line-height: 2; color: var(--text-muted); font-size: .93rem; }
+.gm-mission-desc p:last-child { margin-bottom: 0; }
+.gm-mission-desc code, .gm-test-code {
+  font-family: var(--gm-font-code);
+  color: var(--mint);
+  background: rgba(94, 234, 212, 0.08);
+  padding: 1px 6px;
+  border-radius: 6px;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.gm-mission-desc strong { color: var(--text); font-weight: 800; }
+.gm-mission-desc ul, .gm-mission-desc ol { margin: 0 0 8px; padding-inline-start: 22px; line-height: 2; color: var(--text-muted); font-size: .93rem; }
+.gm-mission-desc pre.px-code {
+  direction: ltr; text-align: left; unicode-bidi: isolate;
+  font-family: var(--gm-font-code); font-size: .85rem; line-height: 1.7;
+  background: #11122a; border: 1px solid var(--border-soft); border-radius: 12px;
+  padding: 12px 16px; margin: 6px 0 10px; overflow-x: auto; color: #f6f1e7;
+}
+.gm-mission-desc pre.px-code code { background: none; padding: 0; color: inherit; }
+.gm-hint-body p { display: inline; margin: 0; }
+
+/* ─── ویرایشگر ─── */
+.gm-editor-card {
+  background: #11122a;
+  border: 1px solid var(--border-soft);
+  border-radius: 20px;
+  overflow: hidden;
+}
+.gm-editor-chrome {
+  display: flex; align-items: center; gap: 14px;
+  padding: 12px 18px;
+  background: rgba(255, 255, 255, 0.025);
+  border-bottom: 1px solid var(--border-soft);
+}
+.gm-dots { width: 52px; height: 10px; flex: none; background:
+  radial-gradient(circle at 5px 5px, #ff6b6b 5px, transparent 5.5px),
+  radial-gradient(circle at 26px 5px, var(--gold) 5px, transparent 5.5px),
+  radial-gradient(circle at 47px 5px, var(--mint) 5px, transparent 5.5px); }
+.gm-filename { font-family: var(--gm-font-code); font-size: .8rem; color: var(--text-faint); direction: ltr; }
+.gm-editor-mount { direction: ltr; text-align: left; padding: 0 6px; min-height: 240px; }
+.gm-editor-mount .cm-editor { direction: ltr; }
+.gm-fallback-editor {
+  width: 100%; min-height: 240px; resize: vertical;
+  background: transparent; color: var(--text);
+  border: 0; outline: 0; padding: 14px;
+  font-family: var(--gm-font-code); font-size: .9rem; line-height: 1.75;
+  direction: ltr; text-align: left; tab-size: 2;
+}
+
+/* ─── دکمه‌ها ─── */
+.gm-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.gm-actions-info { margin-inline-start: auto; font-size: .8rem; color: var(--text-faint); }
+.gm-btn {
+  appearance: none;
+  font: inherit; font-weight: 700; font-size: .9rem;
+  padding: 11px 22px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: transform .1s ease, border-color .15s ease, opacity .15s ease;
+}
+.gm-btn:hover:not(:disabled) { border-color: var(--coral); }
+.gm-btn:active:not(:disabled) { transform: translateY(1px); }
+.gm-btn:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
+.gm-btn:disabled { opacity: .45; cursor: not-allowed; }
+.gm-btn-primary { background: var(--coral); border-color: var(--coral); color: #1a1020; }
+.gm-btn-submit { background: var(--mint-soft); border-color: rgba(94, 234, 212, 0.4); color: var(--mint); }
+.gm-btn-submit:not(:disabled) { background: var(--mint); color: #08241f; border-color: var(--mint); }
+.gm-btn-ghost { background: transparent; font-weight: 500; color: var(--text-muted); }
+.gm-btn-hint:not(:disabled) { color: var(--danger); }
+.gm-btn-block { width: 100%; margin-top: 12px; }
+.gm-btn.is-loading { position: relative; color: transparent; }
+.gm-btn.is-loading::after {
+  content: ''; position: absolute; inset: 0; margin: auto; width: 16px; height: 16px;
+  border: 2px solid rgba(26, 16, 32, .3); border-top-color: #1a1020; border-radius: 50%;
+  animation: gm-spin .7s linear infinite;
+}
+@keyframes gm-spin { to { transform: rotate(360deg); } }
+
+/* ─── راهنما و بنر ─── */
+.gm-hint-box {
+  background: rgba(255, 200, 87, 0.08);
+  border: 1px solid rgba(255, 200, 87, 0.25);
+  border-radius: var(--radius-sm);
+  padding: 12px 16px;
+  line-height: 1.9;
+  font-size: .9rem;
+}
+.gm-hint-box[hidden] { display: none; }
+.gm-banner { border-radius: var(--radius-sm); padding: 14px 18px; font-weight: 700; }
+.gm-banner[hidden] { display: none; }
+.gm-banner.is-ok { background: var(--mint-soft); color: var(--mint); border: 1px solid rgba(94, 234, 212, .3); }
+.gm-banner.is-bad { background: var(--danger-soft); color: var(--danger); border: 1px solid rgba(255, 122, 122, .3); }
+.gm-banner-sub { margin-top: 8px; font-weight: 500; font-size: .88rem; color: var(--text); }
+.gm-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+
+/* ─── نتیجه‌ی تست‌ها ─── */
+.gm-results { padding: 0; overflow: hidden; }
+.gm-results-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--border-soft); }
+.gm-results-head h3 { margin: 0; font-size: .95rem; font-weight: 800; }
+.gm-results-summary { font-size: .82rem; color: var(--text-muted); }
+.gm-results-summary.is-ok { color: var(--mint); }
+.gm-results-summary.is-bad { color: var(--danger); }
+.gm-tests { display: grid; }
+.gm-test { display: flex; gap: 12px; align-items: flex-start; padding: 12px 20px; border-bottom: 1px solid var(--border-soft); }
+.gm-test:last-child { border-bottom: 0; }
+.gm-test-icon { width: 20px; flex: none; text-align: center; font-weight: 800; color: var(--text-faint); }
+.gm-test.is-pass .gm-test-icon { color: var(--mint); }
+.gm-test.is-fail .gm-test-icon { color: var(--danger); }
+.gm-test-body { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; }
+.gm-test-desc { font-size: .9rem; }
+.gm-test-code { font-size: .76rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gm-test-detail { flex-basis: 100%; font-size: .8rem; color: var(--danger); line-height: 1.8; }
+.gm-test.is-hidden .gm-test-detail, .gm-test.is-pending .gm-test-detail { color: var(--text-faint); }
+.gm-results .gm-note { margin: 0; padding: 12px 20px; border-top: 1px solid var(--border-soft); }
+
+/* ─── اثر روی همزاد ─── */
+.gm-impact-line { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: .9rem; font-weight: 700; }
+.gm-impact-bar { width: 100%; }
+.gm-impact-bar.is-down > i { background: var(--danger); }
+.gm-next { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border-soft); }
+.gm-impact[hidden] { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .gm-btn.is-loading::after { animation: none; }
+}
+
+/* ─── تبلت و موبایل ─── */
+@media (max-width: 900px) {
+  .gm-quest { grid-template-columns: minmax(0, 1fr); }
+  .gm-quest-side { order: -1; }
+}
+@media (max-width: 640px) {
+  .gm-actions .gm-btn { flex: 1 1 calc(50% - 10px); padding: 11px 10px; }
+  .gm-actions-info { flex-basis: 100%; margin: 0; }
+  .gm-test { padding: 12px 14px; }
+  .gm-results-head { padding: 14px; }
+}

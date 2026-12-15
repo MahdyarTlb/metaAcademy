@@ -1,0 +1,4 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+{% comment %}افزودن استایل گروه‌های داشبورد (extends هم‌نام: همان base_site خودِ جنگو را می‌گیرد و فقط CSS اضافه می‌کند){% endcomment %}
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/admin-groups.css' %}?v=1">{% endblock %}
