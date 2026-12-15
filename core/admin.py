@@ -848,3 +848,6 @@ class ReferralSourceAdmin(admin.ModelAdmin):
 admin.site.site_header = '🎓 پارس ایکس — پنل مدیریت'
 admin.site.site_title = 'مدیریت پارس ایکس'
 admin.site.index_title = 'داشبورد مدیریت'
+
+from .admin_groups import install as _install_admin_groups  # noqa: E402
+_install_admin_groups(admin.site)   # گروه‌بندی رنگی داشبورد
