@@ -1,0 +1,72 @@
+{% comment %}
+  گزینه‌ی «پرداخت مستقیم فقط با بلو بانک».
+  استفاده: include کردن همین فایل با پارامتر toman (مبلغ نهایی به تومان، عدد صحیح).
+  - اگر در صفحه عنصری با id="finalAmount" باشد (کد تخفیف)، مبلغ لینک خودکار با آن هماهنگ می‌شود.
+  - مبلغ در لینک به ریال می‌رود (تومان × ۱۰). اگر درگاه تومان می‌خواهد، data-multiplier را 1 کن.
+  - برای عوض‌کردن لینک پرداخت فقط data-base را همین‌جا تغییر بده.
+{% endcomment %}
+<div class="blu-pay" id="bluPay"
+     data-base="https://blubiz.sb24.com/pl/payment-links/0192d537-12ff-465a-b247-9db4012192f2"
+     data-multiplier="10"
+     data-toman="{{ toman|default:0|stringformat:'d' }}">
+  <div class="blu-pay-or"><span>یا</span></div>
+  <a id="bluPayBtn" class="blu-pay-btn" href="#" target="_blank" rel="noopener noreferrer">
+    <span class="blu-pay-ico" aria-hidden="true">🔵</span>
+    <span>پرداخت مستقیم فقط با بلو بانک</span>
+  </a>
+  <small class="blu-pay-hint">
+    لینک در یک تب جدید باز می‌شود. بعد از پرداخت، به همین صفحه برگردید و کد پیگیری را در فرم زیر وارد کنید.
+  </small>
+</div>
+
+<script>
+(function () {
+  var box = document.getElementById('bluPay');
+  if (!box) return;
+  var btn = document.getElementById('bluPayBtn');
+  var amountEl = document.getElementById('finalAmount');
+  var base = box.getAttribute('data-base');
+  var mult = parseInt(box.getAttribute('data-multiplier'), 10) || 10;
+  var toman = parseInt(box.getAttribute('data-toman'), 10) || 0;
+
+  function digits(s) {
+    return String(s)
+      .replace(/[۰-۹]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d); })
+      .replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); })
+      .replace(/[^0-9]/g, '');
+  }
+  function render() {
+    if (toman <= 0) { box.hidden = true; return; }   // مبلغی برای پرداخت نمانده (تخفیف ۱۰۰٪)
+    box.hidden = false;
+    btn.href = base + '?amount=' + (toman * mult);
+  }
+
+  if (amountEl && digits(amountEl.textContent)) {
+    toman = parseInt(digits(amountEl.textContent), 10) || 0;
+    // وقتی کد تخفیف اعمال/حذف شد، مبلغ لینک هم عوض شود
+    new MutationObserver(function () {
+      toman = parseInt(digits(amountEl.textContent), 10) || 0;
+      render();
+    }).observe(amountEl, { childList: true, characterData: true, subtree: true });
+  }
+  render();
+})();
+</script>
+
+<style>
+  .blu-pay { margin: 0 0 24px; text-align: center; }
+  .blu-pay[hidden] { display: none; }
+  .blu-pay-or { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; color: var(--text-muted, #9aa0b4); font-size: .8rem; }
+  .blu-pay-or::before, .blu-pay-or::after { content: ""; flex: 1; border-top: 1px dashed rgba(128,128,128,.35); }
+  .blu-pay-btn {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    width: 100%; padding: 14px 18px; border-radius: 12px;
+    background: linear-gradient(135deg, #1d4ed8, #2563eb); color: #fff !important;
+    font-weight: 800; font-size: 1rem; text-decoration: none;
+    box-shadow: 0 10px 24px -12px rgba(37,99,235,.7);
+    transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+  }
+  .blu-pay-btn:hover { transform: translateY(-1px); filter: brightness(1.08); box-shadow: 0 14px 28px -12px rgba(37,99,235,.8); }
+  .blu-pay-ico { font-size: 1rem; line-height: 1; }
+  .blu-pay-hint { display: block; margin-top: 10px; font-size: .78rem; line-height: 1.8; color: var(--text-muted, #9aa0b4); }
+</style>

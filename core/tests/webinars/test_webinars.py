@@ -261,7 +261,7 @@ class PaidRegistrationTests(Base):
         self.assertEqual(self.client.get(self.url('webinar_invoice', 'paid')).status_code, 404)
 
         page = self.client.get(self.url('webinar_payment', 'paid'))
-        self.assertContains(page, '6219-8619-9587-9706')
+        self.assertContains(page, '6219-8613-1566-5793')
         self.client.post(self.url('webinar_payment', 'paid'), {'tracking_code': '12'})        # کوتاه
         self.assertEqual(self.reg().tracking_code, '')
         self.client.post(self.url('webinar_payment', 'paid'), {'tracking_code': '987654321'})

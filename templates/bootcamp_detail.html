@@ -258,7 +258,7 @@
   }
 
   @media (max-width: 720px) {
-    .syllabus-grid { grid-template-columns: 1fr; }
+    .syllabus-grid { grid-template-columns: minmax(0, 1fr); }
   }
 
   .syllabus-card {
@@ -384,7 +384,7 @@
   /* ===== چیدمان دو ستونه متن + عکس ===== */
   .bootcamp-hero {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 32px;
     align-items: center;
     margin-top: 16px;
@@ -411,7 +411,7 @@
   /* ===== گرید دیتیل ===== */
   .bootcamp-detail-grid {
     display: grid;
-    grid-template-columns: 2fr 1fr;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
     gap: 32px;
     align-items: start;
   }
@@ -446,20 +446,30 @@
   .bootcamp-info-value { font-weight: 700; }
   .bootcamp-cta { width: 100%; text-align: center; display: block; }
 
+  /* ===== مقاوم‌سازی ریسپانسیو =====
+     .btn سراسری white-space: nowrap دارد؛ در گوشی‌های کوچک متن‌های بلند (مثلاً «شما در این دوره هستید — ورود به پنل»)
+     از کادر بیرون می‌زد. اینجا اجازه‌ی شکستن خط می‌دهیم و ستون‌های گرید می‌توانند کوچک شوند. */
+  .bootcamp-hero-text, .bootcamp-detail-main, .bootcamp-detail-info, .bootcamp-hero > * { min-width: 0; }
+  .bootcamp-hero .btn, .bootcamp-detail-info .btn { white-space: normal; text-align: center; line-height: 1.7; }
+  .bootcamp-info-list li { flex-wrap: wrap; gap: 4px 12px; }
+  .bootcamp-info-value { overflow-wrap: anywhere; text-align: end; }
+  .pending-notice code, .pending-text { overflow-wrap: anywhere; min-width: 0; }
+  .site-main { overflow-x: clip; }            /* 100vw در هیرو با اسکرول‌بار دسکتاپ اسکرول افقی نسازد */
+
   /* ===== ریسپانسیو ===== */
   @media (max-width: 820px) {
     .bootcamp-hero {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       gap: 20px;
     }
   }
 
   @media (max-width: 768px) {
     .bootcamp-detail-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
     .bootcamp-hero {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       gap: 20px;
     }
     .bootcamp-hero-cover {
@@ -526,13 +536,12 @@
       transition: max-height .55s cubic-bezier(.4, 0, .2, 1);
     }
 
-    /* توضیحات: ارتفاع کمتر */
+    /* ارتفاعِ حالت بسته. ارتفاعِ حالت باز سقف ثابت ندارد: JS آن را از روی ارتفاع واقعیِ محتوا می‌گذارد
+       (قبلاً سقف ۵۰۰۰px بود و در موبایل با ۴۰–۵۰ جلسه، جلسات آخر بریده می‌شدند). */
     #descBlock { max-height: 220px; }
-    #descBlock.is-expanded { max-height: 5000px; }
-
-    /* سرفصل‌ها: ارتفاع کم تا 2 ردیف */
     #syllabusBlock { max-height: 320px; }
-    #syllabusBlock.is-expanded { max-height: 5000px; }
+    .expandable.is-expanded { max-height: none; }
+    .expand-btn[hidden], .expand-fade[hidden] { display: none; }
 
     /* ماسک محوشدگی */
     .expand-fade {
@@ -597,21 +606,68 @@
 </style>
 <script>
   document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('.expand-btn').forEach(btn => {
+    const OPEN_MS = 700;
+
+    function expand(target) {
+      target.classList.remove('is-collapsed');
+      target.classList.add('is-expanded');
+      // انیمیشن تا ارتفاع واقعی محتوا؛ بعدش سقف برداشته می‌شود تا تغییر اندازه (چرخش گوشی، لود فونت، ...) چیزی را نبُرد
+      target.style.maxHeight = target.scrollHeight + 'px';
+      let finished = false;
+      const done = () => {
+        if (finished) return;
+        finished = true;
+        if (target.classList.contains('is-expanded')) target.style.maxHeight = 'none';
+      };
+      target.addEventListener('transitionend', e => { if (e.propertyName === 'max-height') done(); }, { once: true });
+      setTimeout(done, OPEN_MS);
+    }
+
+    function collapse(target) {
+      // از «none» نمی‌شود انیمیشن گرفت؛ اول ارتفاع فعلی را به px برمی‌گردانیم، بعد به ارتفاع حالت بسته
+      target.style.maxHeight = target.scrollHeight + 'px';
+      void target.offsetHeight;
+      target.classList.remove('is-expanded');
+      target.classList.add('is-collapsed');
+      target.style.maxHeight = '';
+    }
+
+    const items = [...document.querySelectorAll('.expand-btn')].map(btn => ({
+      btn,
+      target: document.getElementById(btn.dataset.target),
+    })).filter(i => i.target);
+
+    items.forEach(({ btn, target }) => {
       btn.addEventListener('click', () => {
-        const target = document.getElementById(btn.dataset.target);
-        if (!target) return;
-
-        const isExpanded = target.classList.toggle('is-expanded');
-        target.classList.toggle('is-collapsed', !isExpanded);
-
-        // تعویض متن دکمه
-        const newText = isExpanded
-          ? btn.dataset.less
-          : btn.dataset.more;
-        btn.textContent = newText;
+        const willExpand = !target.classList.contains('is-expanded');
+        willExpand ? expand(target) : collapse(target);
+        btn.textContent = willExpand ? btn.dataset.less : btn.dataset.more;
+        btn.setAttribute('aria-expanded', String(willExpand));
+        if (!willExpand) {
+          // بعد از بستن لیست بلند، کاربر ته صفحه گم نشود: برگردد به ابتدای همان بخش
+          const box = target.closest('section') || target;
+          if (box.getBoundingClientRect().top < 0) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
       });
     });
+
+    // اگر محتوا از ارتفاع حالت بسته کوتاه‌تر است (مثلاً ۳ جلسه)، دکمه و محوشدگی لازم نیست
+    function syncButtons() {
+      items.forEach(({ btn, target }) => {
+        if (target.classList.contains('is-expanded')) return;
+        const limit = parseFloat(getComputedStyle(target).maxHeight);
+        const needs = !isFinite(limit) || target.scrollHeight > limit + 4;
+        btn.hidden = !needs;
+        const fade = target.classList.contains('syllabus-grid')
+          ? target.parentElement.querySelector('.expand-fade-grid')
+          : target.querySelector('.expand-fade');
+        if (fade) fade.hidden = !needs;
+      });
+    }
+    syncButtons();
+    window.addEventListener('load', syncButtons);
+    let rt;
+    window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(syncButtons, 150); });
   });
 </script>
 {% endblock %}
