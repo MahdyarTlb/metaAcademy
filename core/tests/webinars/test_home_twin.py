@@ -53,7 +53,7 @@ class HomeWebinarsTests(TestCase):
     def test_home_hero_promotes_digital_twin(self):
         r = self.client.get(reverse('core:home'))
         self.assertContains(r, reverse('core:digital_twin'))
-        self.assertContains(r, 'data-twin-svg')
+        self.assertContains(r, 'data-twin-stage')
         self.assertNotContains(r, 'ParseX Engine')
 
 

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>بازی اصلی — پارس ایکس</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="festival.css?v=20261215">
+</head>
+<body class="fx">
+  <!-- نمادهای تم شب یلدا و روز مرد (SVG اصلی) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <radialGradient id="fxPg" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#ff5c7c"/><stop offset=".55" stop-color="#d3153f"/><stop offset="1" stop-color="#8f0c2b"/></radialGradient>
+      <linearGradient id="fxMs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0b46a"/><stop offset="1" stop-color="#b9743a"/></linearGradient>
+    </defs>
+    <symbol id="fx-mustache" viewBox="0 0 120 50">
+      <g id="fxMsHalf"><path d="M60 24C54 13 40 11 30 17C24 21 17 22 11 16C8 29 19 41 34 38C45 36 52 29 60 33Z" fill="url(#fxMs)" stroke="#7a4a22" stroke-width="1.6" stroke-linejoin="round"/><path d="M17 20c6 3 12 2 18-1M30 30c8 0 16-3 22-6" fill="none" stroke="#8a5528" stroke-width="1.2" stroke-linecap="round" opacity=".55"/></g>
+      <use href="#fxMsHalf" transform="matrix(-1 0 0 1 120 0)"/>
+    </symbol>
+    <symbol id="fx-pomegranate" viewBox="0 0 64 64">
+      <path d="M32 8c-2 4-6 6-6 6l-6-7 4 11c-12 4-20 14-18 26 2 12 13 18 26 18s24-6 26-18c2-12-6-22-18-26l4-11-6 7s-4-2-6-6z" fill="url(#fxPg)" stroke="#6e0720" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M26 14l6-8 6 8-6 3z" fill="#a50f33" stroke="#6e0720" stroke-width="1.2" stroke-linejoin="round"/>
+      <ellipse cx="22" cy="33" rx="5" ry="9" fill="#fff" opacity=".22" transform="rotate(20 22 33)"/>
+      <circle cx="40" cy="44" r="1.4" fill="#ff9aae" opacity=".7"/><circle cx="34" cy="50" r="1.2" fill="#ff9aae" opacity=".6"/>
+    </symbol>
+    <symbol id="fx-watermelon" viewBox="0 0 84 46">
+      <path d="M3 6a39 39 0 0 0 78 0z" fill="#1f9d55" stroke="#0e5c32" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M8 6a34 34 0 0 0 68 0z" fill="#e9f7d6"/>
+      <path d="M11 6a31 31 0 0 0 62 0z" fill="#f0364f"/>
+      <g fill="#2a1216"><ellipse cx="26" cy="15" rx="2" ry="3.2" transform="rotate(-20 26 15)"/><ellipse cx="42" cy="22" rx="2" ry="3.2"/><ellipse cx="58" cy="15" rx="2" ry="3.2" transform="rotate(20 58 15)"/><ellipse cx="34" cy="29" rx="2" ry="3.2" transform="rotate(-10 34 29)"/><ellipse cx="50" cy="29" rx="2" ry="3.2" transform="rotate(10 50 29)"/></g>
+    </symbol>
+    <symbol id="fx-pistachio" viewBox="0 0 72 56">
+      <g transform="rotate(-18 36 28)">
+        <path d="M5 29C5 15 21 8 39 9c15 1 25 11 29 20-4 9-14 19-29 20C21 50 5 43 5 29z" fill="#ecd6a4" stroke="#a57f43" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M9 29c13-10 41-10 58 0-17 10-45 10-58 0z" fill="#5f9f45" stroke="#3a6f28" stroke-width="1.3" stroke-linejoin="round"/>
+        <path d="M19 28c9-5 26-5 36 0" fill="none" stroke="#b4e293" stroke-width="2.2" stroke-linecap="round" opacity=".8"/>
+        <path d="M14 15c8-5 18-6 26-5M16 44c9 4 18 4 26 2" fill="none" stroke="#a57f43" stroke-width="1.1" stroke-linecap="round" opacity=".45"/>
+        <path d="M5 29C3 26 3 23 6 21" fill="none" stroke="#a57f43" stroke-width="1.6" stroke-linecap="round"/>
+      </g>
+    </symbol>
+  </svg>
+  <header class="fx-header">
+    <div class="container header-inner">
+      <a href="index.html" class="logo"><img src="../img/metaAcademy.webp" alt="" class="img logo-img"><span class="logo-text"><span class="hl">پارس</span> ایکس</span></a>
+      <a href="index.html" class="btn btn-ghost btn-small">← بازگشت</a>
+    </div>
+  </header>
+  <main class="fx-page fx-gamepage">
+    <div class="container">
+      <div class="fx-page-head">
+        <h1>بازی اصلی <span class="hl">پارس ایکس</span></h1>
+        <p>روی «شروع بازی» بزن. اگر کاراکتر حرکت نکرد، یک‌بار داخل خود بازی کلیک کن. برای بهترین تجربه تمام‌صفحه‌اش کن.</p>
+      </div>
+
+      <div class="fx-stage" id="fxStage">
+        <div class="fx-stage-start" id="fxStageStart">
+          <img src="../img/snake.webp" alt="" class="fx-stage-img" width="120" height="120">
+          <button class="btn btn-primary btn-large" type="button" id="fxGameGo">▶ شروع بازی</button>
+          <p class="fx-hint">بار اول چند ثانیه (حدود ۶۰ مگابایت) طول می‌کشد تا بازی بارگذاری شود.</p>
+          <p class="fx-gerr" id="fxGameErr" hidden></p>
+        </div>
+        <iframe id="fxGameFrame" title="بازی اصلی پارس ایکس" allow="autoplay; fullscreen; gamepad; clipboard-write" allowfullscreen hidden></iframe>
+      </div>
+
+      <div class="fx-stage-bar" id="fxStageBar" hidden>
+        <button class="btn btn-ghost btn-small" type="button" id="fxGameFull">⛶ تمام‌صفحه</button>
+        <button class="btn btn-ghost btn-small" type="button" id="fxGameReload">↻ شروع دوباره</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+  (function () {
+    "use strict";
+    /* مسیر فایل اصلی بازی (خروجی وب Godot) نسبت به همین صفحه */
+    var GAME_URL = "game/CyberSnake.html";
+    var go = document.getElementById("fxGameGo"), start = document.getElementById("fxStageStart"),
+        frame = document.getElementById("fxGameFrame"), bar = document.getElementById("fxStageBar"),
+        err = document.getElementById("fxGameErr"), running = false;
+
+    /* فوکوس صفحه‌ی بیرونی را به خود بازی می‌دهد تا کلیدهای جهت به Godot برسد */
+    function refocus() {
+      try {
+        frame.focus();
+        var w = frame.contentWindow; if (!w) return;
+        w.focus();
+        var c = w.document.getElementById("canvas") || w.document.querySelector("canvas");
+        if (c) { if (c.tabIndex < 0) c.tabIndex = 0; c.focus(); }
+      } catch (e) {}
+    }
+    function load() {
+      go.disabled = true; go.textContent = "در حال بارگذاری…"; err.hidden = true;
+      /* اول مطمئن می‌شویم فایل هست؛ تا اگر پوشه جابه‌جا بود پیام روشن بدهیم */
+      fetch(GAME_URL, { method: "GET", cache: "no-store" }).then(function (r) {
+        if (!r.ok) throw new Error(r.status);
+        frame.src = GAME_URL;
+        frame.hidden = false; start.hidden = true; bar.hidden = false; running = true;
+        frame.addEventListener("load", function () { refocus(); setTimeout(refocus, 800); setTimeout(refocus, 2500); }, { once: true });
+      }).catch(function () {
+        go.disabled = false; go.textContent = "▶ شروع دوباره";
+        err.textContent = "فایل بازی پیدا نشد. مطمئن شو پوشه‌ی game کنار همین صفحه است و داخلش CyberSnake.html قرار دارد.";
+        err.hidden = false;
+      });
+    }
+    go.addEventListener("click", load);
+
+    /* اگر کلید به صفحه‌ی بیرونی رسید: از اسکرول جلوگیری کن و فوکوس را به بازی بده */
+    var KEYS = { ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, " ": 1, w: 1, a: 1, s: 1, d: 1, W: 1, A: 1, S: 1, D: 1 };
+    window.addEventListener("keydown", function (e) {
+      if (!running || !KEYS[e.key]) return;
+      if (e.key.length === 1 && e.key !== " " ) { refocus(); return; }
+      e.preventDefault(); refocus();
+    }, true);
+    window.addEventListener("focus", function () { if (running) setTimeout(refocus, 50); });
+
+    document.getElementById("fxGameFull").addEventListener("click", function () {
+      var req = frame.requestFullscreen || frame.webkitRequestFullscreen;
+      if (req) req.call(frame);
+      setTimeout(refocus, 300);
+    });
+    document.getElementById("fxGameReload").addEventListener("click", function () {
+      frame.src = GAME_URL;
+      frame.addEventListener("load", function () { refocus(); setTimeout(refocus, 800); }, { once: true });
+    });
+    document.addEventListener("fullscreenchange", function () { setTimeout(refocus, 200); });
+  })();
+  </script>
+</body>
+</html>

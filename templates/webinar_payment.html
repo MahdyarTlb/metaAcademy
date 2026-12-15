@@ -49,6 +49,7 @@
           <p>کد پیگیری شما ثبت شده است (<bdi dir="ltr">{{ registration.tracking_code }}</bdi>). بعد از تأیید پرداخت، فاکتور و کد رزرو صادر می‌شود.</p>
         </div>
       {% else %}
+      {% include '_blu_pay.html' with toman=final %}  
         <form method="post" id="payForm">
           {% csrf_token %}
           {% include '_discount_box.html' with apply_url=apply_url %}

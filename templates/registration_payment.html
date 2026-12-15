@@ -65,6 +65,7 @@
         </div>
       </div>
 
+      {% include '_blu_pay.html' with toman=final %}
       <form method="post" id="payForm">
         {% csrf_token %}
 

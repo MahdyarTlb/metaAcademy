@@ -41,7 +41,7 @@ class CertPaymentAdminTests(TestCase):
 
     def _flt(self, cls, model, value):
         ma = admin.site._registry[model]
-        f = cls(self.rf.get('/'), {cls.parameter_name: value} if value else {}, model, ma)
+        f = cls(self.rf.get('/'), {cls.parameter_name: [value]} if value else {}, model, ma)
         return f.queryset(self.rf.get('/'), model.objects.all())
 
     def test_payment_filter_pending_and_done(self):
