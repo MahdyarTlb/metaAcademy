@@ -1,0 +1,25 @@
+/* داشبورد ادمین: هر گروه یک رنگ و هویت جدا (کلاس‌ها از core/admin_groups.py می‌آیند) */
+.app-grp_courses  { --gc: #1b8ea6; }   /* فیروزه‌ای: دوره‌ها */
+.app-grp_students { --gc: #d9730d; }   /* نارنجی: دانشجو و پرداخت */
+.app-grp_webinars { --gc: #7c4ddb; }   /* بنفش: وبینار */
+.app-grp_discounts{ --gc: #2f9e5b; }   /* سبز: تخفیف */
+.app-grp_assoc    { --gc: #d6336c; }   /* صورتی: انجمن‌ها */
+.app-grp_game     { --gc: #4263eb; }   /* آبی-نیلی: گیمیفیکیشن */
+.app-grp_misc     { --gc: #868e96; }
+.app-auth         { --gc: #5c6670; }
+
+[class*="app-grp_"] caption,
+.module.app-auth caption {
+  background: linear-gradient(90deg, var(--gc), color-mix(in srgb, var(--gc) 60%, #000)) !important;
+  padding: 11px 14px;
+}
+[class*="app-grp_"] caption a.section,
+.module.app-auth caption a.section {
+  color: #fff !important; font-size: 1.02rem; font-weight: 800; letter-spacing: 0; text-transform: none; pointer-events: none;
+}
+[class*="app-grp_"] tbody tr th,
+.module.app-auth tbody tr th { border-inline-start: 4px solid var(--gc); font-weight: 600; }
+[class*="app-grp_"] tbody tr:hover,
+.module.app-auth tbody tr:hover { background: color-mix(in srgb, var(--gc) 14%, transparent); }
+[class*="app-grp_"].module, .module.app-auth { border-radius: 10px; overflow: hidden; }
+[class*="app-grp_"] .addlink, [class*="app-grp_"] .changelink, [class*="app-grp_"] .viewlink { font-weight: 600; }
