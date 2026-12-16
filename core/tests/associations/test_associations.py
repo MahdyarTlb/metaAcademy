@@ -1302,9 +1302,7 @@ class AssociationJoinTests(TestCase):
         join = AssociationJoinRequest.objects.get()
         self.assertEqual(join.status, AssociationJoinRequest.STATUS_PENDING)
         self.assertFalse(Association.objects.filter(name="انجمن تازه").exists())
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertEqual(mail.outbox[0].to, ["team@x.ir"])
-        self.assertIn("انجمن تازه", mail.outbox[0].subject)
+        self.assertEqual(mail.outbox, [])  # هیچ ایمیلی ارسال نمی‌شود
 
     def test_invalid_phone_is_rejected(self):
         resp = self.client.post(self.url, self._data(phone="123"))
@@ -1378,7 +1376,7 @@ class AssociationJoinAdminTests(TestCase):
         add = reverse("admin:core_associationjoinrequest_add")
         self.assertEqual(self.client.get(add).status_code, 403)
 
-    def test_approve_creates_active_association_and_notifies_rep(self):
+    def test_approve_creates_active_association_and_sends_no_email(self):
         join = self._join()
         self._act("approve_requests", join)
         join.refresh_from_db()
@@ -1391,7 +1389,7 @@ class AssociationJoinAdminTests(TestCase):
         self.assertEqual(assoc.contact_phone, "09125551111")
         self.assertEqual(assoc.city, "شیراز")
         self.assertEqual(assoc.description, "معرفی درخواستی")
-        self.assertTrue(any(m.to == ["rep@x.ir"] for m in mail.outbox))
+        self.assertEqual(mail.outbox, [])
 
         rep = Client()
         rep.post(reverse("core:association_login"), {"phone": "09125551111"})
@@ -1411,14 +1409,14 @@ class AssociationJoinAdminTests(TestCase):
         join2.refresh_from_db()
         self.assertEqual(join2.status, AssociationJoinRequest.STATUS_PENDING)
 
-    def test_reject_marks_rejected_and_notifies_rep(self):
+    def test_reject_marks_rejected_and_sends_no_email(self):
         join = self._join()
         self._act("reject_requests", join)
         join.refresh_from_db()
         self.assertEqual(join.status, AssociationJoinRequest.STATUS_REJECTED)
         self.assertIsNone(join.association)
         self.assertFalse(Association.objects.filter(name="انجمن درخواستی").exists())
-        self.assertTrue(any(m.to == ["rep@x.ir"] for m in mail.outbox))
+        self.assertEqual(mail.outbox, [])
 
     def test_already_reviewed_requests_are_not_processed_twice(self):
         join = self._join()
@@ -1451,7 +1449,7 @@ class AssociationNotificationTests(TestCase):
     def _subjects(self):
         return [m.subject for m in mail.outbox]
 
-    def test_new_post_notifies_admins(self):
+    def test_new_post_sends_no_email(self):
         self._login()
         self.client.post(
             self.panel,
@@ -1463,8 +1461,8 @@ class AssociationNotificationTests(TestCase):
                 "external_url": "",
             },
         )
-        self.assertTrue(any("عنوان اعلان‌شده" in s for s in self._subjects()))
-        self.assertTrue(all(m.to == ["boss@x.ir"] for m in mail.outbox))
+        self.assertTrue(AssociationPost.objects.filter(title="عنوان اعلان‌شده").exists())
+        self.assertEqual(mail.outbox, [])
 
     def test_unchanged_resubmit_does_not_notify(self):
         post = AssociationPost.objects.create(
@@ -1488,7 +1486,7 @@ class AssociationNotificationTests(TestCase):
         )
         self.assertEqual(mail.outbox, [])
 
-    def test_collaboration_request_notifies_admins(self):
+    def test_collaboration_request_sends_no_email(self):
         self._login()
         self.client.post(
             self.panel,
@@ -1499,22 +1497,10 @@ class AssociationNotificationTests(TestCase):
                 "description": "جزئیات",
             },
         )
-        self.assertTrue(any("پیشنهاد اعلان‌شده" in s for s in self._subjects()))
-
-    @override_settings(ASSOCIATION_NOTIFY_EMAILS=["team@x.ir", "ops@x.ir"])
-    def test_configured_recipients_override_superusers(self):
-        self._login()
-        self.client.post(
-            self.panel,
-            {
-                "action": "create_collab",
-                "topic": AssociationCollaborationRequest.TOPIC_JOINT_COURSE,
-                "title": "پیشنهاد دوم",
-                "description": "جزئیات",
-            },
+        self.assertTrue(
+            AssociationCollaborationRequest.objects.filter(title="پیشنهاد اعلان‌شده").exists()
         )
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertEqual(mail.outbox[0].to, ["team@x.ir", "ops@x.ir"])
+        self.assertEqual(mail.outbox, [])
 
     def test_no_recipients_means_no_mail_and_no_error(self):
         User.objects.filter(is_superuser=True).update(email="")
@@ -1541,7 +1527,7 @@ class AssociationNotificationTests(TestCase):
             status=status,
         )
 
-    def test_approving_post_notifies_representative(self):
+    def test_approving_post_sends_no_email(self):
         self.client.force_login(self.su)
         post = self._post("پست تأییدشونده")
         self.client.post(
@@ -1549,11 +1535,11 @@ class AssociationNotificationTests(TestCase):
             {"action": "approve_posts", "_selected_action": [post.pk]},
             follow=True,
         )
-        self.assertTrue(
-            any(m.to == ["rep@x.ir"] and "تأیید شد" in m.subject for m in mail.outbox)
-        )
+        post.refresh_from_db()
+        self.assertEqual(post.status, AssociationPost.MODERATION_APPROVED)
+        self.assertEqual(mail.outbox, [])
 
-    def test_rejecting_post_with_reason_includes_reason(self):
+    def test_rejecting_post_with_reason_saves_reason_without_email(self):
         self.client.force_login(self.su)
         post = self._post("پست ردشونده")
         self.client.post(
@@ -1569,9 +1555,10 @@ class AssociationNotificationTests(TestCase):
                 "is_published": "on",
             },
         )
-        rep_mails = [m for m in mail.outbox if m.to == ["rep@x.ir"]]
-        self.assertEqual(len(rep_mails), 1)
-        self.assertIn("کیفیت تصویر پایین است", rep_mails[0].body)
+        post.refresh_from_db()
+        self.assertEqual(post.status, AssociationPost.MODERATION_REJECTED)
+        self.assertEqual(post.rejection_reason, "کیفیت تصویر پایین است")
+        self.assertEqual(mail.outbox, [])
 
     def test_no_email_to_representative_without_contact_email(self):
         self.assoc.contact_email = ""
@@ -1585,7 +1572,7 @@ class AssociationNotificationTests(TestCase):
         )
         self.assertEqual(mail.outbox, [])
 
-    def test_collaboration_reply_notifies_representative(self):
+    def test_collaboration_reply_is_saved_without_email(self):
         self.client.force_login(self.su)
         req = AssociationCollaborationRequest.objects.create(
             association=self.assoc,
@@ -1604,9 +1591,9 @@ class AssociationNotificationTests(TestCase):
                 "admin_reply": "هفته‌ی آینده تماس می‌گیریم",
             },
         )
-        rep_mails = [m for m in mail.outbox if m.to == ["rep@x.ir"]]
-        self.assertEqual(len(rep_mails), 1)
-        self.assertIn("هفته‌ی آینده تماس می‌گیریم", rep_mails[0].body)
+        req.refresh_from_db()
+        self.assertEqual(req.admin_reply, "هفته‌ی آینده تماس می‌گیریم")
+        self.assertEqual(mail.outbox, [])
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -1691,15 +1678,14 @@ class AssociationCommentTests(TestCase):
         self.assertEqual(Client().get(self.url).status_code, 404)
 
     # ---- ثبت نظر ----
-    def test_representative_can_comment_and_owner_is_emailed(self):
+    def test_representative_can_comment_and_no_email_is_sent(self):
         resp = self._add(self.rep2, "نظر تازه‌ی انجمن دوم")
         self.assertEqual(resp.status_code, 302)
         c = AssociationPostComment.objects.get()
         self.assertEqual(c.author, self.a2)
         self.assertEqual(c.status, APPROVED_)
         self.assertContains(self.rep1.get(self.url), "نظر تازه‌ی انجمن دوم")
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertEqual(mail.outbox[0].to, ["owner@x.ir"])
+        self.assertEqual(mail.outbox, [])
 
     def test_commenting_on_own_post_sends_no_email(self):
         self._add(self.rep1, "جواب خودم")
@@ -1763,8 +1749,8 @@ class AssociationCommentTests(TestCase):
         self.assertEqual(c.status, PENDING_)
         self.assertContains(self.rep2.get(self.url), "نظر منتظر تأیید")  # نویسنده می‌بیند
         self.assertNotContains(self.rep1.get(self.url), "نظر منتظر تأیید")
-        # به ادمین اعلان می‌رود، نه به مالک پست
-        self.assertEqual([m.to for m in mail.outbox], [["boss@x.ir"]])
+        # هیچ ایمیلی ارسال نمی‌شود
+        self.assertEqual(mail.outbox, [])
 
     def test_admin_approve_and_hide_actions(self):
         c = self._comment(status=PENDING_, body="نظر برای بررسی")
