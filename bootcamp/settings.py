@@ -171,4 +171,4 @@ SESSION_COOKIE_SAMESITE = 'Lax'
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 CSRF_FAILURE_VIEW = 'core.views.csrf_failure'
 
-
+EMAIL_TIMEOUT = 5   # ثانیه؛ ارسال ایمیل گیر نکند

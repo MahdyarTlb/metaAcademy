@@ -6,6 +6,7 @@
   صفحه یا ادمین را خراب نکند. برای ارسال واقعی، EMAIL_* در settings تنظیم شود.
 """
 import logging
+import threading
 
 from django.conf import settings
 from django.contrib.auth.models import User
@@ -25,22 +26,40 @@ def admin_recipients():
     )
 
 
-def _send(subject, body, recipients):
-    recipients = [r for r in recipients if r]
-    if not recipients:
-        return False
+# بک‌اندهایی که شبکه ندارند و فوری‌اند (تست‌ها از locmem استفاده می‌کنند)؛ برای این‌ها هم‌زمان می‌فرستیم.
+_SYNC_BACKENDS = ("locmem", "console", "dummy", "filebased")
+
+
+def _background_enabled():
+    return not any(name in getattr(settings, "EMAIL_BACKEND", "") for name in _SYNC_BACKENDS)
+
+
+def _deliver(subject, body, recipients):
+    """ارسال واقعی. خطا فقط لاگ می‌شود (قبلاً fail_silently=True آن را کاملاً پنهان می‌کرد)."""
     try:
         send_mail(
             subject,
             body,
             getattr(settings, "DEFAULT_FROM_EMAIL", None),
             recipients,
-            fail_silently=True,
+            fail_silently=False,
         )
-        return True
-    except Exception:  # pragma: no cover - هیچ‌وقت نباید جریان اصلی را بشکند
+    except Exception:
         logger.exception("association notification failed: %s", subject)
+
+
+def _send(subject, body, recipients):
+    """ایمیل را بدون معطل‌کردن درخواست می‌فرستد (thread پس‌زمینه)."""
+    recipients = [r for r in recipients if r]
+    if not recipients:
         return False
+    if _background_enabled():
+        threading.Thread(
+            target=_deliver, args=(subject, body, recipients), daemon=True, name="association-mail"
+        ).start()
+    else:
+        _deliver(subject, body, recipients)
+    return True
 
 
 def notify_admins(subject, body):
