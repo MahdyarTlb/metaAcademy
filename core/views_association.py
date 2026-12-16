@@ -612,20 +612,40 @@ class AssociationDirectoryView(TemplateView):
         kind_filter = self.request.GET.get("kind", "").strip()
         valid_kinds = {k for k, _ in AssociationPost.KIND_CHOICES}
 
-        public_post = Q(
-            posts__status=AssociationPost.MODERATION_APPROVED,
-            posts__is_published=True,
-        )
+        # هر شمارش با subquery جدا (به‌جای سه Count روی سه join هم‌زمان که ضرب دکارتی می‌ساخت و صفحه را هنگ می‌کرد)
+        from django.db.models import IntegerField, OuterRef, Subquery
+        from django.db.models.functions import Coalesce
+        from .models import Bootcamp, Webinar
+
+        def _count(qs):
+            return Coalesce(
+                Subquery(
+                    qs.order_by().values("association").annotate(c=Count("pk")).values("c"),
+                    output_field=IntegerField(),
+                ),
+                0,
+            )
+
         associations = (
             Association.objects.filter(is_active=True)
             .annotate(
-                active_bootcamps_count=Count(
-                    "bootcamps", filter=Q(bootcamps__is_active=True), distinct=True
+                active_bootcamps_count=_count(
+                    Bootcamp.associations.through.objects.filter(
+                        association=OuterRef("pk"), bootcamp__is_active=True
+                    )
                 ),
-                active_webinars_count=Count(
-                    "webinars", filter=Q(webinars__is_active=True), distinct=True
+                active_webinars_count=_count(
+                    Webinar.associations.through.objects.filter(
+                        association=OuterRef("pk"), webinar__is_active=True
+                    )
                 ),
-                posts_count=Count("posts", filter=public_post, distinct=True),
+                posts_count=_count(
+                    AssociationPost.objects.filter(
+                        association=OuterRef("pk"),
+                        status=AssociationPost.MODERATION_APPROVED,
+                        is_published=True,
+                    )
+                ),
             )
             .order_by("name")
         )
