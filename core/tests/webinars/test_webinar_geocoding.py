@@ -97,8 +97,13 @@ class MapEmbedTests(TestCase):
         self.assertIn('openstreetmap.org/export/embed.html', w.osm_embed_url)
         self.assertIn('marker=35.700800,51.391300', w.osm_embed_url)
 
-    def test_detail_renders_iframe_only_with_coordinates(self):
+    def test_detail_never_renders_a_map_iframe(self):
+        """نقشه‌ی داخل صفحه حذف شده؛ فقط دکمه‌ی «مسیریابی با نشان» می‌ماند (و فقط وقتی لینک/مختصات هست)."""
         w = mk(venue_lat=Decimal('35.7008'), venue_lng=Decimal('51.3913'))
-        self.assertContains(self.client.get(reverse('core:webinar_detail', args=[w.slug])), '<iframe')
+        r = self.client.get(reverse('core:webinar_detail', args=[w.slug]))
+        self.assertNotContains(r, '<iframe')
+        self.assertContains(r, 'مسیریابی با نشان')
         w2 = mk('g2')
-        self.assertNotContains(self.client.get(reverse('core:webinar_detail', args=[w2.slug])), '<iframe')
+        r2 = self.client.get(reverse('core:webinar_detail', args=[w2.slug]))
+        self.assertNotContains(r2, '<iframe')
+        self.assertNotContains(r2, 'مسیریابی با نشان')

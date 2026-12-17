@@ -101,13 +101,6 @@
             </div>
           {% endif %}
         </div>
-        {% if webinar.is_in_person and webinar.map_embed_url %}
-          <div class="wd-map">
-            <iframe src="{{ webinar.map_embed_url }}" title="نقشه‌ی محل برگزاری: {{ webinar.venue_name|default:webinar.title }}"
-              loading="lazy" referrerpolicy="no-referrer" allowfullscreen></iframe>
-          </div>
-          {% if webinar.neshan_url %}<p class="wd-map-hint">اگر نقشه نمایش داده نشد، <a class="wd-link" href="{{ webinar.neshan_url }}" target="_blank" rel="noopener">محل را در نشان باز کنید</a>.</p>{% endif %}
-        {% endif %}
       </section>
     </main>
 

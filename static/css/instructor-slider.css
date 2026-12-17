@@ -1,0 +1,33 @@
+/* اسلایدر مدرسین صفحه‌ی اصلی — بهبود ریسپانسیو
+   این فایل فقط «اضافه» می‌شود و قواعد قبلی home.html / style.css را دست‌نخورده می‌گذارد
+   (با ترتیب بارگذاریِ بعد از آن‌ها، همان‌ها را در موبایل بازنویسی می‌کند). */
+
+.instructor-slider-container { touch-action: pan-y; }           /* swipe افقی با خودمان، اسکرول عمودی آزاد */
+.instructor-card > * { min-width: 0; }
+.slider-dots .dot { position: relative; }
+.slider-dots .dot::after { content: ""; position: absolute; inset: -12px -5px; }   /* ناحیه‌ی لمس بزرگ‌تر */
+
+@media (max-width: 768px) {
+  /* دکمه‌های فلش روی متن کارت می‌افتادند؛ در موبایل با swipe و نقطه‌ها جابه‌جا می‌شویم */
+  .slider-btn { display: none !important; }
+  .instructor-slider-wrapper { margin-top: 1.25rem; }
+  .instructor-slider-container { max-width: 100%; }
+
+  /* ستون 1fr تا حداقل عرضِ محتوا باز می‌شد و در ۳۲۰px متن بریده می‌شد */
+  .instructor-card { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .instructor-badges .badge { white-space: normal; text-align: center; line-height: 1.7; }
+
+  /* آیکن و متن کنار هم، شروع از راست (به‌جای وسط‌چین که آیکن‌ها را از متن جدا می‌کرد) */
+  .instructor-list li { justify-content: flex-start; align-items: flex-start; text-align: start; }
+  .instructor-list .icon { margin-top: 4px; }
+
+  .slider-dots { margin-top: 16px; gap: 10px; }
+  .slider-dots .dot { width: 8px; height: 8px; }
+  .slider-dots .dot.active { width: 24px; }
+}
+
+@media (max-width: 400px) {
+  .instructor { padding: 56px 0; }
+  .instructor-card { padding: 18px 14px; }
+  .instructor-badges { gap: 8px; }
+}
