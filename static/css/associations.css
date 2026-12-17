@@ -99,8 +99,8 @@
 .ax-hue-5 { --ax-a: #6ebeff; --ax-b: #3076de; color: #fff; }
 
 /* ───────── کارت‌ها ───────── */
-.ax-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; }
-.ax-grid--wide { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); }
+.ax-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 18px; }
+.ax-grid--wide { grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); }
 .ax-card, .ax-box {
   background: linear-gradient(180deg, var(--surface), rgba(32, 33, 62, 0.82));
   border: 1px solid var(--border); border-radius: var(--radius-md); padding: 20px;
