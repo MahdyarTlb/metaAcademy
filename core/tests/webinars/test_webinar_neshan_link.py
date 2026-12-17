@@ -55,11 +55,11 @@ class NeshanManualLinkTests(TestCase):
             w.clean()
         self.assertIn('neshan_embed_url', cm.exception.message_dict)
 
-    def test_detail_button_and_iframe_use_the_admin_link(self):
+    def test_detail_button_uses_the_admin_link_and_no_iframe(self):
         w = mk(neshan_link=LINK)
         r = self.client.get(reverse('core:webinar_detail', args=[w.slug]))
         self.assertContains(r, f'href="{LINK}"')
-        self.assertContains(r, f'<iframe src="{LINK}"')
+        self.assertNotContains(r, '<iframe')
         self.assertNotContains(r, 'openstreetmap.org')
 
     def test_two_webinars_open_two_different_places(self):
