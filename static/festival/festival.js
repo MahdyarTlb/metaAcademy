@@ -4,6 +4,25 @@
   "use strict";
 
   var QUESTIONS = window.FESTIVAL_QUESTIONS || [];
+  var h1 = document.querySelector(".fx-page-head h1");
+  if (h1 && h1.textContent.replace(/\s+/g, " ").trim() === "بازی‌های آموزشی جاوااسکریپت") {
+    h1.textContent = "";
+    h1.appendChild(document.createTextNode("بازی‌های آموزشی "));
+    var hl = document.createElement("span"); hl.className = "hl"; hl.textContent = "برنامه‌نویسی";
+    h1.appendChild(hl);
+  }
+  /* کارت هدیه: به‌جای آدرس سایت زیر دکمه‌ی عضویت، کد تخفیف (متن ثابت) نشان داده می‌شود */
+  var urlLine = document.querySelector(".fx-cta-url");
+  if (urlLine) {
+    var gift = document.createElement("div");
+    gift.className = "fx-gift";
+    gift.innerHTML =
+      '<span class="fx-gift-top"><svg class="fx-deco" width="26" height="26" aria-hidden="true"><use href="#fx-pomegranate"/></svg> هدیه‌ای از طرف ما به شما</span>' +
+      '<b class="fx-gift-code" dir="ltr">YALDA</b>' +
+      '<span class="fx-gift-note">به مناسبت شب یلدا؛ این کد تخفیف را هنگام عضویت و خرید در سایت استفاده کن.</span>';
+    urlLine.replaceWith(gift);
+  }
+
   var list = document.getElementById("fxList");
   if (!list || !QUESTIONS.length) return;
 
@@ -145,7 +164,7 @@
       q.pairs.forEach(function (p, i) {
         var row = el("div", "fx-pair"), slot = el("div", "fx-slot");
         row.style.setProperty("--pc", COLORS[i % COLORS.length]);
-        row.appendChild(el("div", "fx-pair-left", p.left));
+        row.appendChild(el("div", "fx-pair-left" + (q.leftFa ? " is-fa" : ""), p.left));
         row.appendChild(el("div", "fx-pair-link"));
         row.appendChild(slot); slots.push(slot); box.appendChild(row);
       });
@@ -210,6 +229,7 @@
   function card(q, index) {
     var c = el("article", "fx-card"), top = el("div", "fx-card-top");
     top.appendChild(el("span", "fx-num", fa(index + 1)));
+    if (q.topic) top.appendChild(el("span", "fx-topic", q.topic));
     top.appendChild(el("span", "fx-kind", KINDS[q.type] || q.type));
     c.appendChild(top);
     c.appendChild(rich(el("p", "fx-prompt"), q.prompt));

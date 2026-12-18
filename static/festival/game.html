@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>بازی اصلی — پارس ایکس</title>
   <link rel="stylesheet" href="../css/style.css">
-  <link rel="stylesheet" href="festival.css?v=20261215">
+  <link rel="stylesheet" href="festival.css?v=20261218">
 </head>
 <body class="fx">
   <!-- نمادهای تم شب یلدا و روز مرد (SVG اصلی) -->
@@ -54,6 +54,14 @@
         <p>روی «شروع بازی» بزن. اگر کاراکتر حرکت نکرد، یک‌بار داخل خود بازی کلیک کن. برای بهترین تجربه تمام‌صفحه‌اش کن.</p>
       </div>
 
+      <aside class="fx-notice" id="fxNotice" role="note">
+        <span class="fx-notice-ico" aria-hidden="true">⚠️</span>
+        <div>
+          <h2>توجه</h2>
+          <p>کاربر گرامی، این بازی برای اجرا بر روی رایانه‌های رومیزی و لپ‌تاپ طراحی شده و برای کنترل آن به صفحه‌کلید نیاز است؛ از این‌رو امکان بازی با تلفن همراه فراهم نیست. خواهشمندیم برای تجربه‌ی مطلوب، از طریق لپ‌تاپ یا رایانه‌ی شخصی وارد شوید.</p>
+        </div>
+      </aside>
+
       <div class="fx-stage" id="fxStage">
         <div class="fx-stage-start" id="fxStageStart">
           <img src="../img/snake.webp" alt="" class="fx-stage-img" width="120" height="120">
@@ -76,6 +84,8 @@
     "use strict";
     /* مسیر فایل اصلی بازی (خروجی وب Godot) نسبت به همین صفحه */
     var GAME_URL = "game/CyberSnake.html";
+    /* روی دستگاه‌های لمسی هشدار پررنگ‌تر دیده شود */
+    if (window.matchMedia && matchMedia("(pointer: coarse)").matches) document.getElementById("fxNotice").classList.add("is-mobile");
     var go = document.getElementById("fxGameGo"), start = document.getElementById("fxStageStart"),
         frame = document.getElementById("fxGameFrame"), bar = document.getElementById("fxStageBar"),
         err = document.getElementById("fxGameErr"), running = false;

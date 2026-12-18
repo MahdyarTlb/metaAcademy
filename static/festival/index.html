@@ -7,7 +7,7 @@
   <title>پارس ایکس — تجربه‌ی زنده</title>
   <link rel="icon" href="../img/icon.webp">
   <link rel="stylesheet" href="../css/style.css">
-  <link rel="stylesheet" href="festival.css?v=20261215">
+  <link rel="stylesheet" href="festival.css?v=20261218">
 </head>
 <body class="fx">
   <!-- نمادهای تم شب یلدا و روز مرد (SVG اصلی) -->
@@ -44,10 +44,10 @@
   </svg>
   <header class="fx-header">
     <div class="container header-inner">
-      <span class="logo">
-        <img src="../img/metaAcademy.webp" alt="پارس ایکس" class="img logo-img">
+      <a class="logo" href="https://parse-x.ir/" target="_blank" rel="noopener" aria-label="ورود به سایت پارس ایکس">
+        <img src="../img/metaAcademy.webp" alt="پارس ایکس" class="img logo-img" >
         <span class="logo-text"><span class="hl">پارس</span> ایکس</span>
-      </span>
+      </a>
       <span class="fx-tag">ویژه‌ی شب یلدا و روز مرد</span>
     </div>
   </header>
@@ -62,13 +62,20 @@
       <div class="container">
         <svg class="fx-deco fx-hero-mustache" width="150" height="63" aria-hidden="true"><use href="#fx-mustache"/></svg>
         <span class="fx-eyebrow">شب یلدا و روز مرد مبارک!</span>
-        <h1 class="fx-title">یادگیری برنامه‌نویسی،<br>به شکل <span class="hl">بازی</span></h1>
-        <p class="fx-lead">بلندترین شب سال، بهونه‌ی خوبیه برای یه بازی! دو تجربه‌ی کوتاه از پارس ایکس را همین‌جا امتحان کن؛ بدون ثبت‌نام و بدون نصب چیزی.</p>
+        <h1 class="fx-title">از <span class="hl">یلدا</span> شروع کن<br>تا <span class="hl">نوروز</span> تموم کن</h1>
+        <p class="fx-lead">بلندترین شب سال، بهونه‌ی خوبیه برای یه بازی! دو تجربه‌ی کوتاه از پارس ایکس را همین‌جا امتحان کن.</p>
       </div>
     </section>
 
     <div class="container">
       <div class="fx-choices">
+        <button class="fx-choice is-fal" type="button" data-fal-open aria-haspopup="dialog">
+          <span class="fx-choice-icon" aria-hidden="true"><svg class="fx-deco " width="40" height="40" aria-hidden="true"><use href="#fx-pomegranate"/></svg></span>
+          <svg class="fx-deco fx-corner" width="52" height="29" aria-hidden="true"><use href="#fx-watermelon"/></svg>
+          <h2> فال حافظ شب یلدا .حافظ برای برنامه نویسی چه پیش بینی کرده؟</h2>
+          <p>نیتت را در دل بگو و فال بگیر؛ شعر حافظ و تعبیرش همین‌جا برایت باز می‌شود.</p>
+          <span class="fx-choice-go">گرفتن فال ←</span>
+        </button>
         <a class="fx-choice" href="game.html">
           <span class="fx-choice-icon" aria-hidden="true">🎮</span>
           <svg class="fx-deco fx-corner" width="64" height="27" aria-hidden="true"><use href="#fx-mustache"/></svg>
@@ -80,16 +87,9 @@
           <span class="fx-choice-icon" aria-hidden="true">🧩</span>
           <svg class="fx-deco fx-corner" width="40" height="40" aria-hidden="true"><use href="#fx-pomegranate"/></svg>
           <h2>بازی‌های آموزشی دوره‌ها</h2>
-          <p>شش چالش کوتاه جاوااسکریپت: تکمیل کد با کشیدن، مرتب‌سازی، جفت‌کردن، باگ‌یابی و…؛ همان تمرین‌هایی که در دوره‌ها داریم.</p>
+          <p>شش چالش کوتاه از جاوااسکریپت، مبانی برنامه‌نویسی و HTML و CSS: تکمیل کد با کشیدن، مرتب‌سازی، جفت‌کردن، باگ‌یابی و…؛ همان تمرین‌هایی که در دوره‌ها داریم.</p>
           <span class="fx-choice-go">امتحان کن ←</span>
         </a>
-        <button class="fx-choice is-fal" type="button" data-fal-open aria-haspopup="dialog">
-          <span class="fx-choice-icon" aria-hidden="true"><svg class="fx-deco " width="40" height="40" aria-hidden="true"><use href="#fx-pomegranate"/></svg></span>
-          <svg class="fx-deco fx-corner" width="52" height="29" aria-hidden="true"><use href="#fx-watermelon"/></svg>
-          <h2>فال حافظ شب یلدا</h2>
-          <p>نیتت را در دل بگو و فال بگیر؛ شعر حافظ و تعبیرش همین‌جا برایت باز می‌شود.</p>
-          <span class="fx-choice-go">گرفتن فال ←</span>
-        </button>
       </div>
 
 
@@ -128,7 +128,7 @@
     </div>
   </div>
 
-  <script src="hafez-data.js?v=20261215"></script>
-  <script src="fal.js?v=20261215"></script>
+  <script src="hafez-data.js?v=20261218"></script>
+  <script src="fal.js?v=20261218"></script>
 </body>
 </html>
