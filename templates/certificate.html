@@ -129,6 +129,32 @@
           </a>
         </div>
 
+      {# ═══════════ حالت ۲b: مدرک پولی، هنوز پرداخت نشده ═══════════ #}
+      {% elif mode == 'unpaid' %}
+        <div class="cert-icon">💳</div>
+        <h1 class="cert-title">هزینه‌ی مدرک پرداخت نشده</h1>
+        <p class="cert-lead">
+          پرداخت هزینه‌ی مدرک هر زمان امکان‌پذیر است؛ نیازی به منتظر ماندن برای پایان دوره نیست.
+          صدور مدرک بعد از برگزاری همه‌ی جلسات انجام می‌شود.
+        </p>
+        <div class="cert-actions">
+          <a href="{% url 'core:certificate_payment' bootcamp.slug %}" class="btn btn-primary btn-large">
+            💳 پرداخت هزینه‌ی مدرک ({{ fee|price_fa }} تومان)
+          </a>
+          <a href="{% url 'core:bootcamp_panel' bootcamp.slug %}" class="btn btn-ghost btn-large">بازگشت به دوره</a>
+        </div>
+
+      {# ═══════════ حالت ۲c: مدرک پولی ولی ثبت‌نام دوره بسته شده ═══════════ #}
+      {% elif mode == 'pay_closed' %}
+        <div class="cert-icon cert-icon-lock">🔒</div>
+        <h1 class="cert-title">پرداخت مدرک بسته شده</h1>
+        <p class="cert-lead">
+          ثبت‌نام این دوره بسته شده و امکان پرداخت هزینه‌ی مدرک دیگر وجود ندارد.
+        </p>
+        <div class="cert-actions">
+          <a href="{% url 'core:bootcamp_panel' bootcamp.slug %}" class="btn btn-ghost btn-large">بازگشت به دوره</a>
+        </div>
+
       {# ═══════════ حالت ۳: هنوز دوره تموم نشده ═══════════ #}
       {% elif mode == 'not_ready' %}
         <div class="cert-icon cert-icon-lock">🔒</div>

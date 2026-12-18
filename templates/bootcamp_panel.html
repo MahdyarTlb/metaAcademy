@@ -157,39 +157,49 @@
 
       <div class="bp-card">
         <h3 class="bp-card-title">🎓 مدرک دوره</h3>
-        {% if enrollment.is_certified %}
-          {# حالت ۱: مدرک صادر شده #}
+        {% if cert_state == 'issued' %}
+          {# مدرک صادر شده #}
           <a href="{% url 'core:certificate' slug=bootcamp.slug %}" target="_blank"
             class="btn btn-primary">
             📜 دریافت مدرک
           </a>
 
-        {% elif enrollment.with_certificate and enrollment.is_completed %}
-          {# حالت ۲: با مدرک ثبت‌نام کرده + همه‌ی جلسات تموم شده #}
+        {% elif cert_state == 'pay' %}
+          {# مدرک پولی و پرداخت نشده: پرداخت هر زمان باز است (حتی قبل از پایان دوره) #}
+          <a href="{% url 'core:certificate_payment' slug=bootcamp.slug %}"
+            class="btn btn-primary">
+            💳 پرداخت هزینه‌ی مدرک
+            <small>{{ bootcamp.certificate_fee|floatformat:0 }} تومان</small>
+          </a>
+          <p class="bp-cert-hint">پرداخت همین حالا ممکن است؛ صدور مدرک بعد از پایان دوره انجام می‌شود.</p>
+
+        {% elif cert_state == 'pending' %}
+          {# کد پیگیری ثبت شده، منتظر تأیید پشتیبانی #}
+          <a href="{% url 'core:certificate' slug=bootcamp.slug %}" class="btn btn-ghost">
+            ⏳ در انتظار تأیید پرداخت مدرک
+          </a>
+
+        {% elif cert_state == 'closed' %}
+          {# ثبت‌نام دوره بسته شده؛ پرداخت مدرک ممکن نیست #}
+          <button class="btn btn-ghost" disabled>
+            🔒 پرداخت مدرک بسته شده است
+          </button>
+
+        {% elif cert_state == 'ready' %}
+          {# پرداخت تسویه + همه‌ی جلسات تمام #}
           <a href="{% url 'core:certificate' slug=bootcamp.slug %}"
             class="btn btn-primary">
             🎓 صدور مدرک
           </a>
 
-        {% elif enrollment.with_certificate and not enrollment.is_completed %}
-          {# حالت ۲b: با مدرک ثبت‌نام کرده ولی هنوز دوره تموم نشده #}
-          <button class="btn btn-ghost" disabled>
-            🔒 بعد از اتمام دوره فعال می‌شه
-          </button>
-
-        {% elif not enrollment.with_certificate and bootcamp.certificate_fee > 0 %}
-          {# حالت ۳: بدون مدرک ثبت‌نام کرده، الان می‌خواد مدرک #}
-          <a href="{% url 'core:certificate_payment' slug=bootcamp.slug %}"
-            class="btn btn-primary">
-            🎓 فعال‌سازی مدرک
-            <small>{{ bootcamp.certificate_fee|floatformat:0 }} تومان</small>
-          </a>
-
         {% else %}
-          {# بدون مدرک، هزینه‌ی مدرک هم صفر → فقط صبر کنه #}
+          {# پرداخت تسویه (یا مدرک پولی نیست)، فقط صدور بعد از پایان دوره #}
           <button class="btn btn-ghost" disabled>
-            🔒 بعد از اتمام دوره فعال می‌شه
+            🔒 صدور مدرک بعد از اتمام دوره فعال می‌شه
           </button>
+          {% if enrollment.certificate_paid %}
+            <p class="bp-cert-ready">✅ هزینه‌ی مدرک پرداخت شده است.</p>
+          {% endif %}
         {% endif %}
       </div>
     </div>

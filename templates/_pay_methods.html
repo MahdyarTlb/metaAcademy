@@ -1,0 +1,263 @@
+{% comment %}
+  «انتخاب روش پرداخت» — دو کارت کنار هم (روی موبایل زیر هم).
+  استفاده: {% include '_pay_methods.html' with toman=final %}
+  اختیاری: card_number و card_holder (اگر نیامد، مقدار پیش‌فرض پارس ایکس).
+
+  - کارت ۱: پرداخت آنلاین با بلوبانک (لینک پرداخت؛ مبلغ از روی #finalAmount خودکار هماهنگ می‌شود
+    و اگر کد تخفیف اعمال شود، لینک هم عوض می‌شود. مبلغ به ریال می‌رود: تومان × ۱۰.)
+  - کارت ۲: کارت به کارت (شماره کارت + دکمه‌ی کپی)
+  - اگر مبلغی برای پرداخت نمانده (تخفیف ۱۰۰٪)، کل این بخش پنهان می‌شود.
+  - لینک بلوبانک را فقط همین‌جا (data-base) عوض کن.
+{% endcomment %}
+<div class="pm" id="payMethods"
+     data-base="https://blubiz.sb24.com/pl/payment-links/0192d537-12ff-465a-b247-9db4012192f2"
+     data-multiplier="10"
+     data-toman="{{ toman|default:0|stringformat:'d' }}">
+
+  <div class="pm-step-title">
+    <span class="pm-num" aria-hidden="true">۱</span>
+    <div>
+      <h2>روش پرداخت را انتخاب کنید</h2>
+      <p>فقط یکی از دو روش زیر را انجام دهید؛ هر دو به یک نتیجه می‌رسند.</p>
+    </div>
+  </div>
+
+  <div class="pm-grid">
+
+    {# ───── روش الف: بلوبانک ───── #}
+    <article class="pm-card pm-blu" aria-labelledby="pmBluTitle">
+      <span class="pm-tag pm-tag-fast">⚡ سریع‌ترین راه</span>
+      <div class="pm-head">
+        <span class="pm-ico pm-ico-blu" aria-hidden="true">🔵</span>
+        <div>
+          <h3 id="pmBluTitle">پرداخت آنلاین</h3>
+          <p class="pm-sub">فقط با بلوبانک</p>
+        </div>
+      </div>
+
+      <ol class="pm-steps">
+        <li>روی دکمه‌ی زیر بزنید؛ مبلغ خودکار وارد می‌شود.</li>
+        <li>پرداخت را در بلوبانک تأیید کنید.</li>
+        <li>کد پیگیری را بردارید و به همین صفحه برگردید.</li>
+      </ol>
+
+      <a id="bluPayBtn" class="pm-btn pm-btn-blu" href="#" target="_blank" rel="noopener noreferrer">
+        پرداخت با بلوبانک
+        <span aria-hidden="true">↗</span>
+      </a>
+      <small class="pm-foot">در یک تب جدید باز می‌شود؛ این صفحه بسته نمی‌شود.</small>
+    </article>
+
+    <div class="pm-or" aria-hidden="true"><span>یا</span></div>
+
+    {# ───── روش ب: کارت به کارت ───── #}
+    <article class="pm-card pm-c2c" aria-labelledby="pmCardTitle">
+      <span class="pm-tag pm-tag-any">🏦 از همه‌ی بانک‌ها</span>
+      <div class="pm-head">
+        <span class="pm-ico pm-ico-card" aria-hidden="true">💳</span>
+        <div>
+          <h3 id="pmCardTitle">کارت به کارت</h3>
+          <p class="pm-sub">با اپلیکیشن هر بانکی</p>
+        </div>
+      </div>
+
+      <ol class="pm-steps">
+        <li>شماره کارت زیر را کپی کنید.</li>
+        <li>مبلغ را در اپ بانک خود واریز کنید.</li>
+        <li>کد پیگیری رسید را بردارید و به همین صفحه برگردید.</li>
+      </ol>
+
+      <div class="pm-bankcard">
+        <div class="pm-bankcard-top">
+          <span>شماره کارت</span>
+          <button type="button" class="pm-copy" id="copyBtn" onclick="copyCardNumber()">📋 کپی</button>
+        </div>
+        <div class="pm-bankcard-number" id="cardNumber" dir="ltr">{{ card_number|default:"6219-8613-1566-5793" }}</div>
+        <div class="pm-bankcard-holder">
+          <span>به نام</span>
+          <strong>{{ card_holder|default:"(پارس ایکس) مهدیار طالبی" }}</strong>
+        </div>
+      </div>
+    </article>
+
+  </div>
+
+  <div class="pm-after" role="note">
+    <span aria-hidden="true">👇</span>
+    با هر دو روش، بعد از پرداخت <b>کد پیگیری</b> را در مرحله‌ی بعد وارد کنید.
+  </div>
+</div>
+
+<script>
+function copyCardNumber() {
+  var raw = document.getElementById('cardNumber').innerText.replace(/[\s-]/g, '');
+  var btn = document.getElementById('copyBtn');
+  var done = function () {
+    var old = btn.innerHTML;
+    btn.innerHTML = '✅ کپی شد';
+    btn.classList.add('is-copied');
+    setTimeout(function () { btn.innerHTML = old; btn.classList.remove('is-copied'); }, 1800);
+  };
+  var fallback = function () {
+    var ta = document.createElement('textarea');
+    ta.value = raw; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) { alert('کپی نشد، دستی کپی کنید.'); }
+    document.body.removeChild(ta);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(raw).then(done).catch(fallback);
+  } else { fallback(); }
+}
+
+(function () {
+  var box = document.getElementById('payMethods');
+  if (!box) return;
+  var btn = document.getElementById('bluPayBtn');
+  var amountEl = document.getElementById('finalAmount');
+  var base = box.getAttribute('data-base');
+  var mult = parseInt(box.getAttribute('data-multiplier'), 10) || 10;
+  var toman = parseInt(box.getAttribute('data-toman'), 10) || 0;
+
+  function digits(s) {
+    return String(s)
+      .replace(/[۰-۹]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d); })
+      .replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); })
+      .replace(/[^0-9]/g, '');
+  }
+  function render() {
+    if (toman <= 0) { box.hidden = true; return; }   // مبلغی برای پرداخت نمانده (تخفیف ۱۰۰٪)
+    box.hidden = false;
+    btn.href = base + '?amount=' + (toman * mult);
+  }
+
+  if (amountEl && digits(amountEl.textContent)) {
+    toman = parseInt(digits(amountEl.textContent), 10) || 0;
+    // با اعمال/حذف کد تخفیف، مبلغ لینک هم عوض شود
+    new MutationObserver(function () {
+      toman = parseInt(digits(amountEl.textContent), 10) || 0;
+      render();
+    }).observe(amountEl, { childList: true, characterData: true, subtree: true });
+  }
+  render();
+})();
+</script>
+
+<style>
+  /* صفحه‌ی پرداخت عریض‌تر تا دو کارت کنار هم جا شوند؛ بقیه‌ی اجزا وسط و باریک می‌مانند */
+  .pay-section .pay-container.pay-wide { max-width: 920px; }
+  .pay-wide :is(.pay-header, .pay-breakdown, .pay-amount, .pay-discount, .pm-step2, .pay-note, .pay-back) {
+    max-width: 560px; margin-inline: auto;
+  }
+
+  .pm { margin: 8px 0 22px; }
+  .pm[hidden] { display: none; }
+
+  .pm-step-title { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; }
+  .pm-step-title h2 { margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--text); }
+  .pm-step-title p { margin: 2px 0 0; font-size: .82rem; color: var(--text-muted); }
+  .pm-num {
+    flex: none; width: 34px; height: 34px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #f0db1e, var(--coral)); color: #1a1a2e;
+    font-weight: 900; font-size: 1rem;
+  }
+
+  /* دو ستون + «یا» وسط */
+  .pm-grid { display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; align-items: stretch; }
+
+  .pm-card {
+    position: relative; display: flex; flex-direction: column; gap: 14px;
+    padding: 22px 20px 20px; border-radius: 20px;
+    background: var(--surface-2, rgba(128,128,128,.06));
+    border: 1.5px solid var(--border-soft);
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+  }
+  .pm-card:hover { transform: translateY(-2px); }
+  .pm-blu { border-color: rgba(37,99,235,.45); box-shadow: 0 16px 40px -28px rgba(37,99,235,.7); }
+  .pm-c2c { border-color: rgba(255,127,80,.45); box-shadow: 0 16px 40px -28px rgba(255,127,80,.7); }
+
+  .pm-tag {
+    position: absolute; top: -11px; inset-inline-start: 18px;
+    padding: 3px 12px; border-radius: 999px; font-size: .72rem; font-weight: 800; color: #fff;
+  }
+  .pm-tag-fast { background: linear-gradient(135deg, #1d4ed8, #2563eb); }
+  .pm-tag-any  { background: linear-gradient(135deg, #e8590c, var(--coral)); }
+
+  .pm-head { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
+  .pm-head h3 { margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--text); }
+  .pm-sub { margin: 2px 0 0; font-size: .8rem; color: var(--text-muted); }
+  .pm-ico {
+    flex: none; width: 46px; height: 46px; border-radius: 14px; font-size: 1.4rem;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .pm-ico-blu  { background: rgba(37,99,235,.12); }
+  .pm-ico-card { background: rgba(255,127,80,.14); }
+
+  .pm-steps { list-style: none; counter-reset: pm; margin: 0; padding: 0; display: grid; gap: 9px; }
+  .pm-steps li {
+    counter-increment: pm; position: relative; padding-inline-start: 30px;
+    font-size: .86rem; line-height: 1.7; color: var(--text-muted);
+  }
+  .pm-steps li::before {
+    content: counter(pm, persian); position: absolute; inset-inline-start: 0; top: 2px;
+    width: 21px; height: 21px; border-radius: 50%; font-size: .72rem; font-weight: 800;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: rgba(128,128,128,.18); color: var(--text);
+  }
+
+  .pm-btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    margin-top: auto; padding: 14px 18px; border-radius: 12px;
+    font-weight: 800; font-size: 1rem; text-decoration: none; color: #fff !important;
+    transition: transform .2s ease, filter .2s ease, box-shadow .2s ease;
+  }
+  .pm-btn-blu { background: linear-gradient(135deg, #1d4ed8, #2563eb); box-shadow: 0 10px 24px -12px rgba(37,99,235,.7); }
+  .pm-btn:hover { transform: translateY(-1px); filter: brightness(1.08); }
+  .pm-foot { display: block; text-align: center; font-size: .75rem; color: var(--text-muted); }
+
+  /* «یا» */
+  .pm-or { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--text-muted); font-size: .8rem; }
+  .pm-or::before, .pm-or::after { content: ""; flex: 1; width: 0; border-inline-start: 1.5px dashed rgba(128,128,128,.4); }
+  .pm-or span {
+    width: 38px; height: 38px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+    border: 1.5px solid var(--border-soft); background: var(--surface); font-weight: 800;
+  }
+
+  /* کارت بانکی (داخل کارت ب) */
+  .pm-bankcard {
+    margin-top: auto; padding: 16px 16px 14px; border-radius: 14px; color: #fff;
+    background: linear-gradient(135deg, #1e1e3a, #15172e); border: 1px solid rgba(255,215,0,.18);
+  }
+  .pm-bankcard-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: .72rem; color: rgba(255,255,255,.6); letter-spacing: 1px; }
+  .pm-copy {
+    padding: 8px 14px; border-radius: 10px; font: inherit; font-size: .8rem; font-weight: 800; cursor: pointer;
+    background: rgba(255,215,0,.12); border: 1px solid rgba(255,215,0,.4); color: #ffd700;
+    transition: background .2s ease;
+  }
+  .pm-copy:hover { background: rgba(255,215,0,.22); }
+  .pm-copy.is-copied { background: rgba(76,175,80,.2); border-color: #4caf50; color: #4caf50; }
+  .pm-bankcard-number {
+    font-family: 'Courier New', monospace; font-weight: 800; font-size: 1.3rem; letter-spacing: 2px;
+    text-align: center; color: #fff; margin-bottom: 10px; word-break: break-all;
+  }
+  .pm-bankcard-holder { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; font-size: .8rem; color: rgba(255,255,255,.65); }
+  .pm-bankcard-holder strong { color: #ffd700; }
+
+  .pm-after {
+    margin-top: 18px; padding: 11px 14px; border-radius: 12px; text-align: center; font-size: .85rem;
+    background: rgba(59,130,246,.07); border: 1px dashed rgba(59,130,246,.35); color: var(--text-muted);
+  }
+  .pm-after b { color: var(--text); }
+
+  /* عنوان مرحله‌ی ۲ (در خود صفحه‌ها استفاده می‌شود) */
+  .pm-step2 { margin-top: 6px; }
+
+  /* موبایل و تبلت: دو کارت زیر هم، «یا» افقی بین آن‌ها */
+  @media (max-width: 760px) {
+    .pm-grid { grid-template-columns: 1fr; gap: 20px; }
+    .pm-or { flex-direction: row; }
+    .pm-or::before, .pm-or::after { flex: 1; width: auto; height: 0; border-inline-start: 0; border-top: 1.5px dashed rgba(128,128,128,.4); }
+    .pm-bankcard-number { font-size: 1.1rem; letter-spacing: 1px; }
+  }
+</style>
