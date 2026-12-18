@@ -930,6 +930,7 @@ class BootcampPanelView(EnrolledStudentRequiredMixin, TemplateView):
             'total_sessions': total,
             'progress_percent': int(passed / total * 100) if total else 0,
             'title': bootcamp.title,
+            'cert_state': enrollment.certificate_state,
         })
         return context
 
@@ -991,6 +992,7 @@ class CertificateView(EnrolledStudentRequiredMixin, View):
             'bootcamp': bootcamp,
             'enrollment': enrollment,
             'fee': fee,
+            'cert_state': enrollment.certificate_state,
             'profile_code': student.national_code if (student.national_code or '').isdigit() and len(student.national_code) == 10 else '',
         }
 
@@ -1029,14 +1031,15 @@ class CertificateView(EnrolledStudentRequiredMixin, View):
         
         
 
+        # حالت ۲b: مدرک پولی و هنوز پرداخت نشده. پرداخت در هر زمان (حتی قبل از پایان دوره) باز است،
+        # فقط وقتی ثبت‌نام دوره بسته شده نمی‌شود پرداخت کرد.
+        if fee > 0 and not enrollment.certificate_paid:
+            base.update({'mode': 'unpaid' if bootcamp.is_registration_open else 'pay_closed'})
+            return base
+
         # حالت ۳: هنوز دوره تموم نشده
         if not enrollment.is_completed:
             base.update({'mode': 'not_ready'})
-            return base
-
-        # حالت ۴: پولی و کاربر با مدرک ثبتنام نکرده → دکمهی فعالسازی
-        if fee > 0 and not enrollment.with_certificate:
-            base.update({'mode': 'activate_cert'})
             return base
 
         # حالت ۵: رایگان → فرم نام + کد ملی
@@ -1054,7 +1057,8 @@ class CertificateView(EnrolledStudentRequiredMixin, View):
 
         # اگه پولی و کاربر با مدرک ثبتنام کرده و پرداخت ثبت نشده → برو صفحهی پرداخت
         if (fee > 0 and enrollment.with_certificate and not payment and not enrollment.is_certified
-                and not enrollment.certificate_in_registration):
+                and not enrollment.certificate_in_registration
+                and bootcamp.is_registration_open):
             return redirect('core:certificate_payment', slug=slug)
 
         return render(request, self.template_name, self._build_context(request))
@@ -1171,6 +1175,9 @@ class CertificateEnglishView(CertificateView):
         return redirect(reverse('core:certificate', args=[slug]) + '?lang=en')
 
 
+MSG_CERT_PAYMENT_CLOSED = 'ثبت‌نام این دوره بسته شده و امکان پرداخت هزینه‌ی مدرک دیگر وجود ندارد.'
+
+
 class CertificatePaymentView(EnrolledStudentRequiredMixin, View):
     """صفحهی جدا برای پرداخت هزینهی مدرک + ثبت اطلاعات چاپ روی مدرک (با کد تخفیف)."""
 
@@ -1206,6 +1213,11 @@ class CertificatePaymentView(EnrolledStudentRequiredMixin, View):
                 or PaymentRequest.objects.filter(enrollment=enrollment).exists()):
             return redirect('core:certificate', slug=slug)
 
+        # پرداخت مدرک تا پایان دوره باز است؛ فقط وقتی ثبت‌نام دوره بسته شده، بسته می‌شود
+        if not request.bootcamp.is_registration_open:
+            messages.warning(request, MSG_CERT_PAYMENT_CLOSED)
+            return redirect('core:bootcamp_panel', slug=slug)
+
         return self._render(request, None)
 
     def post(self, request, slug):
@@ -1214,6 +1226,10 @@ class CertificatePaymentView(EnrolledStudentRequiredMixin, View):
 
         if enrollment.certificate_in_registration:
             return redirect('core:certificate', slug=slug)
+
+        if not request.bootcamp.is_registration_open:
+            messages.warning(request, MSG_CERT_PAYMENT_CLOSED)
+            return redirect('core:bootcamp_panel', slug=slug)
 
         # نام و کد ملی اینجا گرفته نمی‌شود؛ بعد از تأیید پرداخت، در صفحه‌ی مدرک وارد می‌شود.
         form = None

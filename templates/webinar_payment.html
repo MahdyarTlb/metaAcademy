@@ -5,7 +5,7 @@
 
 {% block content %}
 <section class="pay-section">
-  <div class="pay-container">
+  <div class="pay-container pay-wide">
     <nav class="pay-breadcrumb">
       <a href="{% url 'core:webinar_list' %}">وبینارها</a>
       <span>/</span>
@@ -33,33 +33,34 @@
         <strong class="pay-amount-value"><span id="finalAmount">{{ final|price_fa }}</span><small> تومان</small></strong>
       </div>
 
-      <div class="pay-bank-card">
-        <div class="pay-bank-bg">💳</div>
-        <div class="pay-bank-head">
-          <span class="pay-bank-label">شماره کارت</span>
-          <button type="button" class="pay-copy-btn" id="copyBtn" onclick="copyCardNumber()">📋 کپی</button>
-        </div>
-        <div class="pay-bank-number" id="cardNumber">{{ card_number }}</div>
-        <div class="pay-bank-holder"><span>به نام</span><strong>{{ card_holder }}</strong></div>
-      </div>
-
       {% if registration.tracking_code %}
         <div class="pay-note">
           <span class="pay-note-icon">⏳</span>
           <p>کد پیگیری شما ثبت شده است (<bdi dir="ltr">{{ registration.tracking_code }}</bdi>). بعد از تأیید پرداخت، فاکتور و کد رزرو صادر می‌شود.</p>
         </div>
       {% else %}
-      {% include '_blu_pay.html' with toman=final %}  
         <form method="post" id="payForm">
           {% csrf_token %}
           {% include '_discount_box.html' with apply_url=apply_url %}
-          <div class="pay-field">
-            <label for="tracking_code">کد پیگیری پرداخت</label>
-            <input type="text" name="tracking_code" id="tracking_code"
-                   placeholder="مثلاً 123456789" dir="ltr" autocomplete="off" required>
-            <small class="pay-hint" id="freeHint" hidden>مبلغی برای پرداخت نمانده؛ کد پیگیری لازم نیست.</small>
+
+          {% include '_pay_methods.html' with toman=final %}
+
+          <div class="pm-step2">
+            <div class="pm-step-title">
+            <span class="pm-num" aria-hidden="true">۲</span>
+            <div>
+              <h2>کد پیگیری را ثبت کنید</h2>
+              <p>بعد از پرداخت، کد پیگیری رسید را اینجا وارد کنید.</p>
+            </div>
           </div>
-          <button type="submit" id="submitBtn" class="btn btn-primary btn-large pay-submit">ارسال درخواست تأیید</button>
+            <div class="pay-field">
+              <label for="tracking_code">کد پیگیری پرداخت</label>
+              <input type="text" name="tracking_code" id="tracking_code"
+                     placeholder="مثلاً 123456789" dir="ltr" autocomplete="off" required>
+              <small class="pay-hint" id="freeHint" hidden>مبلغی برای پرداخت نمانده؛ کد پیگیری لازم نیست.</small>
+            </div>
+            <button type="submit" id="submitBtn" class="btn btn-primary btn-large pay-submit">ارسال درخواست تأیید</button>
+          </div>
         </form>
         <div class="pay-note">
           <span class="pay-note-icon">⏳</span>
@@ -73,20 +74,6 @@
 </section>
 
 <script>
-function copyCardNumber() {
-  var raw = document.getElementById('cardNumber').innerText.replace(/[\s-]/g, '');
-  var btn = document.getElementById('copyBtn');
-  var done = function () {
-    var old = btn.innerHTML; btn.innerHTML = '✅ کپی شد';
-    setTimeout(function () { btn.innerHTML = old; }, 1800);
-  };
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(raw).then(done);
-  } else {
-    var ta = document.createElement('textarea'); ta.value = raw; document.body.appendChild(ta);
-    ta.select(); try { document.execCommand('copy'); done(); } catch (e) {} document.body.removeChild(ta);
-  }
-}
 var f = document.getElementById('payForm');
 if (f) f.addEventListener('submit', function () {
   var b = document.getElementById('submitBtn'); b.disabled = true; b.textContent = '⏳ در حال ارسال...';

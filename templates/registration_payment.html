@@ -5,7 +5,7 @@
 
 {% block content %}
 <section class="pay-section">
-  <div class="pay-container">
+  <div class="pay-container pay-wide">
 
     {# بردکرامب #}
     <nav class="pay-breadcrumb">
@@ -48,53 +48,47 @@
         <strong class="pay-amount-value"><span id="finalAmount">{{ final|price_fa }}</span><small> تومان</small></strong>
       </div>
 
-      {# کارت بانکی #}
-      <div class="pay-bank-card">
-        <div class="pay-bank-bg">💳</div>
-        <div class="pay-bank-head">
-          <span class="pay-bank-label">شماره کارت</span>
-          <button type="button" class="pay-copy-btn" id="copyBtn"
-                  onclick="copyCardNumber()">
-            📋 کپی
-          </button>
-        </div>
-        <div class="pay-bank-number" id="cardNumber">6219-8613-1566-5793</div>
-        <div class="pay-bank-holder">
-          <span>به نام</span>
-          <strong>(پارس ایکس) مهدیار طالبی</strong>
-        </div>
-      </div>
-
-      {% include '_blu_pay.html' with toman=final %}
       <form method="post" id="payForm">
         {% csrf_token %}
 
         {% include '_discount_box.html' with apply_url=apply_url %}
 
-        <div class="pay-field">
+        {% include '_pay_methods.html' with toman=final %}
+
+        <div class="pm-step2">
+          <div class="pm-step-title">
+            <span class="pm-num" aria-hidden="true">۲</span>
+            <div>
+              <h2>کد پیگیری را ثبت کنید</h2>
+              <p>بعد از پرداخت، کد پیگیری رسید را اینجا وارد کنید تا پشتیبانی ثبت‌نام شما را تأیید کند.</p>
+            </div>
+          </div>
+          <div class="pay-field">
             <label for="tracking_code">کد پیگیری پرداخت</label>
             <input type="text" name="tracking_code" id="tracking_code"
-                placeholder="مثلاً 123456789"
-                dir="ltr" required>
+                   placeholder="مثلاً 123456789"
+                   dir="ltr" autocomplete="off" required>
             <small class="pay-hint" id="freeHint" hidden>مبلغی برای پرداخت نمانده؛ کد پیگیری لازم نیست.</small>
-        </div>
+          </div>
 
-        <button type="submit" id="submitBtn" class="btn btn-primary btn-large pay-submit">
+          <button type="submit" id="submitBtn" class="btn btn-primary btn-large pay-submit">
             ارسال درخواست تأیید
-        </button>
-        </form>
+          </button>
+        </div>
+      </form>
 
-        <script>
-            const form = document.getElementById('payForm');
-            const btn = document.getElementById('submitBtn');
-
-            form.addEventListener('submit', function () {
-                btn.disabled = true;
-                btn.textContent = '⏳ در حال ارسال...';
-                btn.style.opacity = '.7';
-                btn.style.cursor = 'not-allowed';
-            });
-        </script>
+      <script>
+        (function () {
+          var form = document.getElementById('payForm');
+          var btn = document.getElementById('submitBtn');
+          form.addEventListener('submit', function () {
+            btn.disabled = true;
+            btn.textContent = '⏳ در حال ارسال...';
+            btn.style.opacity = '.7';
+            btn.style.cursor = 'not-allowed';
+          });
+        })();
+      </script>
 
       {# پیام پایین #}
       <div class="pay-note">
@@ -115,40 +109,6 @@
   </div>
 </section>
 
-<script>
-function copyCardNumber() {
-  const raw = document.getElementById('cardNumber').innerText.replace(/[\s-]/g, '');
-  const btn = document.getElementById('copyBtn');
-
-  const done = () => {
-    const old = btn.innerHTML;
-    btn.innerHTML = '✅ کپی شد';
-    btn.classList.add('is-copied');
-    setTimeout(() => {
-      btn.innerHTML = old;
-      btn.classList.remove('is-copied');
-    }, 1800);
-  };
-
-  if (navigator.clipboard?.writeText) {
-    navigator.clipboard.writeText(raw).then(done).catch(fallback);
-  } else {
-    fallback();
-  }
-
-  function fallback() {
-    const ta = document.createElement('textarea');
-    ta.value = raw;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    try { document.execCommand('copy'); done(); }
-    catch { alert('کپی نشد، دستی کپی کنید.'); }
-    document.body.removeChild(ta);
-  }
-}
-</script>
 
 <style>
   .pay-section {

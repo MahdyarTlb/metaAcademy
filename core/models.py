@@ -560,6 +560,37 @@ class Enrollment(models.Model):
     def passed_sessions_count(self):
         return sum(1 for s in self.bootcamp.sessions.all() if s.is_passed)
 
+    # ── وضعیت «پرداخت پول مدرک» ─────────────────────────────────────────
+    # صدور مدرک تا پایان دوره قفل است، ولی «پرداخت پول مدرک» هر زمان باز است
+    # (به‌جز وقتی ثبت‌نام دوره بسته شده باشد).
+
+    @property
+    def certificate_paid(self):
+        """هزینه‌ی مدرک تأیید/تسویه شده (تأیید ادمین، همراه ثبت‌نام، یا تخفیف کامل)."""
+        return bool(self.is_certified or self.certificate_in_registration)
+
+    @property
+    def certificate_state(self):
+        """
+        یکی از:
+          issued   → مدرک صادر و آماده‌ی دانلود
+          ready    → پرداخت تسویه + دوره تمام → دانشجو می‌تواند مدرک را صادر کند
+          waiting  → پرداخت تسویه (یا مدرک پولی نیست) ولی دوره هنوز تمام نشده
+          pending  → کد پیگیری ثبت شده و منتظر تأیید پشتیبانی است
+          pay      → مدرک پولی است و هنوز پرداخت نشده → پرداخت باز است
+          closed   → مثل pay، ولی ثبت‌نام دوره بسته شده → پرداخت ممکن نیست
+        """
+        fee = self.bootcamp.certificate_fee or 0
+        if self.is_certified and self.certificate_file:
+            return "issued"
+        if fee > 0 and not self.certificate_paid:
+            if PaymentRequest.objects.filter(enrollment=self).exists():
+                return "pending"
+            return "pay" if self.bootcamp.is_registration_open else "closed"
+        if self.is_completed and (self.with_certificate or self.certificate_paid):
+            return "ready"
+        return "waiting"
+
 
 @transaction.atomic
 def enroll_student(student, bootcamp, *, with_certificate=False, silent=False):
