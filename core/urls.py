@@ -3,6 +3,8 @@ from . import views
 from . import views_gamify as game
 from . import views_webinar as webinar
 from . import views_association as assoc_views
+from django.views.generic import RedirectView
+from django.templatetags.static import static as static_url
 
 app_name = 'core'
 
@@ -64,4 +66,7 @@ urlpatterns = [
     path('associations/posts/<int:pk>/', assoc_views.AssociationPostDetailView.as_view(), name='association_post_detail'),
     path('associations/', assoc_views.AssociationDirectoryView.as_view(), name='association_list'),
     path('associations/<str:slug>/', assoc_views.AssociationDetailView.as_view(), name='association_detail'),
+
+
+    path('yalda/', RedirectView.as_view(url='/public/static/festival/index.html', permanent=False), name='yalda'),
 ]
