@@ -68,5 +68,5 @@ urlpatterns = [
     path('associations/<str:slug>/', assoc_views.AssociationDetailView.as_view(), name='association_detail'),
 
 
-    path('yalda/', RedirectView.as_view(url='/public/static/festival/index.html', permanent=False), name='yalda'),
+    path('yl/', RedirectView.as_view(url='/public/static/festival/index.html', permanent=False), name='yalda'),
 ]
