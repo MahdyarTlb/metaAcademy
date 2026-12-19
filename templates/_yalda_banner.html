@@ -1,3 +1,5 @@
+{% load static %}
+
 {% comment %}
   بنر نواری شب یلدا (بالای هدر صفحه‌ی اصلی).
   - کل نوار لینک است؛ آدرس مقصد را فقط همین‌جا (href) عوض کن.
@@ -5,7 +7,7 @@
   - بعد از شب یلدا (تاریخ data-until) خودکار پنهان می‌شود؛ برای برداشتن کامل، include را از home.html حذف کن.
 {% endcomment %}
 <div class="yb" id="yaldaBanner" data-until="2026-12-23T00:00:00+03:30" data-night="2026-12-21T18:00:00+03:30">
-  <a class="yb-link" href="https://parse-x.ir/public/static/festival/index.html" aria-label="جشن شب یلدا پارس ایکس؛ ورود به جشن">
+  <a class="yb-link" href="{% url 'core:yalda' %}" aria-label="جشن شب یلدا پارس ایکس؛ ورود به جشن">
 
     {# ستاره‌های چشمک‌زن #}
     <span class="yb-stars" aria-hidden="true">
