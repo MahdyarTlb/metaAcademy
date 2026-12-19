@@ -13,6 +13,15 @@
   var tabir = $("[data-fal-tabir]"), alt = $("[data-fal-alt]"), copy = $("[data-fal-copy]");
   var bag = [], current = null, busy = false, lastFocus = null, timer = null;
 
+  /* کادر «اگه حافظ برنامه‌نویس بود…» زیر تعبیر اصلی ساخته می‌شود */
+  var dev = document.createElement("div");
+  dev.className = "fx-dev";
+  dev.hidden = true;
+  dev.innerHTML = '<div class="fx-dev-head"><span class="fx-dev-ico" aria-hidden="true">&lt;/&gt;</span><b>اگه حافظ برنامه‌نویس بود…</b><small>صرفاً جنبه‌ی سرگرمی 😄</small></div><p class="fx-dev-text" data-fal-dev></p>';
+  var devText = dev.querySelector("[data-fal-dev]");
+  var tabirBox = tabir.parentNode;
+  tabirBox.parentNode.insertBefore(dev, tabirBox.nextSibling);
+
   function fa(n) { return Number(n).toLocaleString("fa-IR"); }
   function next() {
     if (!bag.length) {
@@ -35,6 +44,8 @@
     tabir.textContent = f.t || "";
     alt.textContent = f.a || "";
     alt.hidden = !f.a;
+    devText.textContent = f.p || "";
+    dev.hidden = !f.p;
     side.hidden = true;
     out.hidden = false;
     out.classList.remove("is-in"); void out.offsetWidth; out.classList.add("is-in");
@@ -93,7 +104,7 @@
   });
   copy.addEventListener("click", function () {
     if (!current) return;
-    var text = current.b.map(function (p) { return p.join("\n"); }).join("\n\n") + "\n— حافظ شیرازی\n\nتعبیر: " + (current.t || "");
+    var text = current.b.map(function (p) { return p.join("\n"); }).join("\n\n") + "\n— حافظ شیرازی\n\nتعبیر: " + (current.t || "") + (current.p ? "\n\nاگه حافظ برنامه‌نویس بود: " + current.p : "");
     var done = function () { var o = copy.textContent; copy.textContent = "کپی شد ✓"; setTimeout(function () { copy.textContent = o; }, 1500); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, done);
     else {
