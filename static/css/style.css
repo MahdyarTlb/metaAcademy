@@ -1319,7 +1319,6 @@ button {
     border: 4px solid var(--coral);
 }
 
-
 .instructor-avatar img {
     width: 100%;
     height: 100%;
@@ -1331,8 +1330,6 @@ button {
     flex-direction: column;
     gap: 16px;
 }
-
-
 
 .instructor-name {
     font-size: 2rem;
@@ -2726,4 +2723,12 @@ button {
     .footer-copy {
         text-align: right;
     }
+}
+
+.trust-box-light img {
+    filter: brightness(0) invert(1); /* حالت عادی: سفید */
+    transition: filter 0.25s ease;
+}
+.trust-box-light:hover img {
+    filter: brightness(0) invert(78%) sepia(65%) saturate(500%) hue-rotate(350deg) brightness(104%); /* هاور: طلایی */
 }

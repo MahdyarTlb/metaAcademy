@@ -27,6 +27,8 @@
       <nav class="main-nav" id="mainNav">
         <a href="{% url 'core:home' %}"
           class="nav-link{% if request.resolver_match.url_name == 'home' %} is-active{% endif %}">خانه</a>
+        <a href="{% url 'core:about' %}"
+          class="nav-link{% if request.resolver_match.url_name == 'about' %} is-active{% endif %}">درباره ما</a>
         <a href="{% url 'core:bootcamp_list' %}"
           class="nav-link{% if request.resolver_match.url_name == 'bootcamp_list' or request.resolver_match.url_name == 'bootcamp_detail' %} is-active{% endif %}">دوره‌ها</a>
         <a href="{% url 'core:webinar_list' %}"
@@ -91,8 +93,7 @@
 
       <div class="footer-links">
         <a href="{% url 'core:home' %}">خانه</a>
-        <a href="{% url 'core:bootcamp_list' %}">دوره‌ها</a>
-        <a href="{% url 'core:webinar_list' %}">وبینارها</a>
+        <a href="{% url 'core:about' %}">درباره ما</a>
         <a href="{% url 'core:dashboard' %}">پنل کاربری</a>
         <a href="{% url 'core:certificate_verify' %}">استعلام مدرک</a>
       </div>
@@ -109,14 +110,13 @@
         </div>
 
         <!-- ۲. نماد اعتماد الکترونیکی (اینماد) -->
-        <div class="footer-trust">
+        <div class="footer-trust">  
           <div class="trust-box trust-box-light">
             <a referrerpolicy='origin' target='_blank'
                href='https://trustseal.enamad.ir/?id=9124697&Code=Azg2L1DFG5L285q3LiHdGufzwhK5TNID'>
               <img referrerpolicy='origin'
-                   src='https://trustseal.enamad.ir/logo.aspx?id=9124697&Code=Azg2L1DFG5L285q3LiHdGufzwhK5TNID'
+                   src='{% static "img/enamad.webp" %}'
                    alt='نماد اعتماد الکترونیکی پارس ایکس'
-                   style='cursor:pointer'
                    code='Azg2L1DFG5L285q3LiHdGufzwhK5TNID'>
             </a>
           </div>
