@@ -144,7 +144,7 @@ class GamifiedPageTests(BaseViewTest):
         html = self.get().content.decode()
         self.assertIn('۲۰ / ۱۰۰ XP', html)
         self.assertIn('۸۰ XP تا سطح ۲', html)
-        self.assertIn('سطح ۱ — تخم', html)
+        self.assertIn('سطح ۱ — سطح پایه', html)
         self.assertIn('🥚', html)
         cfg = game_config(self.get())
         self.assertEqual(cfg['profile']['xp'], 20)
