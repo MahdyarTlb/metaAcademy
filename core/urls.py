@@ -11,6 +11,7 @@ app_name = 'core'
 urlpatterns = [
     path('', views.HomeView.as_view(), name='home'),
     path('digital-twin/', views.DigitalTwinView.as_view(), name='digital_twin'),
+    path('about/', views.AboutView.as_view(), name='about'),
     path('bootcamps/', views.BootcampListView.as_view(), name='bootcamp_list'),
     path('bootcamps/<slug:slug>/', views.BootcampDetailView.as_view(), name='bootcamp_detail'),
     path('webinars/', webinar.WebinarListView.as_view(), name='webinar_list'),

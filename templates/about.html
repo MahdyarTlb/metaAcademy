@@ -1,0 +1,228 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}درباره ما — پارس ایکس{% endblock %}
+
+{% block content %}
+{# آیکن‌ها: یک‌بار تعریف می‌شوند و با <use> استفاده می‌شوند (بدون فایل اضافه) #}
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" d="M12 .5A11.5 11.5 0 0 0 .5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.76 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5Z"/></symbol>
+  <symbol id="i-linkedin" viewBox="0 0 24 24"><path fill="currentColor" d="M20.45 20.45h-3.56v-5.57c0-1.33-.03-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.34V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28ZM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13ZM7.12 20.45H3.56V9h3.56v11.45ZM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0Z"/></symbol>
+  <symbol id="i-telegram" viewBox="0 0 24 24"><path fill="currentColor" d="M9.78 15.17 9.4 20.5c.54 0 .78-.23 1.06-.5l2.55-2.44 5.28 3.87c.97.54 1.65.26 1.91-.9l3.46-16.2c.31-1.43-.52-1.99-1.47-1.64L1.86 10.6c-1.39.54-1.37 1.31-.24 1.66l5.2 1.62L18.9 6.3c.57-.35 1.09-.16.66.22l-9.78 8.65Z"/></symbol>
+  <symbol id="i-bale" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2C6.48 2 2 6.03 2 11c0 2.7 1.33 5.12 3.43 6.77L4.6 21.6a.6.6 0 0 0 .86.67l4.1-2.2c.78.15 1.6.23 2.44.23 5.52 0 10-4.03 10-9S17.52 2 12 2Zm-3.5 9.9a1.15 1.15 0 1 1 0-2.3 1.15 1.15 0 0 1 0 2.3Zm3.5 0a1.15 1.15 0 1 1 0-2.3 1.15 1.15 0 0 1 0 2.3Zm3.5 0a1.15 1.15 0 1 1 0-2.3 1.15 1.15 0 0 1 0 2.3Z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path fill="currentColor" d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.02-.24c1.12.37 2.33.57 3.57.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02l-2.2 2.2Z"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><path fill="currentColor" d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Zm0 4.2-8 5-8-5V6l8 5 8-5v2.2Z"/></symbol>
+  <symbol id="i-instagram" viewBox="0 0 24 24"><path fill="currentColor" d="M7.5 2h9A5.5 5.5 0 0 1 22 7.5v9a5.5 5.5 0 0 1-5.5 5.5h-9A5.5 5.5 0 0 1 2 16.5v-9A5.5 5.5 0 0 1 7.5 2Zm0 2A3.5 3.5 0 0 0 4 7.5v9A3.5 3.5 0 0 0 7.5 20h9a3.5 3.5 0 0 0 3.5-3.5v-9A3.5 3.5 0 0 0 16.5 4h-9ZM12 7.2a4.8 4.8 0 1 1 0 9.6 4.8 4.8 0 0 1 0-9.6Zm0 2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6Zm5.1-3.1a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2Z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m6-6-6 6 6 6"/></symbol>
+</svg>
+
+<section class="ab">
+
+  {# ───────── هیرو ───────── #}
+  <header class="ab-hero">
+    <div class="container about-x">
+      <span class="ab-eyebrow">درباره‌ی ما</span>
+      <h1 class="ab-title">ما <span class="ab-grad">پارس ایکس</span> هستیم</h1>
+      <p class="ab-lead">
+        تیمی از برنامه‌نویس‌ها و مربی‌ها که باور دارند یادگرفتن کدنویسی باید هیجان‌انگیز، بازی‌گونه و بدون ترس باشد.
+        اینجا با هم یاد می‌گیریم، پروژه می‌سازیم و رشد می‌کنیم.
+      </p>
+      <div class="ab-values">
+        <div class="ab-value"><span class="ab-value-ico" aria-hidden="true">🎮</span><b>یادگیری بازی‌گونه</b><small>گیمیفیکیشن و چالش در هر قدم</small></div>
+        <div class="ab-value"><span class="ab-value-ico" aria-hidden="true">🤖</span><b>هوش مصنوعی همراه</b><small>راهنمایی هوشمند در مسیر یادگیری</small></div>
+        <div class="ab-value"><span class="ab-value-ico" aria-hidden="true">🚀</span><b>پروژه‌محور</b><small>از اولین جلسه چیزی می‌سازید</small></div>
+      </div>
+    </div>
+  </header>
+
+  {# ───────── تیم ───────── #}
+  <section class="ab-sec" id="team" aria-labelledby="teamTitle">
+    <div class="container">
+      <div class="ab-sec-head">
+        <h2 id="teamTitle">تیم پارس ایکس</h2>
+        <p>آدم‌هایی که پشت صحنه این مسیر را می‌سازند</p>
+      </div>
+
+      <ul class="ab-team">
+        {% for m in team %}
+        <li class="ab-member" style="--i:{{ forloop.counter0 }}">
+          <span class="ab-glow" aria-hidden="true"></span>
+          <span class="ab-idx" aria-hidden="true"></span>
+          <div class="ab-photo">
+            {% if m.photo %}
+              <img src="{% static m.photo %}" alt="{{ m.name }}" width="240" height="240" loading="lazy" decoding="async">
+            {% else %}
+              <span class="ab-avatar" aria-hidden="true">{{ m.name|slice:":1" }}</span>
+            {% endif %}
+          </div>
+          <h3 class="ab-name">{{ m.name }}</h3>
+          <p class="ab-role">{{ m.role }}</p>
+          <div class="ab-social">
+            {% if m.github %}
+            <a class="ab-s-gh" href="{{ m.github }}" target="_blank" rel="noopener noreferrer" aria-label="گیت‌هاب {{ m.name }}" title="GitHub">
+              <svg width="20" height="20"><use href="#i-github"/></svg>
+            </a>
+            {% endif %}
+            {% if m.linkedin %}
+            <a class="ab-s-in" href="{{ m.linkedin }}" target="_blank" rel="noopener noreferrer" aria-label="لینکدین {{ m.name }}" title="LinkedIn">
+              <svg width="20" height="20"><use href="#i-linkedin"/></svg>
+            </a>
+            {% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+
+  {# ───────── ارتباط با ما ───────── #}
+  <section class="ab-sec ab-sec-contact" id="contact" aria-labelledby="contactTitle">
+    <div class="container">
+      <div class="ab-sec-head">
+        <h2 id="contactTitle">ارتباط با ما</h2>
+        <p>هر سؤالی داشتی، از همین راه‌ها در دسترسیم</p>
+      </div>
+
+      <div class="ab-contacts">
+        {% for c in contacts %}
+        <a class="ab-contact ab-c-{{ c.kind }}" href="{{ c.url }}"
+           {% if c.external %}target="_blank" rel="noopener noreferrer"{% endif %}>
+          <span class="ab-contact-ico"><svg width="26" height="26" aria-hidden="true"><use href="#i-{{ c.icon }}"/></svg></span>
+          <span class="ab-contact-body">
+            <small>{{ c.label }}</small>
+            <b dir="ltr">{{ c.value }}</b>
+          </span>
+          <svg class="ab-contact-arrow" width="18" height="18" aria-hidden="true"><use href="#i-arrow"/></svg>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+</section>
+
+<style>
+  .ab { --ab-line: var(--border-soft, rgba(255,255,255,.08)); overflow-x: clip; }
+  .ab h1, .ab h2, .ab h3, .ab p { margin: 0; }
+
+  /* ===== هیرو ===== */
+  .ab-hero { position: relative; padding: 72px 0 56px; text-align: center; isolation: isolate; }
+  .ab-hero::before, .ab-hero::after { content: ""; position: absolute; z-index: -1; border-radius: 50%; filter: blur(90px); opacity: .5; }
+  .ab-hero::before { width: 380px; height: 380px; top: -120px; inset-inline-start: 6%; background: var(--coral); opacity: .28; }
+  .ab-hero::after { width: 340px; height: 340px; bottom: -140px; inset-inline-end: 8%; background: var(--mint); opacity: .2; }
+  .ab-eyebrow { display: inline-block; padding: 6px 16px; border-radius: 999px; font-size: .82rem; font-weight: 800;
+                color: var(--gold); background: rgba(255, 200, 87, .1); border: 1px solid rgba(255, 200, 87, .3); }
+  .ab-title { margin: 18px 0 14px; font-size: clamp(1.9rem, 5.2vw, 3.2rem); font-weight: 900; line-height: 1.35; color: var(--text); }
+  .ab-grad { background: linear-gradient(100deg, var(--coral), var(--gold)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .ab-lead { max-width: 680px; margin: 0 auto; font-size: clamp(.95rem, 2.4vw, 1.1rem); line-height: 2; color: var(--text-muted); }
+  .about-x { display: flex; justify-content: center; align-items: center; flex-direction: column; gap: 20px; }
+
+  .ab-values { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; max-width: 860px; margin: 36px auto 0; }
+  .ab-value { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 20px 14px; border-radius: 18px;
+              background: var(--surface); border: 1px solid var(--ab-line); }
+  .ab-value-ico { font-size: 1.7rem; margin-bottom: 4px; }
+  .ab-value b { color: var(--text); font-size: .98rem; }
+  .ab-value small { color: var(--text-muted); font-size: .8rem; line-height: 1.7; }
+
+  /* ===== عنوان بخش‌ها ===== */
+  .ab-sec { padding: 56px 0; }
+  .ab-sec-head { text-align: center; margin-bottom: 36px; }
+  .ab-sec-head h2 { font-size: clamp(1.4rem, 3.6vw, 2rem); font-weight: 900; color: var(--text); position: relative; display: inline-block; padding-bottom: 12px; }
+  .ab-sec-head h2::after { content: ""; position: absolute; inset-inline: 25%; bottom: 0; height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--coral), var(--gold)); }
+  .ab-sec-head p { margin-top: 12px; color: var(--text-muted); font-size: .95rem; }
+
+  /* ===== تیم: ۷ نفر، ردیف آخر وسط‌چین ===== */
+  @property --a { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+  .ab-team { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 22px; counter-reset: m; }
+  .ab-member { counter-increment: m; position: relative; isolation: isolate; overflow: hidden;
+               flex: 0 1 calc(25% - 17px); min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center;
+               padding: 40px 18px 22px; border-radius: 26px;
+               background: linear-gradient(165deg, #2b2c55 0%, #1e1f3d 55%, #17182f 100%);
+               border: 1px solid rgba(255, 255, 255, .07);
+               box-shadow: 0 18px 40px -28px rgba(0, 0, 0, .8);
+               transition: transform .3s ease, box-shadow .3s ease;
+               animation: abUp .6s ease both; animation-delay: calc(var(--i) * 70ms); }
+  /* بنر رنگی بالای کارت */
+  .ab-member::before { content: ""; position: absolute; z-index: -1; inset: 0 0 auto 0; height: 104px;
+                       background: radial-gradient(120% 150% at 85% 0%, rgba(232, 85, 43, .55), transparent 62%),
+                                   radial-gradient(110% 140% at 8% 0%, rgba(124, 58, 237, .5), transparent 62%),
+                                   linear-gradient(180deg, rgba(255, 255, 255, .05), transparent); }
+  /* الگوی نقطه‌ای گوشه‌ی پایین */
+  .ab-member::after { content: ""; position: absolute; z-index: -1; inset-inline-start: -14px; bottom: -14px; width: 130px; height: 110px;
+                      background: radial-gradient(rgba(255, 255, 255, .11) 1.4px, transparent 1.6px) 0 0 / 12px 12px;
+                      -webkit-mask: radial-gradient(circle at 0 100%, #000, transparent 70%); mask: radial-gradient(circle at 0 100%, #000, transparent 70%); }
+  /* شماره‌ی تیمی (۱، ۲، …) */
+  .ab-idx::before { content: counter(m, persian); position: absolute; top: 12px; inset-inline-start: 16px; z-index: 3;
+                    min-width: 26px; height: 26px; padding: 0 7px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center;
+                    font-size: .78rem; font-weight: 900; color: #fff; background: rgba(0, 0, 0, .28); border: 1px solid rgba(255, 255, 255, .18); }
+  /* حاشیه‌ی درخشان هنگام هاور */
+  .ab-glow { position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none; z-index: 2;
+             background: conic-gradient(from var(--a), #e8552b, #b3173f, #7c3aed, #14b8a6, #e8552b);
+             -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+             mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask-composite: exclude;
+             opacity: 0; transition: opacity .3s ease; }
+  .ab-member:hover { transform: translateY(-8px); box-shadow: 0 30px 50px -28px rgba(232, 85, 43, .55); }
+  .ab-member:hover .ab-glow { opacity: 1; animation: abSpin 6s linear infinite; }
+  @keyframes abSpin { to { --a: 360deg; } }
+  @keyframes abUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+
+  /* حلقه‌ی عکس: رنگ‌های عمیق‌تر + فاصله‌ی تیره + درخشش نرم */
+  .ab-photo { width: 120px; height: 120px; padding: 4px; border-radius: 50%; margin-bottom: 16px; position: relative;
+              background: conic-gradient(from 200deg, #e8552b, #a3123a, #5b1561, #0f6f7a, #e8552b);
+              box-shadow: 0 0 0 6px rgba(23, 24, 47, .95), 0 16px 34px -10px rgba(232, 85, 43, .6); }
+  .ab-photo img, .ab-avatar { width: 100%; height: 100%; border-radius: 50%; display: block; object-fit: cover; border: 4px solid #17182f; background: #17182f; }
+  .ab-avatar { display: flex; align-items: center; justify-content: center; font-size: 2.8rem; font-weight: 900; color: #ff8a5c;
+               background: linear-gradient(145deg, #2b2c55, #17182f); }
+
+  .ab-name { font-size: 1.12rem; font-weight: 900; color: var(--text); }
+  .ab-role { margin-top: 10px; padding: 4px 14px; border-radius: 999px; font-size: .8rem; font-weight: 800; color: #5eead4;
+             background: rgba(20, 184, 166, .12); border: 1px solid rgba(20, 184, 166, .35); }
+  .ab-social { display: flex; gap: 10px; justify-content: center; width: 100%; margin-top: 18px; padding-top: 16px; min-height: 58px;
+               border-top: 1px dashed rgba(255, 255, 255, .12); }
+  .ab-social a { width: 42px; height: 42px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center;
+                 color: #c9c7e6; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .09);
+                 transition: color .2s ease, background .2s ease, transform .2s ease, border-color .2s ease; }
+  .ab-social a:hover { transform: translateY(-3px); }
+  .ab-s-gh:hover { color: #111; background: #fff; border-color: #fff; }
+  .ab-s-in:hover { color: #fff; background: #0a66c2; border-color: #0a66c2; }
+  .ab-social a:focus-visible, .ab-contact:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+  /* ===== ارتباط ===== */
+  .ab-sec-contact { background: linear-gradient(180deg, transparent, rgba(255, 138, 92, .05)); }
+  .ab-contacts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; max-width: 860px; margin: 0 auto; }
+  .ab-contact { --c: var(--coral); display: flex; align-items: center; gap: 16px; padding: 18px 20px; border-radius: 20px; text-decoration: none; color: inherit;
+                background: var(--surface); border: 1px solid var(--ab-line); transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; }
+  .ab-contact:hover { transform: translateY(-3px); border-color: var(--c); box-shadow: 0 18px 36px -26px var(--c); }
+  .ab-c-telegram { --c: #2aabee; } .ab-c-bale { --c: #3ccf91; } .ab-c-phone { --c: #ffc857; } .ab-c-mail { --c: #ff8a5c; } .ab-c-instagram { --c: #e1306c; }
+  .ab-contact-ico { flex: none; width: 52px; height: 52px; border-radius: 16px; display: inline-flex; align-items: center; justify-content: center;
+                    color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
+  .ab-contact-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+  .ab-contact-body small { color: var(--text-muted); font-size: .8rem; }
+  .ab-contact-body b { color: var(--text); font-size: 1rem; text-align: right; overflow-wrap: anywhere; }
+  .ab-contact-arrow { flex: none; color: var(--text-faint); transition: transform .2s ease, color .2s ease; }
+  .ab-contact:hover .ab-contact-arrow { transform: translateX(-4px); color: var(--c); }
+
+  /* ===== تبلت ===== */
+  @media (max-width: 1000px) { .ab-member { flex-basis: calc(33.333% - 15px); } }
+
+  /* ===== موبایل: هر کارت تیم در یک ردیف ===== */
+  @media (max-width: 640px) {
+    .ab-hero { padding: 48px 0 36px; }
+    .ab-values { grid-template-columns: 1fr; gap: 10px; margin-top: 26px; }
+    .ab-value { flex-direction: row; text-align: right; gap: 12px; padding: 14px 16px; }
+    .ab-value-ico { margin: 0; font-size: 1.5rem; }
+    .ab-value small { display: none; }
+    .ab-sec { padding: 40px 0; }
+    .ab-sec-head { margin-bottom: 26px; }
+    .ab-team { gap: 18px; }
+    .ab-member { flex: 0 1 100%; max-width: 380px; padding: 38px 18px 20px; }
+    .ab-contacts { grid-template-columns: 1fr; gap: 12px; }
+    .ab-contact { padding: 14px 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ab-member { animation: none; }
+    .ab-member, .ab-contact, .ab-social a { transition: none; }
+    .ab-member:hover .ab-glow { animation: none; }
+  }
+</style>
+{% endblock %}
