@@ -130,7 +130,6 @@ ABOUT_TEAM = [
         "name": " امیر نویدی",
         "role": "مشاور راهبردی",
         "photo": "img/team/doki.webp",
-        "linkedin": "https://www.linkedin.com/in/username",
     },
     {
         "name": "امیر مهدی اکبری",
