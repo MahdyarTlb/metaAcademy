@@ -2732,3 +2732,33 @@ button {
 .trust-box-light:hover img {
     filter: brightness(0) invert(78%) sepia(65%) saturate(500%) hue-rotate(350deg) brightness(104%); /* هاور: طلایی */
 }
+
+/* ── لیگچر در کد خاموش: == === != <= >= => همان‌طور که نوشته می‌شوند دیده شوند ── */
+:is(
+    code,
+    pre,
+    kbd,
+    samp,
+    .cm-editor,
+    .cm-editor *,
+    .gm-root code,
+    .gm-root pre,
+    .gm-modal code,
+    .gm-fallback-editor,
+    .gm-filename,
+    .gm-test-code,
+    .gm-mission-desc code,
+    .gm-mission-desc pre.px-code,
+    .gm-bug-line,
+    .gm-chip-piece,
+    .gm-code,
+    .gm-qz-explain code,
+    .terminal-body,
+    .mini-terminal,
+    .cell-mono
+) {
+    font-variant-ligatures: none !important;
+    font-feature-settings:
+        "liga" 0,
+        "calt" 0 !important;
+}

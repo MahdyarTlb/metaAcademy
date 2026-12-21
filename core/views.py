@@ -124,6 +124,7 @@ ABOUT_TEAM = [
         "name": "امید حسینی",
         "role": "CEDO",
         "photo": "img/team/omid.webp",
+        "linkedin": "https://www.linkedin.com/in/omid-hosseini-479601218"
 
     },
     {
@@ -172,8 +173,8 @@ ABOUT_CONTACTS = [
         "kind": "phone",
         "icon": "phone",
         "label": "شماره تماس",
-        "value": "09353460641",
-        "url": "tel:+989353460641",
+        "value": "09392810391",
+        "url": "tel:+989392810391",
         "external": False,
     },
     {
