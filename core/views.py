@@ -107,49 +107,65 @@ def home_webinars(limit=3):
 
 ABOUT_TEAM = [
     {
+        "name": "عطیه منعمی",
+        "bio": "عضو هیئت علمی دانشگاه خوارزمی",
+        "role": "استاد راهنما",
+        "photo": "img/team/ostad.webp",
+        "github": "https://github.com/Monemi",
+        "linkedin": "https://www.linkedin.com/in/atieh-monemi-3b0a4b1b9/",
+    },
+    {
         "name": "مهدیار طالبی",
-        "role": "Founder",
+        "bio": "دانشجوی مهندسی کامپیوتر دانشگاه خوارزمی",
+        "role": "بنیان گذار و تیم لیدر",
         "photo": "img/team/ax.webp",
         "github": "https://github.com/MahdyarTlb",
         "linkedin": "https://linkedin.com/in/mahdyar-tlb",
     },
     {
         "name": "امین صفری",
-        "role": "COO",
+        "bio": "دانشجوی علوم کامپیوتر دانشگاه خوارزمی",
+        "role": "مدیر مارکتینگ و عملیات",
         "photo": "img/team/ax2.webp",
         "github": "https://github.com/Amin-Safari",
         "linkedin": "https://www.linkedin.com/in/amin%D9%80safari/",
     },
     {
         "name": "امید حسینی",
-        "role": "CEDO",
+        "bio": "دانشجوی مهندسی برق دانشگاه خوارزمی",
+        "role": "مدیر آموزش",
         "photo": "img/team/omid.webp",
         "linkedin": "https://www.linkedin.com/in/omid-hosseini-479601218"
 
     },
     {
-        "name": " امیر نویدی",
-        "role": "مشاور راهبردی",
-        "photo": "img/team/doki.webp",
-    },
-    {
         "name": "امیر مهدی اکبری",
-        "role": "Technical Lead & AI",
+        "bio": "دانشجوی مهندسی کامپیوتر دانشگاه خوارزمی",
+        "role": "تکنیکال لید & AI",
         "photo": "img/team/amir.webp",
         "github": "https://github.com/amir-akbari361",
         "linkedin": "https://www.linkedin.com/in/amir-akbari361",
     },
     {
         "name": "کمیل آهنکوبی",
-        "role": "Verse manager",
+        "bio": "دانش آموخته CS50 دانشگاه هاروارد",
+        "role": "لیدر و برنامه نویس Verse ",
         "photo": "img/team/komeil.webp",
         "github": "https://github.com/Komeil-Ahankoobi",
     },
     {
         "name": "علی آرزومندی",
-        "role": "CTO",
+        "bio": "دانشجوی مهندسی کامپیوتر دانشگاه خوارزمی",
+        "role": "مدیر فنی",
         "photo": "img/team/ali.webp",
         "github": "https://github.com/Ali-Arezoomandi",
+    },
+    
+    {
+        "name": " امیر نویدی",
+        "bio": "دانشجوی پزشکی دانشگاه علوم پزشکی تهران",
+        "role": "مشاور راهبردی",
+        "photo": "img/team/doki.webp",
     },
 ]
 ABOUT_CONTACTS = [
