@@ -20,7 +20,7 @@
 
   {# ───────── هیرو ───────── #}
   <header class="ab-hero">
-    <div class="container about-x">
+    <div class="container">
       <span class="ab-eyebrow">درباره‌ی ما</span>
       <h1 class="ab-title">ما <span class="ab-grad">پارس ایکس</span> هستیم</h1>
       <p class="ab-lead">
@@ -57,18 +57,37 @@
           </div>
           <h3 class="ab-name">{{ m.name }}</h3>
           <p class="ab-role">{{ m.role }}</p>
-          <div class="ab-social">
-            {% if m.github %}
-            <a class="ab-s-gh" href="{{ m.github }}" target="_blank" rel="noopener noreferrer" aria-label="گیت‌هاب {{ m.name }}" title="GitHub">
-              <svg width="20" height="20"><use href="#i-github"/></svg>
-            </a>
-            {% endif %}
-            {% if m.linkedin %}
-            <a class="ab-s-in" href="{{ m.linkedin }}" target="_blank" rel="noopener noreferrer" aria-label="لینکدین {{ m.name }}" title="LinkedIn">
-              <svg width="20" height="20"><use href="#i-linkedin"/></svg>
-            </a>
-            {% endif %}
+          {% if m.bio or m.github or m.linkedin %}
+          <div class="ab-bio">
+            <button type="button" class="ab-toggle" aria-expanded="false" aria-controls="ab-bio-{{ forloop.counter0 }}"
+                    aria-label="نمایش اطلاعات بیشتر {{ m.name }}" data-label-open="بستن اطلاعات {{ m.name }}" data-label-closed="نمایش اطلاعات بیشتر {{ m.name }}">
+              <svg class="ab-chev" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="ab-bio-panel" id="ab-bio-{{ forloop.counter0 }}">
+              <div class="ab-bio-clip">
+                <div class="ab-bio-box">
+                  {% if m.bio %}
+                  <blockquote class="ab-bio-text">{{ m.bio }}</blockquote>
+                  {% endif %}
+                  {% if m.github or m.linkedin %}
+                  <div class="ab-social">
+                    {% if m.github %}
+                    <a class="ab-s-gh" href="{{ m.github }}" target="_blank" rel="noopener noreferrer" aria-label="گیت‌هاب {{ m.name }}" title="GitHub">
+                      <svg width="20" height="20"><use href="#i-github"/></svg>
+                    </a>
+                    {% endif %}
+                    {% if m.linkedin %}
+                    <a class="ab-s-in" href="{{ m.linkedin }}" target="_blank" rel="noopener noreferrer" aria-label="لینکدین {{ m.name }}" title="LinkedIn">
+                      <svg width="20" height="20"><use href="#i-linkedin"/></svg>
+                    </a>
+                    {% endif %}
+                  </div>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
           </div>
+          {% endif %}
         </li>
         {% endfor %}
       </ul>
@@ -115,7 +134,6 @@
   .ab-title { margin: 18px 0 14px; font-size: clamp(1.9rem, 5.2vw, 3.2rem); font-weight: 900; line-height: 1.35; color: var(--text); }
   .ab-grad { background: linear-gradient(100deg, var(--coral), var(--gold)); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .ab-lead { max-width: 680px; margin: 0 auto; font-size: clamp(.95rem, 2.4vw, 1.1rem); line-height: 2; color: var(--text-muted); }
-  .about-x { display: flex; justify-content: center; align-items: center; flex-direction: column; gap: 20px; }
 
   .ab-values { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; max-width: 860px; margin: 36px auto 0; }
   .ab-value { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 20px 14px; border-radius: 18px;
@@ -133,7 +151,7 @@
 
   /* ===== تیم: ۷ نفر، ردیف آخر وسط‌چین ===== */
   @property --a { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
-  .ab-team { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 22px; counter-reset: m; }
+  .ab-team { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 22px; counter-reset: m; }
   .ab-member { counter-increment: m; position: relative; isolation: isolate; overflow: hidden;
                flex: 0 1 calc(25% - 17px); min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center;
                padding: 40px 18px 22px; border-radius: 26px;
@@ -177,8 +195,42 @@
   .ab-name { font-size: 1.12rem; font-weight: 900; color: var(--text); }
   .ab-role { margin-top: 10px; padding: 4px 14px; border-radius: 999px; font-size: .8rem; font-weight: 800; color: #5eead4;
              background: rgba(20, 184, 166, .12); border: 1px solid rgba(20, 184, 166, .35); }
-  .ab-social { display: flex; gap: 10px; justify-content: center; width: 100%; margin-top: 18px; padding-top: 16px; min-height: 58px;
+  /* جمله‌ی معرفی (bio): آکاردئونی، پیش‌فرض بسته */
+  .ab-bio { position: relative; width: 100%; margin: 22px 0 0; display: flex; flex-direction: column; align-items: center; }
+  .ab-toggle { position: relative; z-index: 2; flex: none; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+               display: inline-flex; align-items: center; justify-content: center; color: #fff;
+               background: linear-gradient(135deg, #64e27b, #2aabee);
+               box-shadow: 0 6px 14px -6px rgba(42, 171, 238, .8), 0 0 0 4px #1e1f3d;
+               transition: transform .2s ease, box-shadow .2s ease, margin .35s ease; -webkit-tap-highlight-color: transparent; }
+  /* ناحیه‌ی لمسی بزرگ‌تر برای موبایل */
+  .ab-toggle::before { content: ""; position: absolute; inset: -8px; border-radius: 50%; }
+  /* حلقه‌ی ضربان ملایم برای جلب توجه (فقط وقتی بسته است) */
+  .ab-toggle::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+                      box-shadow: 0 0 0 0 rgba(100, 226, 123, .55); animation: abPulse 2.4s ease-out infinite; }
+  .ab-toggle[aria-expanded="true"]::after { animation: none; opacity: 0; }
+  .ab-toggle:hover { transform: scale(1.1); box-shadow: 0 8px 18px -6px rgba(42, 171, 238, .95), 0 0 0 4px #1e1f3d; }
+  .ab-toggle:active { transform: scale(.94); }
+  .ab-toggle:focus-visible { outline: 2px solid var(--gold); outline-offset: 5px; }
+  .ab-chev { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round;
+             transition: transform .35s cubic-bezier(.4, 0, .2, 1); }
+  .ab-toggle[aria-expanded="true"] .ab-chev { transform: rotate(180deg); }
+  /* وقتی باز است، دایره نصفه روی لبه‌ی کادر می‌نشیند */
+  .ab-toggle[aria-expanded="true"] { margin-bottom: -17px; }
+  @keyframes abPulse { 0% { box-shadow: 0 0 0 0 rgba(100, 226, 123, .5); } 70%, 100% { box-shadow: 0 0 0 11px rgba(100, 226, 123, 0); } }
+
+  .ab-bio-panel { display: grid; grid-template-rows: 0fr; width: 100%; visibility: hidden;
+                  transition: grid-template-rows .4s cubic-bezier(.4, 0, .2, 1), visibility 0s linear .4s; }
+  .ab-bio-clip { min-height: 0; overflow: hidden; }
+  .ab-bio-box { padding: 28px 14px 14px; border-radius: 16px; opacity: 0; transform: translateY(-6px);
+                background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .02));
+                border: 1px solid rgba(255, 255, 255, .08);
+                transition: opacity .3s ease, transform .4s ease; }
+  .ab-bio-text { margin: 0; font-size: .86rem; line-height: 2; color: #cfcde8; text-align: center; }
+  .ab-bio.is-open .ab-bio-panel { grid-template-rows: 1fr; visibility: visible; transition-delay: 0s; }
+  .ab-bio.is-open .ab-bio-box { opacity: 1; transform: none; transition-delay: .08s; }
+  .ab-social { display: flex; gap: 10px; justify-content: center; width: 100%; margin-top: 14px; padding-top: 14px;
                border-top: 1px dashed rgba(255, 255, 255, .12); }
+  .ab-bio-box > .ab-social:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
   .ab-social a { width: 42px; height: 42px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center;
                  color: #c9c7e6; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .09);
                  transition: color .2s ease, background .2s ease, transform .2s ease, border-color .2s ease; }
@@ -223,6 +275,22 @@
     .ab-member { animation: none; }
     .ab-member, .ab-contact, .ab-social a { transition: none; }
     .ab-member:hover .ab-glow { animation: none; }
+    .ab-toggle::after { animation: none; }
+    .ab-toggle, .ab-chev, .ab-bio-panel, .ab-bio-box { transition: none; }
   }
 </style>
+
+<script>
+  (function () {
+    document.addEventListener('click', function (e) {
+      var btn = e.target.closest('.ab-toggle');
+      if (!btn) return;
+      var box = btn.closest('.ab-bio');
+      var open = btn.getAttribute('aria-expanded') !== 'true';
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      btn.setAttribute('aria-label', btn.getAttribute(open ? 'data-label-open' : 'data-label-closed'));
+      box.classList.toggle('is-open', open);
+    });
+  })();
+</script>
 {% endblock %}
