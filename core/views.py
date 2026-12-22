@@ -107,8 +107,8 @@ def home_webinars(limit=3):
 
 ABOUT_TEAM = [
     {
-        "name": "عطیه منعمی",
-        "bio": "عضو هیئت علمی دانشگاه خوارزمی",
+        "name": " دکتر عطیه منعمی بیدگلی",
+        "bio": ["عضو هیئت علمی دانشکده فنی مهندسی دانشگاه خوارزمی"],
         "role": "استاد راهنما",
         "photo": "img/team/ostad.webp",
         "github": "https://github.com/Monemi",
@@ -116,7 +116,11 @@ ABOUT_TEAM = [
     },
     {
         "name": "مهدیار طالبی",
-        "bio": "دانشجوی مهندسی کامپیوتر دانشگاه خوارزمی",
+        "bio": [
+            "دانشجوی مهندسی کامپیوتر دانشگاه خوارزمی",
+            "فینالیست دو دوره‌ی پیاپی المپیک بین‌المللی \n Python/Django (۲۰۲۵ و ۲۰۲۶)",
+            "دانش‌آموخته Computer Science دانشگاه هاروارد",
+        ],
         "role": "بنیان گذار و تیم لیدر",
         "photo": "img/team/ax.webp",
         "github": "https://github.com/MahdyarTlb",
@@ -124,7 +128,7 @@ ABOUT_TEAM = [
     },
     {
         "name": "امین صفری",
-        "bio": "دانشجوی علوم کامپیوتر دانشگاه خوارزمی",
+        "bio": ["دانشجوی علوم کامپیوتر دانشگاه خوارزمی"],
         "role": "مدیر مارکتینگ و عملیات",
         "photo": "img/team/ax2.webp",
         "github": "https://github.com/Amin-Safari",
@@ -132,7 +136,7 @@ ABOUT_TEAM = [
     },
     {
         "name": "امید حسینی",
-        "bio": "دانشجوی مهندسی برق دانشگاه خوارزمی",
+        "bio": ["دانشجوی مهندسی برق دانشگاه خوارزمی"],
         "role": "مدیر آموزش",
         "photo": "img/team/omid.webp",
         "linkedin": "https://www.linkedin.com/in/omid-hosseini-479601218"
@@ -140,7 +144,7 @@ ABOUT_TEAM = [
     },
     {
         "name": "امیر مهدی اکبری",
-        "bio": "دانشجوی مهندسی کامپیوتر دانشگاه خوارزمی",
+        "bio": ["دانشجوی مهندسی کامپیوتر دانشگاه خوارزمی"],
         "role": "تکنیکال لید & AI",
         "photo": "img/team/amir.webp",
         "github": "https://github.com/amir-akbari361",
@@ -148,14 +152,22 @@ ABOUT_TEAM = [
     },
     {
         "name": "کمیل آهنکوبی",
-        "bio": "دانش آموخته CS50 دانشگاه هاروارد",
+        "bio": [
+            "دانش‌آموخته Computer Science دانشگاه هاروارد",
+            "توسعه‌دهنده وب \n (Python & React)",
+            "بازی‌ساز (Godot & Blender)",
+        ],
         "role": "لیدر و برنامه نویس Verse ",
         "photo": "img/team/komeil.webp",
         "github": "https://github.com/Komeil-Ahankoobi",
     },
     {
         "name": "علی آرزومندی",
-        "bio": "دانشجوی مهندسی کامپیوتر دانشگاه خوارزمی",
+        "bio": [
+            "دانشجوی مهندسی کامپیوتر دانشگاه خوارزمی",
+            "دانش‌آموخته Computer Science دانشگاه هاروارد",
+            "توسعه‌دهنده وب \n (Python & React)",
+        ],
         "role": "مدیر فنی",
         "photo": "img/team/ali.webp",
         "github": "https://github.com/Ali-Arezoomandi",
@@ -163,7 +175,7 @@ ABOUT_TEAM = [
     
     {
         "name": " امیر نویدی",
-        "bio": "دانشجوی پزشکی دانشگاه علوم پزشکی تهران",
+        "bio": ["دانشجوی پزشکی دانشگاه علوم پزشکی تهران"],
         "role": "مشاور راهبردی",
         "photo": "img/team/doki.webp",
     },
@@ -203,7 +215,14 @@ ABOUT_CONTACTS = [
     },
 ]
 
-
+def get_team():
+    team = []
+    for m in ABOUT_TEAM:
+        bio = m.get("bio") or []
+        if isinstance(bio, str):
+            bio = [bio]
+        team.append({**m, "bio": bio})
+    return team
 class AboutView(TemplateView):
     template_name = "about.html"
 
