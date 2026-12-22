@@ -20,17 +20,46 @@
 
   {# ───────── هیرو ───────── #}
   <header class="ab-hero">
-    <div class="container">
-      <span class="ab-eyebrow">درباره‌ی ما</span>
-      <h1 class="ab-title">ما <span class="ab-grad">پارس ایکس</span> هستیم</h1>
-      <p class="ab-lead">
-        تیمی از برنامه‌نویس‌ها و مربی‌ها که باور دارند یادگرفتن کدنویسی باید هیجان‌انگیز، بازی‌گونه و بدون ترس باشد.
-        اینجا با هم یاد می‌گیریم، پروژه می‌سازیم و رشد می‌کنیم.
-      </p>
-      <div class="ab-values">
-        <div class="ab-value"><span class="ab-value-ico" aria-hidden="true">🎮</span><b>یادگیری بازی‌گونه</b><small>گیمیفیکیشن و چالش در هر قدم</small></div>
-        <div class="ab-value"><span class="ab-value-ico" aria-hidden="true">🤖</span><b>هوش مصنوعی همراه</b><small>راهنمایی هوشمند در مسیر یادگیری</small></div>
-        <div class="ab-value"><span class="ab-value-ico" aria-hidden="true">🚀</span><b>پروژه‌محور</b><small>از اولین جلسه چیزی می‌سازید</small></div>
+    <div class="container about-cont">
+      <span class="ab-eyebrow">درباره‌ی پارس ایکس</span>
+      <h1 class="ab-title">عصر بعدی، <span class="ab-grad">با ما آغاز می‌شود.</span></h1>
+
+      <div class="ab-manifesto">
+        <p class="ab-big">ما در پارس ایکس باور داریم آینده رو نباید فقط تماشا کرد؛ <strong class="ab-grad">باید ساختش!</strong></p>
+        <p class="ab-lead">
+          برای همین، اومدیم تا یادگیری فناوری رو از یک مسیر تکراری و خسته‌کننده به تجربه‌ای هیجان‌انگیز، تعاملی و الهام‌بخش تبدیل کنیم.
+          اینجا یاد می‌گیریم، تجربه می‌کنیم، بازی می‌کنیم و با ساختن پروژه‌های واقعی، قدم‌به‌قدم توانایی‌هامون رو به واقعیت تبدیل می‌کنیم.
+        </p>
+      </div>
+
+      <h2 class="ab-sub">ما به چی باور داریم؟</h2>
+      <ul class="ab-beliefs">
+        <li class="ab-belief" style="--c: var(--coral)">
+          <span class="ab-belief-ico" aria-hidden="true">🎮</span>
+          <h3>یادگیری با هیجان</h3>
+          <p>تجربه‌ای فراتر از کلاس و ویدئو.</p>
+        </li>
+        <li class="ab-belief" style="--c: var(--gold)">
+          <span class="ab-belief-ico" aria-hidden="true">🚀</span>
+          <h3>ساختن به‌جای تماشا کردن</h3>
+          <p>تبدیل دانش به مهارت واقعی.</p>
+        </li>
+        <li class="ab-belief" style="--c: var(--mint)">
+          <span class="ab-belief-ico" aria-hidden="true">🌱</span>
+          <h3>رشد بی‌وقفه</h3>
+          <p>هر قدم، شروع یک توانایی جدیده.</p>
+        </li>
+        <li class="ab-belief" style="--c: #2aabee">
+          <span class="ab-belief-ico" aria-hidden="true">🤝</span>
+          <h3>قدرت با هم بودن</h3>
+          <p>پیشرفت در کنار یک جامعه هم‌مسیر.</p>
+        </li>
+      </ul>
+
+      <div class="ab-people">
+        <h2 class="ab-sub">آدم‌هایی که پارس ایکس رو می‌سازن</h2>
+        <p>ما تیمی از برنامه‌نویس‌ها، مربی‌ها و آدم‌های خلاق هستیم که به یک ایده مشترک باور داریم: دنیای فناوری برای همه کسانیه که جرئت شروع کردن و ساختن دارن.</p>
+        <p class="ab-closing"><span class="ab-grad">پارس ایکس؛ اینجا آینده فقط یک ایده نیست، چیزیه که با هم می‌سازیمش.</span></p>
       </div>
     </div>
   </header>
@@ -67,7 +96,11 @@
               <div class="ab-bio-clip">
                 <div class="ab-bio-box">
                   {% if m.bio %}
-                  <blockquote class="ab-bio-text">{{ m.bio }}</blockquote>
+                  <ul class="ab-bio-list">
+                    {% for line in m.bio %}
+                    <li>{{ line }}</li>
+                    {% endfor %}
+                  </ul>
                   {% endif %}
                   {% if m.github or m.linkedin %}
                   <div class="ab-social">
@@ -124,23 +157,52 @@
   .ab { --ab-line: var(--border-soft, rgba(255,255,255,.08)); overflow-x: clip; }
   .ab h1, .ab h2, .ab h3, .ab p { margin: 0; }
 
+  .about-cont { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem;}
+
   /* ===== هیرو ===== */
   .ab-hero { position: relative; padding: 72px 0 56px; text-align: center; isolation: isolate; }
-  .ab-hero::before, .ab-hero::after { content: ""; position: absolute; z-index: -1; border-radius: 50%; filter: blur(90px); opacity: .5; }
-  .ab-hero::before { width: 380px; height: 380px; top: -120px; inset-inline-start: 6%; background: var(--coral); opacity: .28; }
-  .ab-hero::after { width: 340px; height: 340px; bottom: -140px; inset-inline-end: 8%; background: var(--mint); opacity: .2; }
+  .ab-hero::before, .ab-hero::after { content: ""; position: absolute; z-index: -1; border-radius: 50%; pointer-events: none;
+                                      background: radial-gradient(closest-side, var(--c1), transparent); }
+  .ab-hero::before { --c1: var(--coral); width: 560px; height: 560px; top: -220px; inset-inline-start: -4%; opacity: .26; }
+  .ab-hero::after { --c1: var(--mint); width: 520px; height: 520px; bottom: -80px; inset-inline-end: -4%; opacity: .16; }
   .ab-eyebrow { display: inline-block; padding: 6px 16px; border-radius: 999px; font-size: .82rem; font-weight: 800;
                 color: var(--gold); background: rgba(255, 200, 87, .1); border: 1px solid rgba(255, 200, 87, .3); }
-  .ab-title { margin: 18px 0 14px; font-size: clamp(1.9rem, 5.2vw, 3.2rem); font-weight: 900; line-height: 1.35; color: var(--text); }
+  .ab-title { margin: 18px 0 22px; font-size: clamp(2rem, 6.4vw, 3.8rem); font-weight: 900; line-height: 1.3; color: var(--text); }
   .ab-grad { background: linear-gradient(100deg, var(--coral), var(--gold)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .ab-lead { max-width: 680px; margin: 0 auto; font-size: clamp(.95rem, 2.4vw, 1.1rem); line-height: 2; color: var(--text-muted); }
+  .ab-manifesto { max-width: 760px; margin: 0 auto; }
+  .ab-big { font-size: clamp(1.1rem, 3.2vw, 1.5rem); font-weight: 800; line-height: 1.9; color: var(--text); }
+  .ab-lead { max-width: 680px; margin: 14px auto 0; font-size: clamp(.95rem, 2.4vw, 1.08rem); line-height: 2; color: var(--text-muted); }
+  .ab-eyebrow, .ab-title, .ab-manifesto { animation: abUp .6s ease both; }
+  .ab-title { animation-delay: .08s; }
+  .ab-manifesto { animation-delay: .16s; }
 
-  .ab-values { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; max-width: 860px; margin: 36px auto 0; }
-  .ab-value { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 20px 14px; border-radius: 18px;
-              background: var(--surface); border: 1px solid var(--ab-line); }
-  .ab-value-ico { font-size: 1.7rem; margin-bottom: 4px; }
-  .ab-value b { color: var(--text); font-size: .98rem; }
-  .ab-value small { color: var(--text-muted); font-size: .8rem; line-height: 1.7; }
+  /* عنوان‌های فرعی با خط‌های تزئینی دو طرف */
+  .ab-sub { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 56px 0 22px; font-size: clamp(1.2rem, 3.4vw, 1.6rem); font-weight: 900; color: var(--text); }
+  .ab-sub::before, .ab-sub::after { content: ""; flex: 0 1 64px; height: 2px; border-radius: 2px; }
+  .ab-sub::before { background: linear-gradient(to right, transparent, var(--gold)); }
+  .ab-sub::after { background: linear-gradient(to left, transparent, var(--gold)); }
+
+  /* باورها */
+  .ab-beliefs { list-style: none; margin: 0 auto; padding: 0; max-width: 1020px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .ab-belief { --c: var(--coral); position: relative; overflow: hidden; padding: 26px 16px 22px; border-radius: 20px; text-align: center;
+               background: var(--surface); border: 1px solid var(--ab-line); transition: transform .25s ease, border-color .25s ease; }
+  .ab-belief::before { content: ""; position: absolute; inset-inline: 0; top: 0; height: 3px; background: var(--c); }
+  .ab-belief::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .13;
+                      background: radial-gradient(circle at 50% 0, var(--c), transparent 70%); }
+  .ab-belief-ico { position: relative; z-index: 1; display: inline-grid; place-items: center; width: 56px; height: 56px; margin-bottom: 14px;
+                   border-radius: 16px; font-size: 1.7rem; background: rgba(255, 255, 255, .06); border: 1px solid var(--ab-line); }
+  .ab-belief h3 { position: relative; z-index: 1; margin-bottom: 6px; font-size: 1rem; font-weight: 900; color: var(--text); }
+  .ab-belief p { position: relative; z-index: 1; font-size: .86rem; line-height: 1.8; color: var(--text-muted); }
+  @media (hover: hover) and (pointer: fine) { .ab-belief:hover { transform: translateY(-4px); border-color: var(--c); } }
+
+  /* درباره‌ی آدم‌ها */
+  .ab-people { position: relative; max-width: 760px; margin: 56px auto 0; padding: 30px 24px 26px; border-radius: 24px;
+               background: var(--surface); border: 1px solid var(--ab-line); }
+  .ab-people::before { content: ""; position: absolute; top: -1px; inset-inline: 22%; height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--coral), var(--gold), var(--mint)); }
+  .ab-people .ab-sub { margin: 0 0 14px; font-size: clamp(1.1rem, 3vw, 1.35rem); }
+  .ab-people p { font-size: .98rem; line-height: 2.05; color: var(--text-muted); }
+  .ab-people .ab-closing { margin-top: 18px; padding-top: 18px; border-top: 1px dashed rgba(255, 255, 255, .14);
+                           font-size: clamp(1rem, 2.8vw, 1.2rem); font-weight: 900; line-height: 1.9; }
 
   /* ===== عنوان بخش‌ها ===== */
   .ab-sec { padding: 56px 0; }
@@ -179,8 +241,10 @@
              -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
              mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask-composite: exclude;
              opacity: 0; transition: opacity .3s ease; }
-  .ab-member:hover { transform: translateY(-8px); box-shadow: 0 30px 50px -28px rgba(232, 85, 43, .55); }
-  .ab-member:hover .ab-glow { opacity: 1; animation: abSpin 6s linear infinite; }
+  @media (hover: hover) and (pointer: fine) {
+    .ab-member:hover { transform: translateY(-8px); box-shadow: 0 30px 50px -28px rgba(232, 85, 43, .55); }
+    .ab-member:hover .ab-glow { opacity: 1; animation: abSpin 6s linear infinite; }
+  }
   @keyframes abSpin { to { --a: 360deg; } }
   @keyframes abUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 
@@ -201,33 +265,33 @@
                display: inline-flex; align-items: center; justify-content: center; color: #fff;
                background: linear-gradient(135deg, #64e27b, #2aabee);
                box-shadow: 0 6px 14px -6px rgba(42, 171, 238, .8), 0 0 0 4px #1e1f3d;
-               transition: transform .2s ease, box-shadow .2s ease, margin .35s ease; -webkit-tap-highlight-color: transparent; }
+               transition: transform .2s ease, margin .3s ease; -webkit-tap-highlight-color: transparent; }
   /* ناحیه‌ی لمسی بزرگ‌تر برای موبایل */
   .ab-toggle::before { content: ""; position: absolute; inset: -8px; border-radius: 50%; }
-  /* حلقه‌ی ضربان ملایم برای جلب توجه (فقط وقتی بسته است) */
-  .ab-toggle::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
-                      box-shadow: 0 0 0 0 rgba(100, 226, 123, .55); animation: abPulse 2.4s ease-out infinite; }
-  .ab-toggle[aria-expanded="true"]::after { animation: none; opacity: 0; }
-  .ab-toggle:hover { transform: scale(1.1); box-shadow: 0 8px 18px -6px rgba(42, 171, 238, .95), 0 0 0 4px #1e1f3d; }
+  @media (hover: hover) and (pointer: fine) { .ab-toggle:hover { transform: scale(1.1); } }
   .ab-toggle:active { transform: scale(.94); }
   .ab-toggle:focus-visible { outline: 2px solid var(--gold); outline-offset: 5px; }
   .ab-chev { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round;
-             transition: transform .35s cubic-bezier(.4, 0, .2, 1); }
+             transition: transform .3s cubic-bezier(.3, 0, .2, 1); }
   .ab-toggle[aria-expanded="true"] .ab-chev { transform: rotate(180deg); }
   /* وقتی باز است، دایره نصفه روی لبه‌ی کادر می‌نشیند */
   .ab-toggle[aria-expanded="true"] { margin-bottom: -17px; }
-  @keyframes abPulse { 0% { box-shadow: 0 0 0 0 rgba(100, 226, 123, .5); } 70%, 100% { box-shadow: 0 0 0 11px rgba(100, 226, 123, 0); } }
+  .ab-bio { contain: layout style; }
 
   .ab-bio-panel { display: grid; grid-template-rows: 0fr; width: 100%; visibility: hidden;
-                  transition: grid-template-rows .4s cubic-bezier(.4, 0, .2, 1), visibility 0s linear .4s; }
-  .ab-bio-clip { min-height: 0; overflow: hidden; }
+                  transition: grid-template-rows .3s cubic-bezier(.3, 0, .2, 1), visibility 0s linear .3s; }
+  .ab-bio-clip { min-height: 0; overflow: hidden; contain: layout paint; }
   .ab-bio-box { padding: 28px 14px 14px; border-radius: 16px; opacity: 0; transform: translateY(-6px);
                 background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .02));
                 border: 1px solid rgba(255, 255, 255, .08);
-                transition: opacity .3s ease, transform .4s ease; }
-  .ab-bio-text { margin: 0; font-size: .86rem; line-height: 2; color: #cfcde8; text-align: center; }
+                transition: opacity .25s ease, transform .3s ease; }
+  .ab-bio-list { list-style: none; margin: 0; padding: 0; text-align: start; }
+  .ab-bio-list li { position: relative; padding-inline-start: 20px; font-size: .86rem; line-height: 1.9; color: #cfcde8; white-space: pre-line; }
+  .ab-bio-list li + li { margin-top: 8px; }
+  .ab-bio-list li::before { content: ""; position: absolute; inset-inline-start: 2px; top: .95em; width: 7px; height: 7px; margin-top: -3.5px;
+                            border-radius: 50%; background: linear-gradient(135deg, #64e27b, #2aabee); }
   .ab-bio.is-open .ab-bio-panel { grid-template-rows: 1fr; visibility: visible; transition-delay: 0s; }
-  .ab-bio.is-open .ab-bio-box { opacity: 1; transform: none; transition-delay: .08s; }
+  .ab-bio.is-open .ab-bio-box { opacity: 1; transform: none; transition-delay: .05s; }
   .ab-social { display: flex; gap: 10px; justify-content: center; width: 100%; margin-top: 14px; padding-top: 14px;
                border-top: 1px dashed rgba(255, 255, 255, .12); }
   .ab-bio-box > .ab-social:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
@@ -256,14 +320,18 @@
 
   /* ===== تبلت ===== */
   @media (max-width: 1000px) { .ab-member { flex-basis: calc(33.333% - 15px); } }
+  @media (max-width: 900px) { .ab-beliefs { grid-template-columns: repeat(2, 1fr); } }
 
   /* ===== موبایل: هر کارت تیم در یک ردیف ===== */
   @media (max-width: 640px) {
     .ab-hero { padding: 48px 0 36px; }
-    .ab-values { grid-template-columns: 1fr; gap: 10px; margin-top: 26px; }
-    .ab-value { flex-direction: row; text-align: right; gap: 12px; padding: 14px 16px; }
-    .ab-value-ico { margin: 0; font-size: 1.5rem; }
-    .ab-value small { display: none; }
+    .ab-sub { margin-top: 40px; }
+    .ab-beliefs { grid-template-columns: 1fr; gap: 10px; }
+    .ab-belief { display: grid; grid-template-columns: 48px 1fr; column-gap: 14px; align-items: center; padding: 14px 16px; text-align: start; }
+    .ab-belief-ico { grid-row: span 2; width: 48px; height: 48px; margin: 0; font-size: 1.45rem; }
+    .ab-belief h3 { margin: 0; align-self: end; }
+    .ab-belief p { align-self: start; }
+    .ab-people { margin-top: 40px; padding: 26px 18px 22px; }
     .ab-sec { padding: 40px 0; }
     .ab-sec-head { margin-bottom: 26px; }
     .ab-team { gap: 18px; }
@@ -272,10 +340,10 @@
     .ab-contact { padding: 14px 16px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .ab-member { animation: none; }
+    .ab-member, .ab-eyebrow, .ab-title, .ab-manifesto { animation: none; }
+    .ab-belief { transition: none; }
     .ab-member, .ab-contact, .ab-social a { transition: none; }
     .ab-member:hover .ab-glow { animation: none; }
-    .ab-toggle::after { animation: none; }
     .ab-toggle, .ab-chev, .ab-bio-panel, .ab-bio-box { transition: none; }
   }
 </style>
