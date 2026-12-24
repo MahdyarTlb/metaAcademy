@@ -66,7 +66,10 @@
               <div class="wd-speaker-body">
                 <h3>{{ sp.name }}</h3>
                 {% if sp.title %}<p class="role">{{ sp.title }}</p>{% endif %}
-                {% if sp.bio %}<p class="bio">{{ sp.bio }}</p>{% endif %}
+                {% if sp.bio %}
+                  <p class="bio">{{ sp.bio }}</p>
+                  <button type="button" class="wd-bio-more" aria-haspopup="dialog" aria-label="نمایش بیشتر درباره‌ی {{ sp.name }}" hidden>نمایش بیشتر</button>
+                {% endif %}
               </div>
             </article>
           {% endfor %}
@@ -239,8 +242,50 @@
   {% endif %}
 </section>
 
+{# مدال معرفی کامل استاد (یکی برای همه؛ با جاوااسکریپت پر می‌شود) #}
+<dialog class="wd-bio-modal" aria-labelledby="wdBioName">
+  <div class="wd-bio-box">
+    <header class="wd-bio-head">
+      <div class="wd-speaker-photo" data-bio-photo aria-hidden="true"></div>
+      <div class="wd-bio-who">
+        <h3 id="wdBioName"></h3>
+        <p data-bio-role></p>
+      </div>
+      <button type="button" class="wd-bio-close" aria-label="بستن">✕</button>
+    </header>
+    <div class="wd-bio-text" tabindex="0"></div>
+  </div>
+</dialog>
+
 <script>
 (function () {
+  // معرفی اساتید: یک خط در کارت، متن کامل در مدال
+  var modal = document.querySelector('.wd-bio-modal');
+  if (modal && modal.showModal) {
+    var text = modal.querySelector('.wd-bio-text');
+    document.querySelectorAll('.wd-speaker').forEach(function (card) {
+      var bio = card.querySelector('.bio'), more = card.querySelector('.wd-bio-more');
+      if (!bio) return;
+      bio.classList.add('is-clamped');
+      // دکمه فقط وقتی متن در یک خط جا نشده باشد (با تغییر عرض صفحه دوباره بررسی می‌شود)
+      var check = function () { more.hidden = bio.scrollHeight <= bio.clientHeight + 1; };
+      if (window.ResizeObserver) new ResizeObserver(check).observe(bio); else check();
+      more.addEventListener('click', function () {
+        var role = card.querySelector('.role');
+        modal.querySelector('#wdBioName').textContent = card.querySelector('h3').textContent;
+        modal.querySelector('[data-bio-role]').textContent = role ? role.textContent : '';
+        modal.querySelector('[data-bio-photo]').innerHTML = card.querySelector('.wd-speaker-photo').innerHTML;
+        text.textContent = bio.textContent.trim();
+        document.documentElement.style.overflow = 'hidden';
+        modal.showModal();
+        text.scrollTop = 0;
+      });
+    });
+    modal.querySelector('.wd-bio-close').addEventListener('click', function () { modal.close(); });
+    // کلیک روی پس‌زمینه‌ی تیره
+    modal.addEventListener('click', function (e) { if (e.target === modal) modal.close(); });
+    modal.addEventListener('close', function () { document.documentElement.style.overflow = ''; });
+  }
   // شمارش معکوس تا شروع
   var cd = document.querySelector('.wd-countdown');
   if (cd) {
