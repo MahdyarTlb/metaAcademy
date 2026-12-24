@@ -112,7 +112,7 @@ ABOUT_TEAM = [
         "role": "استاد راهنما",
         "photo": "img/team/ostad.webp",
         "github": "https://github.com/Monemi",
-        "linkedin": "https://www.linkedin.com/in/atieh-monemi-3b0a4b1b9/",
+        "linkedin": "https://www.linkedin.com/in/atieh-monemi-bidgoli-14367840",
     },
     {
         "name": "مهدیار طالبی",
@@ -165,7 +165,6 @@ ABOUT_TEAM = [
         "name": "علی آرزومندی",
         "bio": [
             "دانشجوی مهندسی کامپیوتر دانشگاه خوارزمی",
-            "دانش‌آموخته Computer Science دانشگاه هاروارد",
             "توسعه‌دهنده وب \n (Python & React)",
         ],
         "role": "مدیر فنی",
