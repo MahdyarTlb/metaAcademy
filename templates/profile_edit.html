@@ -59,8 +59,7 @@
           <div class="profile-field">
             <label for="{{ form.national_code.id_for_label }}">کد ملی</label>
             {{ form.national_code }}
-            {% if form.national_code.errors %}<div class="profile-error">{{ form.national_code.errors.0 }}</div>{% endif
-            %}
+            {% if form.national_code.errors %}<div class="profile-error">{{ form.national_code.errors.0 }}</div>{% endif %}
             <small class="profile-hint">برای صدور مدرک معتبر الزامی است.</small>
           </div>
 
