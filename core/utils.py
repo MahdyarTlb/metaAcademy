@@ -1,4 +1,4 @@
-from PIL import Image, ImageDraw, ImageFont, ImageMath
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 from django.conf import settings
 from io import BytesIO
 from django.core.files.base import ContentFile
@@ -151,20 +151,15 @@ def remove_white_background(image, threshold=240, opacity=0.5):
     if image.mode != 'RGBA':
         image = image.convert('RGBA')
     
-    # دریافت دادهها
-    datas = image.getdata()
-    new_data = []
-    
-    for item in datas:
-        # اگر رنگ نزدیک به سفید بود، شفاف کن
-        if item[0] > threshold and item[1] > threshold and item[2] > threshold:
-            new_data.append((255, 255, 255, 0))  # شفاف کامل
-        else:
-            new_alpha = int(item[3] * opacity)  # کاهش opacity
-            new_data.append((item[0], item[1], item[2], new_alpha))
-    
-    image.putdata(new_data)
-    return image
+    # همان منطق قبلی، ولی با عملیات خود Pillow به‌جای حلقه‌ی پایتون روی تک‌تک پیکسل‌ها
+    r, g, b, a = image.split()
+    darkest = ImageChops.darker(ImageChops.darker(r, g), b)
+    white = darkest.point(lambda v: 255 if v > threshold else 0)
+    alpha = a.point(lambda v: int(v * opacity))
+    alpha.paste(0, mask=white)
+    rgb = Image.merge('RGB', (r, g, b))
+    rgb.paste((255, 255, 255), mask=white)
+    return Image.merge('RGBA', (*rgb.split(), alpha))
 
 def preview_signature_on_template(signature_image_path, template_path='static/img/certificate_template.webp'):
     """

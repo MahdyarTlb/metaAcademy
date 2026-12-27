@@ -120,7 +120,7 @@ class WebinarAdmin(admin.ModelAdmin):
     ]
 
     def get_queryset(self, request):
-        return super().get_queryset(request).prefetch_related('speakers')
+        return Webinar.with_seats(super().get_queryset(request).prefetch_related('speakers'))
 
     def save_model(self, request, obj, form, change):
         status, res = resolve_coordinates(obj, form.changed_data)

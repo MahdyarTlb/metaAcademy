@@ -10,65 +10,94 @@
 
     {# ---------- فرم ورود ---------- #}
     {% if found is None %}
-      <div class="check-form-wrap">
-        <div class="check-form-snake">
-          <img src="{% static 'img/snake.webp' %}" alt="مار فانتزی پارس ایکس" loading="lazy">
-        </div>
-
-        <h1 style="font-size: 1.5rem; font-weight: 800; margin-bottom: 8px;">
-          ورود به پارس ایکس
-        </h1>
-        <p style="color: var(--text-muted); margin-bottom: 20px; font-size: 1rem; line-height: 1.7;">
-          شماره موبایل یا ایمیل خود را وارد کنید تا وارد پنل کاربری شوید.
-        </p>
-
-        <form method="post" action="" class="check-form">
-          {% csrf_token %}
-          <div class="check-field">
-            {{ form.identifier }}
-            <input type="hidden" name="next" value="{{ next }}">
-            <button type="submit" class="btn btn-primary check-submit-btn">
-              🔍 بررسی
-            </button>
-          </div>
-          {% if form.errors %}
-            <div class="check-error-msg">{{ form.errors }}</div>
-          {% endif %}
-        </form>
-
-        <p style="margin-top: 24px; font-size: .88rem; color: var(--text-muted);">
-          هنوز حساب نداری؟
-          <a href="{% url 'core:register' %}{% if next %}?next={{ next }}{% endif %}"
-             style="color: var(--coral); font-weight: 700; text-decoration: none;">
-            ثبت‌نام کن
-          </a>
-        </p>
+    <div class="check-form-wrap">
+      <div class="check-form-snake">
+        <img src="{% static 'img/snake.webp' %}" alt="مار فانتزی پارس ایکس" loading="lazy">
       </div>
+
+      <h1 style="font-size: 1.5rem; font-weight: 800; margin-bottom: 8px;">
+        ورود به پارس ایکس
+      </h1>
+      <p style="color: var(--text-muted); margin-bottom: 20px; font-size: 1rem; line-height: 1.7;">
+        شماره موبایل یا ایمیل خود را وارد کنید تا وارد پنل کاربری شوید.
+      </p>
+
+      <form method="post" action="" class="check-form">
+        {% csrf_token %}
+        <div class="check-field">
+          {{ form.identifier }}
+          <input type="hidden" name="next" value="{{ next }}">
+          <button type="submit" class="btn btn-primary check-submit-btn">
+            🔍 بررسی
+          </button>
+        </div>
+        {% if form.identifier.errors %}
+        <div class="check-error-msg">{{ form.identifier.errors }}</div>
+        {% endif %}
+      </form>
+
+      <p style="margin-top: 24px; font-size: .88rem; color: var(--text-muted);">
+        هنوز حساب نداری؟
+        <a href="{% url 'core:register' %}{% if next %}?next={{ next }}{% endif %}"
+          style="color: var(--coral); font-weight: 700; text-decoration: none;">
+          ثبت‌نام کن
+        </a>
+      </p>
+    </div>
     {% endif %}
 
     {# ---------- خطا (fallback) ---------- #}
     {% if found is False %}
-      <div class="check-card check-error-card">
-        <div class="status-badge status-error">🔍 حسابی پیدا نشد</div>
-        <p style="color: var(--text); font-size: 1.05rem; margin-bottom: 6px;">
-          {{ error|default:"شماره یا ایمیلی که وارد کردید در سامانه وجود ندارد." }}
-        </p>
-        <p class="check-error-hint">
-          اگه برای اولین باره که می‌خوای وارد بشی، کافیه یه حساب بسازی.
-        </p>
-        <div style="display: flex; gap: 10px; justify-content: center; margin-top: 16px; flex-wrap: wrap;">
-          <a href="{% url 'core:register' %}{% if next %}?next={{ next }}{% endif %}"
-             class="btn btn-primary">
-            🚀 ساخت حساب جدید
-          </a>
-          <a href="{% url 'core:check_view' %}" class="btn btn-ghost">
-            🔄 دوباره امتحان کنید
-          </a>
-        </div>
+    <div class="check-card check-error-card">
+      <div class="status-badge status-error">🔍 حسابی پیدا نشد</div>
+      <p style="color: var(--text); font-size: 1.05rem; margin-bottom: 6px;">
+        {{ error|default:"شماره یا ایمیلی که وارد کردید در سامانه وجود ندارد." }}
+      </p>
+      <p class="check-error-hint">
+        اگه برای اولین باره که می‌خوای وارد بشی، کافیه یه حساب بسازی.
+      </p>
+      <div style="display: flex; gap: 10px; justify-content: center; margin-top: 16px; flex-wrap: wrap;">
+        <a href="{% url 'core:register' %}{% if next %}?next={{ next }}{% endif %}" class="btn btn-primary">
+          🚀 ساخت حساب جدید
+        </a>
+        <a href="{% url 'core:check_view' %}" class="btn btn-ghost">
+          🔄 دوباره امتحان کنید
+        </a>
       </div>
+    </div>
     {% endif %}
 
   </div>
 </section>
+
+<script>
+  (function () {
+    const input = document.getElementById('id_identifier');
+    if (!input) return;
+
+    function validate() {
+      const value = input.value.trim();
+      const isEmail = value.includes('@') || /^[A-Za-z]/.test(value);
+      const isPhone = !isEmail && /^(09|۰۹)/.test(value);
+      let message = '';
+
+      input.maxLength = isPhone ? 11 : 254;
+
+      if (value && isEmail) {
+        if (!/^[A-Za-z0-9._%+-]+@gmail\.com$/i.test(value)) {
+          message = 'ایمیل باید به شکل example@gmail.com باشد';
+        }
+      } else if (value && !/^(09|۰۹)[0-9۰-۹]{9}$/.test(value)) {
+        message = 'شماره ۱۱ رقمی که با 09 شروع می‌شود';
+      }
+
+      input.setCustomValidity(message);
+    }
+
+    input.required = true;
+    input.addEventListener('input', validate);
+    validate();
+  })();
+</script>
 
 {% endblock %}

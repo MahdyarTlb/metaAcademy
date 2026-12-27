@@ -311,7 +311,7 @@ class GameQuizView(GameAPIMixin, View):
         session = self.open_session(number)
         enrollment = request.enrollment
         questions = g.select_quiz_questions(enrollment, session)
-        state = g.quiz_state(enrollment, session)
+        state = g.quiz_state(enrollment, session, questions=questions)
         done = {q['id']: q['done'] for q in state['questions']}
         items = []
         for q in questions:

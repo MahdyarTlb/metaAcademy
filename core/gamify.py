@@ -158,27 +158,33 @@ def _apply_speed(score, speed):
     return max(MIN_PASS_SCORE, score * (1.0 - SPEED_MASTERY_WEIGHT * (1.0 - speed)))
 
 
+def _first_success_samples(enrollment):
+    """(زمان، امتیاز سرعت) برای اولین حل درست هر سوال و مأموریت؛ فقط ستون‌های لازم خوانده می‌شوند."""
+    samples = []
+    sources = (
+        (QuizAttempt.objects.filter(enrollment=enrollment, correct=True, duration_sec__gt=0),
+         'question_id', 'question__difficulty', SPEED_EXPECTED_QUIZ),
+        (ChallengeAttempt.objects.filter(enrollment=enrollment, passed=True, duration_sec__gt=0),
+         'challenge_id', 'challenge__difficulty', SPEED_EXPECTED_CHALLENGE),
+    )
+    for attempts, item_field, difficulty_field, expected in sources:
+        seen = set()
+        rows = attempts.order_by('created_at', 'id').values_list(
+            item_field, 'created_at', 'duration_sec', difficulty_field)
+        for item_id, created_at, duration, difficulty in rows:
+            if item_id in seen:
+                continue
+            seen.add(item_id)
+            samples.append((created_at, speed_score(duration, difficulty, expected)))
+    return samples
+
+
 def speed_profile(enrollment):
     """
     میانگین سرعت دانشجو روی آخرین حل‌های درست (کوییز + مأموریت).
     فقط «اولین حل درست» هر سوال/مأموریت حساب می‌شه تا تکرار، آمار رو خراب نکنه.
     """
-    samples = []   # (زمان, امتیاز)
-    seen = set()
-    for a in (QuizAttempt.objects.filter(enrollment=enrollment, correct=True, duration_sec__gt=0)
-              .select_related('question').order_by('created_at', 'id')):
-        if ('q', a.question_id) in seen:
-            continue
-        seen.add(('q', a.question_id))
-        samples.append((a.created_at, speed_score(a.duration_sec, a.question.difficulty,
-                                                 SPEED_EXPECTED_QUIZ)))
-    for a in (ChallengeAttempt.objects.filter(enrollment=enrollment, passed=True, duration_sec__gt=0)
-              .select_related('challenge').order_by('created_at', 'id')):
-        if ('c', a.challenge_id) in seen:
-            continue
-        seen.add(('c', a.challenge_id))
-        samples.append((a.created_at, speed_score(a.duration_sec, a.challenge.difficulty,
-                                                 SPEED_EXPECTED_CHALLENGE)))
+    samples = _first_success_samples(enrollment)
     samples.sort(key=lambda x: x[0])
     recent = [sc for _, sc in samples[-SPEED_WINDOW:] if sc is not None]
     if len(recent) < SPEED_MIN_SAMPLES:
@@ -569,57 +575,67 @@ def grade_answer(question, answer):
     raise InvalidAnswer('نوع سوال ناشناخته است.')
 
 
-def session_stages_completed(enrollment, session):
-    """Return whether the required mission and quick-quiz stages are complete.
-
-    Video and the learning twin are intentionally not part of the gate. A stage
-    with no active items is treated as having nothing to complete.
+def _completed_sessions(enrollment, sessions):
     """
-    active_challenge_ids = set(
-        Challenge.objects.filter(session=session, is_active=True)
-        .values_list('id', flat=True)
-    )
-    if active_challenge_ids:
-        solved_challenge_ids = set(
-            ChallengeAttempt.objects.filter(
-                enrollment=enrollment, challenge_id__in=active_challenge_ids,
-                passed=True,
-            ).values_list('challenge_id', flat=True).distinct()
-        )
-        if not active_challenge_ids.issubset(solved_challenge_ids):
-            return False
+    شناسه‌ی جلسه‌هایی که مأموریت‌ها و کوییزشان کامل شده.
+    برای هر تعداد جلسه فقط ۴ کوئری می‌زند (نه چند کوئری برای هر جلسه).
+    ویدیو و همزاد جزو شرط نیستند؛ مرحله‌ای که آیتم فعالی ندارد کامل حساب می‌شود.
+    """
+    sessions = list(sessions)
+    ids = [s.id for s in sessions]
+    if not ids:
+        return set()
 
-    active_question_ids = list(
-        QuizQuestion.objects.filter(session=session, is_active=True)
-        .values_list('id', flat=True)
-    )
-    required_quiz_count = min(session.quiz_count, len(active_question_ids))
-    if required_quiz_count:
-        correct_question_count = (
-            QuizAttempt.objects.filter(
-                enrollment=enrollment, question_id__in=active_question_ids,
-                correct=True,
-            ).values('question_id').distinct().count()
-        )
-        if correct_question_count < required_quiz_count:
-            return False
+    challenges = {}
+    for session_id, pk in Challenge.objects.filter(
+            session_id__in=ids, is_active=True).values_list('session_id', 'id'):
+        challenges.setdefault(session_id, set()).add(pk)
+    solved = set(
+        ChallengeAttempt.objects
+        .filter(enrollment=enrollment, passed=True, challenge__session_id__in=ids)
+        .values_list('challenge_id', flat=True))
 
-    return True
+    questions = {}
+    for session_id, pk in QuizQuestion.objects.filter(
+            session_id__in=ids, is_active=True).values_list('session_id', 'id'):
+        questions.setdefault(session_id, set()).add(pk)
+    correct = set(
+        QuizAttempt.objects
+        .filter(enrollment=enrollment, correct=True, question__session_id__in=ids)
+        .values_list('question_id', flat=True))
+
+    done = set()
+    for s in sessions:
+        if not challenges.get(s.id, set()) <= solved:
+            continue
+        active = questions.get(s.id, set())
+        if len(active & correct) < min(s.quiz_count, len(active)):
+            continue
+        done.add(s.id)
+    return done
+
+
+def session_stages_completed(enrollment, session):
+    return session.id in _completed_sessions(enrollment, [session])
+
+
+def first_incomplete_session(enrollment, sessions):
+    """اولین جلسه‌ی ناقص در لیستی که به ترتیب شماره مرتب است (یا None)."""
+    sessions = list(sessions)
+    done = _completed_sessions(enrollment, sessions)
+    return next((s for s in sessions if s.id not in done), None)
 
 
 def first_incomplete_prerequisite_session(enrollment, session):
-    """Earliest earlier session whose required stages are not yet complete."""
-    for previous in Session.objects.filter(
+    return first_incomplete_session(enrollment, Session.objects.filter(
         bootcamp_id=session.bootcamp_id, number__lt=session.number
-    ).order_by('number'):
-        if not session_stages_completed(enrollment, previous):
-            return previous
-    return None
+    ).order_by('number'))
 
 
-def quiz_state(enrollment, session, today=None):
+def quiz_state(enrollment, session, today=None, questions=None):
     """وضعیت کوییز امروز: هر سوال انجام شده یا نه + جایزه."""
-    questions = select_quiz_questions(enrollment, session, today)
+    if questions is None:
+        questions = select_quiz_questions(enrollment, session, today)
     correct_ids = set(
         QuizAttempt.objects.filter(enrollment=enrollment, question__in=questions, correct=True)
         .values_list('question_id', flat=True))
@@ -695,7 +711,7 @@ def submit_quiz_answer(enrollment, question, answer, *, duration_sec=0, now=None
     if correct and state['completed'] and not state['bonus_awarded']:
         bonus_xp = award_xp(enrollment, QUIZ_BONUS_XP, 'quiz_bonus',
                             question=question, profile=profile)
-        state = quiz_state(enrollment, session, today)
+        state['bonus_awarded'] = True
 
     new_badges = check_badges(enrollment, profile)
 
@@ -806,23 +822,8 @@ FAST_BADGE_SCORE = 0.8      # همان آستانه‌ی برچسب «عالی»
 
 
 def _fast_solves(enrollment):
-    """تعداد سوال/مأموریتی که اولین حل درستش سریع بوده (هر کدام یک بار)."""
-    count, seen = 0, set()
-    for a in (QuizAttempt.objects.filter(enrollment=enrollment, correct=True, duration_sec__gt=0)
-              .select_related('question').order_by('created_at', 'id')):
-        if ('q', a.question_id) in seen:
-            continue
-        seen.add(('q', a.question_id))
-        s = speed_score(a.duration_sec, a.question.difficulty, SPEED_EXPECTED_QUIZ)
-        count += 1 if s is not None and s >= FAST_BADGE_SCORE else 0
-    for a in (ChallengeAttempt.objects.filter(enrollment=enrollment, passed=True, duration_sec__gt=0)
-              .select_related('challenge').order_by('created_at', 'id')):
-        if ('c', a.challenge_id) in seen:
-            continue
-        seen.add(('c', a.challenge_id))
-        s = speed_score(a.duration_sec, a.challenge.difficulty, SPEED_EXPECTED_CHALLENGE)
-        count += 1 if s is not None and s >= FAST_BADGE_SCORE else 0
-    return count
+    return sum(1 for _, s in _first_success_samples(enrollment)
+               if s is not None and s >= FAST_BADGE_SCORE)
 
 
 def badge_value(enrollment, profile, badge):
@@ -886,10 +887,19 @@ def check_badges(enrollment, profile=None):
     earned = set(EnrollmentBadge.objects.filter(enrollment=enrollment)
                  .values_list('badge_id', flat=True))
     new = []
+    # چند نشان با آستانه‌های مختلف یک آمار مشترک دارند؛ هر آمار فقط یک بار حساب می‌شود.
+    values = {}
     for badge in _badges_for(enrollment):
         if badge.id in earned:
             continue
-        if badge_value(enrollment, profile, badge) >= badge.threshold:
+        key = (
+            badge.rule,
+            badge.qtype if badge.rule == Badge.RULE_QUIZ_CORRECT else '',
+            badge.concept_id if badge.rule == Badge.RULE_MASTERY else None,
+        )
+        if key not in values:
+            values[key] = badge_value(enrollment, profile, badge)
+        if values[key] >= badge.threshold:
             EnrollmentBadge.objects.get_or_create(enrollment=enrollment, badge=badge)
             new.append({'code': badge.code, 'title': badge.title, 'icon': badge.icon,
                         'description': badge.description})
