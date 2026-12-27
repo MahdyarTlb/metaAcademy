@@ -1873,7 +1873,21 @@ class Webinar(models.Model):
     @property
     def seats_taken(self):
         """صندلی‌های گرفته‌شده: تأییدشده + در انتظار پرداخت (تا ظرفیت دو نفر با هم نگیرند)."""
+        annotated = getattr(self, "seats_taken_annotated", None)
+        if annotated is not None:
+            return annotated
         return self.registrations.exclude(status=WebinarRegistration.CANCELLED).count()
+
+    @staticmethod
+    def with_seats(queryset):
+        """صندلی‌های گرفته‌شده را در همان کوئری اصلی می‌شمارد (فقط برای صفحه‌های نمایشی)."""
+        return queryset.annotate(
+            seats_taken_annotated=models.Count(
+                "registrations",
+                filter=~models.Q(registrations__status=WebinarRegistration.CANCELLED),
+                distinct=True,
+            )
+        )
 
     @property
     def seats_left(self):

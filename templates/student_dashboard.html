@@ -64,7 +64,7 @@
           <a href="{% url 'core:bootcamp_panel' slug=b.slug %}" class="dash-card">
             <div class="dash-card-cover">
               {% if b.cover_image %}
-                <img src="{{ b.cover_image.url }}" alt="{{ b.title }}">
+                <img loading="lazy" decoding="async" src="{{ b.cover_image.url }}" alt="{{ b.title }}">
               {% else %}
                 <div class="dash-cover-empty">🐍</div>
               {% endif %}

@@ -43,7 +43,7 @@ from django.views.decorators.csrf import ensure_csrf_cookie, csrf_exempt
 from django.utils.decorators import method_decorator
 from django.contrib.auth.decorators import login_required
 from urllib.parse import urlencode
-from django.db.models import Count, Q, Prefetch, Min, Max
+from django.db.models import Count, Q, Prefetch, Min, Max, prefetch_related_objects
 import traceback
 import secrets
 
@@ -67,23 +67,6 @@ class HomeView(TemplateView):
         )
 
         context["bootcamps"] = bootcamps
-        context["bootcamps_count"] = bootcamps.count()
-
-        context["stats"] = {
-            "bootcamps": bootcamps.count(),
-            "sessions": Session.objects.filter(bootcamp__in=bootcamps).count(),
-            "enrollments": Enrollment.objects.filter(
-                bootcamp__in=bootcamps, is_active=True
-            ).count(),
-            "instructors": bootcamps.exclude(teacher="")
-            .values("teacher")
-            .distinct()
-            .count(),
-        }
-
-        context["instructors"] = list(
-            bootcamps.exclude(teacher="").values_list("teacher", flat=True).distinct()
-        )
         context["home_webinars"] = home_webinars()
         return context
 
@@ -93,7 +76,7 @@ def home_webinars(limit=3):
     from .models import Webinar
 
     pool = list(
-        Webinar.objects.filter(is_active=True)
+        Webinar.with_seats(Webinar.objects.filter(is_active=True))
         .prefetch_related("associations", "speakers")
         .order_by("-starts_at")[:30]
     )
@@ -360,33 +343,15 @@ class RegisterView(CreateView):
         return response
 
     def form_invalid(self, form):
-        existing = getattr(form, "existing_student", None)
-        if existing:
-            # کاربر قبلاً ثبت‌نام کرده → ذخیره‌ی اطلاعات توی سشن
-            self.request.session.pop("association_id", None)
-            self.request.session["account_role"] = "student"
-            self.request.session["auth_student_id"] = existing.pk
-            self.request.session["student_name"] = existing.name
-            self.request.session["student_age"] = existing.age
-            self.request.session["student_phone"] = existing.phone_number
-            self.request.session["student_email"] = existing.email or ""
-            self.request.session["student_reshte"] = existing.reshte
-            self.request.session["student_school"] = existing.school
-            self.request.session["student_city"] = existing.city
-            self.request.session["student_moaref"] = existing.moaref or ""
-
-            messages.warning(
-                self.request,
-                f"⚠️ این شماره موبایل قبلاً برای {existing.name} ثبت شده است. "
-                f"شما به پنل کاربری هدایت شدید.",
-            )
-
-            # اگه next داشتیم، ذخیره کن برای بعد از تأیید
+        if getattr(form, "existing_student", None):
             next_url = self.request.POST.get("next")
             if next_url:
                 self.request.session["next_url"] = next_url
-
-            return redirect("core:dashboard")
+            messages.warning(
+                self.request,
+                "این شماره قبلاً ثبت شده است. لطفاً وارد حساب خود شوید.",
+            )
+            return redirect("core:check_view")
 
         messages.error(self.request, "خطا در ثبت‌نام! لطفاً اطلاعات را بررسی کنید.")
         return super().form_invalid(form)
@@ -883,6 +848,9 @@ class EnrolledStudentRequiredMixin(StudentSessionRequiredMixin):
             return redirect("core:registration_payment", slug=slug)
 
         # ─── مرحله ۴: ست کردن روی request ───
+        # همین آبجکت‌ها دوباره استفاده می‌شوند تا کوئری تکراری نزنیم
+        enrollment.student = student
+        enrollment.bootcamp = bootcamp
         request.bootcamp = bootcamp
         request.enrollment = enrollment
 
@@ -1126,14 +1094,16 @@ class StudentDashboardView(StudentSessionRequiredMixin, TemplateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         student = self.request.student
-        enrollments = Enrollment.objects.filter(student=student).select_related(
-            "bootcamp"
+        enrollments = (
+            Enrollment.objects.filter(student=student)
+            .select_related("bootcamp")
+            .prefetch_related("bootcamp__sessions")
         )
         context.update(
             {
                 "student": student,
                 "enrollments": enrollments,
-                "enrollments_count": enrollments.count(),
+                "enrollments_count": len(enrollments),
                 "game_level": self._game_level(student, enrollments),
                 "webinar_registrations": (
                     student.webinar_registrations.exclude(status="cancelled")
@@ -1153,16 +1123,16 @@ class BootcampPanelView(EnrolledStudentRequiredMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         bootcamp = self.request.bootcamp
         enrollment = self.request.enrollment
+        prefetch_related_objects([bootcamp], "sessions")
         sessions = list(bootcamp.sessions.all())
         if bootcamp.is_gamified:
             from . import gamify as g
 
+            blocker = g.first_incomplete_session(enrollment, sessions)
             for session in sessions:
-                blocked_by = g.first_incomplete_prerequisite_session(
-                    enrollment, session
-                )
-                session.can_access = blocked_by is None
-                session.locked_by_number = blocked_by.number if blocked_by else None
+                locked = blocker is not None and blocker.number < session.number
+                session.can_access = not locked
+                session.locked_by_number = blocker.number if locked else None
         else:
             for session in sessions:
                 session.can_access = True

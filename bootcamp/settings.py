@@ -39,6 +39,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'django.middleware.gzip.GZipMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -78,6 +79,9 @@ DATABASES = {
         'PASSWORD': env("DB_PASSWORD"),
         'HOST': env("DB_HOST"),
         'PORT': env("DB_PORT"),
+        # اتصال دیتابیس بین درخواست‌ها نگه داشته می‌شود (ثانیه)
+        'CONN_MAX_AGE': env.int("DB_CONN_MAX_AGE", default=60),
+        'CONN_HEALTH_CHECKS': True,
     }
 }
 

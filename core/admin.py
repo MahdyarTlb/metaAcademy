@@ -5,6 +5,7 @@ from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from django.db import transaction
+from django.db.models import Prefetch
 
 from .models import (
     Bootcamp, Session, Student, Enrollment,
@@ -460,6 +461,9 @@ class EnrollmentAdmin(admin.ModelAdmin):
     autocomplete_fields = ['student', 'bootcamp']
     date_hierarchy = 'created_at'
 
+    def get_queryset(self, request):
+        return super().get_queryset(request).prefetch_related('bootcamp__sessions')
+
     fieldsets = (
         ('ثبت‌نام', {
             'fields': ('student', 'bootcamp', 'created_at'),
@@ -632,6 +636,11 @@ class StudentAdmin(admin.ModelAdmin):
         }),
     )
 
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related('referred_by').prefetch_related(
+            Prefetch('enrollments', queryset=Enrollment.objects.select_related('bootcamp'))
+        )
+
     def referred_by_display(self, obj):
         if not obj.referred_by:
             return '—'
@@ -639,13 +648,13 @@ class StudentAdmin(admin.ModelAdmin):
     referred_by_display.short_description = 'معرف'
 
     def enrollments_count(self, obj):
-        return obj.enrollments.count()
+        return len(obj.enrollments.all())
     enrollments_count.short_description = 'دوره‌ها'
 
     def enrollments_display(self, obj):
         if not obj.pk:
             return '—'
-        enrollments = obj.enrollments.select_related('bootcamp').all()
+        enrollments = obj.enrollments.all()
         if not enrollments:
             return 'هنوز در هیچ دوره‌ای ثبت‌نام نکرده.'
         rows = []

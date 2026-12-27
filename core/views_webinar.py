@@ -45,7 +45,11 @@ class WebinarListView(WebinarPublicMixin, TemplateView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         student = self.request.student
-        webinars = list(Webinar.objects.filter(is_active=True).prefetch_related('associations', 'speakers'))
+        webinars = list(
+            Webinar.with_seats(Webinar.objects.filter(is_active=True))
+            .prefetch_related('associations', 'speakers')
+            .order_by('-starts_at')
+        )
         mine = {}
         if student:
             mine = {r.webinar_id: r for r in
@@ -63,7 +67,7 @@ class WebinarDetailView(WebinarPublicMixin, View):
 
     def get(self, request, slug):
         webinar = get_object_or_404(
-            Webinar.objects.prefetch_related('associations', 'speakers'), slug=slug, is_active=True)
+            Webinar.with_seats(Webinar.objects.prefetch_related('associations', 'speakers')), slug=slug, is_active=True)
         reg = _registration(request.student, webinar) if request.student else None
         if reg and reg.is_cancelled:
             reg_active = None
