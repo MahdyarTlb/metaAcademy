@@ -477,10 +477,17 @@
     setBusy(ui, true);
     G.request(G.urlFor('hint', c.id), { method: 'POST', body: {} }).then(function (data) {
       c.hint = data.hint;
+      // اگر اخطار «XP کافی نیست» از قبل مانده، پاکش کن (بنر نتیجه‌ی تست دست نمی‌خورد)
+      if (ui.hintError && ui.banner.textContent === ui.hintError) {
+        clear(ui.banner);
+        ui.banner.hidden = true;
+      }
+      ui.hintError = null;
       renderHint(ui);
       if (data.profile) G.renderProfile(data.profile);
       G.emit('hint', data);
     }).catch(function (error) {
+      ui.hintError = error.message;
       showBanner(ui, 'bad', error.message);
     }).then(function () {
       if (selectedId === c.id) setBusy(ui, false);

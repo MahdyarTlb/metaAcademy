@@ -82,6 +82,10 @@ class RendererJsTests(TestCase):
         self.assertIn('<code dir="ltr">kind(x)</code>', out)
         self.assertIn('<strong>', out)
 
+    def test_latin_words_stay_in_one_isolate(self):
+        out = self.run_js('و امروز تو Ali Arezoomandi میتونی')
+        self.assertIn('<bdi dir="ltr">Ali Arezoomandi</bdi>', out)
+
     def test_html_escaped(self):
         out = self.run_js('<script>alert(1)</script>')
         self.assertNotIn('<script>', out)
