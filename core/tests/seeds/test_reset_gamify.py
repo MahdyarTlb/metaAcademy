@@ -74,7 +74,7 @@ class ResetGamifyTests(TestCase):
         self.assertEqual(XPEvent.objects.count(), 0)
         self.assertEqual(GameProfile.objects.count(), 0)
         self.assertTrue(Bootcamp.objects.filter(slug='js-demo').exists())
-        self.assertEqual(Session.objects.filter(bootcamp=self.b).count(), 10)
+        self.assertEqual(Session.objects.filter(bootcamp=self.b).count(), 44)
         self.assertTrue(Enrollment.objects.filter(pk=self.enr.pk).exists())
 
     def test_bootcamp_scope_leaves_other_course(self):
@@ -113,4 +113,4 @@ class ResetGamifyTests(TestCase):
     def test_seed_reset_works_after_all_reset(self):
         run('--all', '--yes')
         call_command('seed_gamify_demo', reset=True, stdout=io.StringIO())
-        self.assertEqual(Challenge.objects.filter(session__bootcamp__slug="js-demo").count(), 40)
+        self.assertEqual(Challenge.objects.filter(session__bootcamp__slug="js-demo").count(), 132)

@@ -21,6 +21,7 @@ from django.views.generic import View
 from . import gamify as g
 from . import sandbox
 from .models import Bootcamp, Challenge, Enrollment, QuizQuestion, Session
+from .models import challenge_public_text, challenge_solutions, uses_comparison
 from .templatetags.persian import to_fa_digits
 from .views import SessionDetailView, StudentSessionRequiredMixin
 
@@ -170,12 +171,21 @@ class GameAPIMixin(StudentSessionRequiredMixin):
         """کد دانشجو را روی سرور با تست‌های ادمین اجرا می‌کند (تنها مرجع قبول/رد)."""
         if not isinstance(code, str) or len(code) > MAX_CODE_CHARS:
             raise ApiError('invalid_field', 'کد ارسالی نامعتبر یا خیلی بلند است.')
-        tests = list(challenge.tests.all())
-        if not tests:
-            raise ApiError('no_tests', 'برای این مأموریت هنوز تستی تعریف نشده است.', 409)
+        compare = uses_comparison(challenge)
+        solutions = challenge_solutions(challenge) if compare else []
+        if compare and not solutions:
+            raise ApiError('no_tests', 'برای این مأموریت هنوز راه‌حل مرجع ثبت نشده است.', 409)
         self.throttle_runs()
         try:
-            results = sandbox.run_tests(code, sandbox.tests_from_models(tests))
+            if compare:
+                results = sandbox.compare_with_solutions(
+                    code, solutions, sandbox.parse_calls(challenge.sample_calls),
+                    public=challenge_public_text(challenge))
+            else:
+                results = sandbox.run_tests(
+                    code, sandbox.tests_from_models(challenge.tests.all()))
+        except sandbox.NoReference:
+            raise ApiError('no_tests', 'راه‌حل مرجع این مأموریت مشکل دارد؛ به مدرس خبر بده.', 409)
         except sandbox.SandboxUnavailable:
             raise ApiError('sandbox_unavailable', 'اجرای کد روی سرور فعلاً در دسترس نیست.', 503)
         return results, sandbox.summarize(results)
@@ -213,12 +223,12 @@ class GameSessionStateView(GameAPIMixin, View):
 
         challenges = list(
             Challenge.objects.filter(session=session, is_active=True)
-            .select_related('concept').prefetch_related('tests').order_by('order', 'id'))
-        solved = set(enrollment.challenge_attempts.filter(passed=True)
-                     .values_list('challenge_id', flat=True))
-        attempts = {}
-        for cid in enrollment.challenge_attempts.values_list('challenge_id', flat=True):
+            .select_related('concept').prefetch_related('tests', 'extra_solutions').order_by('order', 'id'))
+        solved, attempts = set(), {}
+        for cid, passed in enrollment.challenge_attempts.values_list('challenge_id', 'passed'):
             attempts[cid] = attempts.get(cid, 0) + 1
+            if passed:
+                solved.add(cid)
 
         items = []
         for ch in challenges:
@@ -238,9 +248,12 @@ class GameSessionStateView(GameAPIMixin, View):
                 'hint_cost': g.HINT_XP_COST,
                 # فقط توضیح تست‌ها؛ کد تست‌های مخفی و راه‌حل مرجع هرگز ارسال نمی‌شه.
                 # قبول/رد را فقط سرور تعیین می‌کند (GameChallengeAttemptView).
-                'tests': [{'description': t.description, 'hidden': t.is_hidden,
-                           'code': None if t.is_hidden else t.build_js()}
-                          for t in ch.tests.all()],
+                'compare': uses_comparison(ch),
+                'calls': sandbox.parse_calls(ch.sample_calls) if uses_comparison(ch) else [],
+                'tests': [] if uses_comparison(ch) else [
+                    {'description': t.description, 'hidden': t.is_hidden,
+                     'code': None if t.is_hidden else t.build_js()}
+                    for t in ch.tests.all()],
             })
 
         return json_ok({
@@ -434,7 +447,7 @@ class GamifiedSessionDetailView(SessionDetailView):
                 'challenges_count': session.challenges.filter(is_active=True).count(),
                 'quiz_count': min(session.quiz_count, session.quiz_questions.filter(is_active=True).count()),
                 'assets': {
-                    'runner': static('js/gamify-runner.js'),
+                    'runner': static('js/gamify-runner.js') + '?v=6',
                     'editor': static('js/vendor/codemirror-js.bundle.js'),
                     'sortable': static('js/vendor/Sortable.min.js'),
                 },

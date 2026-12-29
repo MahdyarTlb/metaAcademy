@@ -15,6 +15,7 @@ from .models import (
     ChallengeAttempt, QuizAttempt, TwinSkill, GameProfile, XPEvent,
     Badge, EnrollmentBadge,
 )
+from .models import ChallengeSolution, challenge_public_text, challenge_solutions, uses_comparison
 from .quiz_schemas import EXAMPLES, examples_as_text, FILL_BLANK
 
 _CODE_ATTRS = {
@@ -40,12 +41,12 @@ def gamify_links(session):
 
 @admin.register(Concept)
 class ConceptAdmin(admin.ModelAdmin):
-    list_display = ['name', 'slug', 'bootcamp', 'order']
+    list_display = ['name', 'slug', 'bootcamp', 'group', 'order']
     list_filter = ['bootcamp']
     search_fields = ['name', 'slug']
     prepopulated_fields = {'slug': ('name',)}
     filter_horizontal = ['prerequisites']
-    list_editable = ['order']
+    list_editable = ['group', 'order']
 
     def formfield_for_manytomany(self, db_field, request, **kwargs):
         # فقط مفهوم‌های همین دوره به‌عنوان پیش‌نیاز (وقتی در حال ویرایش هستیم)
@@ -69,39 +70,29 @@ def _normalize_newlines(form, names):
             form.cleaned_data[name] = val.replace('\r\n', '\n').replace('\r', '\n')
 
 
-class ChallengeTestForm(forms.ModelForm):
+class ChallengeSolutionForm(forms.ModelForm):
     def clean(self):
         cleaned = super().clean()
         _normalize_newlines(self, ['code'])
         return cleaned
 
     class Meta:
-        model = ChallengeTest
+        model = ChallengeSolution
         fields = '__all__'
-        widgets = {
-            'code': forms.Textarea(attrs={**_CODE_ATTRS, 'rows': 4}),
-            'args_json': forms.TextInput(attrs={'dir': 'ltr'}),
-            'expected_json': forms.TextInput(attrs={'dir': 'ltr'}),
-            'func_name': forms.TextInput(attrs={'dir': 'ltr'}),
-        }
+        widgets = {'code': forms.Textarea(attrs={**_CODE_ATTRS, 'rows': 8})}
 
 
-class ChallengeTestInline(admin.StackedInline):
-    model = ChallengeTest
-    form = ChallengeTestForm
-    extra = 2
-    fieldsets = (
-        (None, {'fields': ('kind', 'description', 'is_hidden', 'order')}),
-        ('نوع «کد تست»', {'fields': ('code',), 'classes': ['px-kind-code']}),
-        ('نوع «ساده»', {'fields': ('func_name', 'args_json', 'expected_json'),
-                        'classes': ['px-kind-simple']}),
-    )
+class ChallengeSolutionInline(admin.StackedInline):
+    model = ChallengeSolution
+    form = ChallengeSolutionForm
+    extra = 0
+    fields = ['code', 'order']
 
 
 class ChallengeAdminForm(forms.ModelForm):
     def clean(self):
         cleaned = super().clean()
-        _normalize_newlines(self, ['description', 'starter_code', 'solution_code', 'hint'])
+        _normalize_newlines(self, ['description', 'starter_code', 'solution_code', 'hint', 'sample_calls'])
         return cleaned
 
     class Meta:
@@ -112,18 +103,19 @@ class ChallengeAdminForm(forms.ModelForm):
             'hint': forms.Textarea(attrs={'rows': 3, 'dir': 'rtl', 'style': 'width:100%; max-width:800px;'}),
             'starter_code': forms.Textarea(attrs={**_CODE_ATTRS, 'rows': 8}),
             'solution_code': forms.Textarea(attrs={**_CODE_ATTRS, 'rows': 8}),
+            'sample_calls': forms.Textarea(attrs={'rows': 4, 'dir': 'ltr', 'style': 'width:100%; max-width:800px;'}),
         }
 
 
 @admin.register(Challenge)
 class ChallengeAdmin(admin.ModelAdmin):
     form = ChallengeAdminForm
-    list_display = ['title', 'session', 'concept', 'difficulty', 'xp', 'tests_count', 'is_active']
+    list_display = ['title', 'session', 'concept', 'difficulty', 'xp', 'grading', 'is_active']
     list_filter = ['session__bootcamp', 'concept', 'difficulty', 'is_active']
     search_fields = ['title', 'description']
     list_select_related = ['session', 'session__bootcamp', 'concept']
     autocomplete_fields = ['session']
-    inlines = [ChallengeTestInline]
+    inlines = [ChallengeSolutionInline]
 
     class Media:
         css = {'all': ('css/admin-challenge-editor.css',)}
@@ -133,17 +125,33 @@ class ChallengeAdmin(admin.ModelAdmin):
     fieldsets = (
         ('شناسه', {'fields': ('session', 'concept', 'title', 'difficulty', 'xp', 'order', 'is_active')}),
         ('صورت مأموریت', {'fields': ('description', 'starter_code', 'hint')}),
-        ('راه‌حل مرجع', {'fields': ('solution_code',), 'classes': ['collapse']}),
+        ('راه‌حل مرجع (ملاک تصحیح)', {
+            'fields': ('solution_code', 'sample_calls'),
+            'description': (
+                'کد دانشجو اجرا و نتیجه‌اش با راه‌حل‌ها مقایسه می‌شود (نه متن کد): خروجی console.log، '
+                'متغیرهایی که اسمشان در صورت مأموریت یا کد اولیه آمده، و ورودی‌های نمونه‌ی تابع. '
+                'پس اسم متغیر یا تابعِ لازم را حتماً در صورت مأموریت بنویسید. '
+                'بعد از «ذخیره» می‌بینید دقیقاً چه چیزهایی بررسی می‌شود.'),
+        }),
     )
 
-    @admin.display(description='تست‌ها')
-    def tests_count(self, obj):
-        return obj.tests.count()
+    def get_queryset(self, request):
+        return super().get_queryset(request).prefetch_related('tests', 'extra_solutions')
+
+    @admin.display(description='تصحیح')
+    def grading(self, obj):
+        if not uses_comparison(obj):
+            return 'تست قدیمی'
+        count = len(challenge_solutions(obj))
+        return f'{count} راه‌حل' if count else '⚠ بدون راه‌حل'
 
     actions = ['verify_reference_solution']
 
     def _check_solution(self, request, challenge):
         """راه‌حل مرجع را با تست‌های خود مأموریت اجرا می‌کند و نتیجه را پیام می‌دهد."""
+        if challenge_solutions(challenge) and uses_comparison(challenge):
+            self._check_comparison(request, challenge)
+            return
         tests = list(challenge.tests.all())
         if not challenge.solution_code.strip():
             messages.warning(request, f'«{challenge.title}»: راه‌حل مرجع خالی است، تست‌ها راستی‌آزمایی نشدند.')
@@ -151,6 +159,9 @@ class ChallengeAdmin(admin.ModelAdmin):
         if not tests:
             messages.warning(request, f'«{challenge.title}»: هنوز تستی تعریف نشده است.')
             return
+        messages.warning(
+            request, f'«{challenge.title}» هنوز با تست‌های قدیمی تصحیح می‌شود، نه با راه‌حل مرجع. '
+            'برای تصحیح مقایسه‌ای «ورودی‌های نمونه‌ی تابع» را پر کنید.')
         try:
             results = sandbox.run_tests(challenge.solution_code, sandbox.tests_from_models(tests))
         except sandbox.SandboxUnavailable:
@@ -163,7 +174,34 @@ class ChallengeAdmin(admin.ModelAdmin):
         detail = '؛ '.join(f'«{t.description}»' for t in failed)
         messages.error(request, f'«{challenge.title}»: راه‌حل مرجع این تست‌ها را پاس نکرد: {detail}')
 
-    @admin.action(description='اجرای راه‌حل مرجع روی تست‌ها (راستی‌آزمایی)')
+    def _check_comparison(self, request, challenge):
+        """هر راه‌حل را اجرا می‌کند و می‌گوید از دانشجو چه چیزهایی بررسی می‌شود."""
+        calls = sandbox.parse_calls(challenge.sample_calls)
+        for number, code in enumerate(challenge_solutions(challenge), 1):
+            try:
+                ref = sandbox.observe_reference(code, calls, challenge_public_text(challenge))
+            except sandbox.NoReference as e:
+                messages.error(request, f'«{challenge.title}» راه‌حل {number}: {e}')
+                continue
+            except sandbox.SandboxUnavailable:
+                messages.error(request, 'موتور اجرای کد (mini-racer) روی سرور نصب نیست.')
+                return
+            parts = []
+            if ref['logs']:
+                parts.append(f"{len(ref['logs'])} خط console.log")
+            if ref['required']:
+                parts.append('متغیرها و تابع‌ها: ' + '، '.join(ref['required']))
+            broken = [c for c, r in zip(calls, ref['calls']) if r['value'] == sandbox.THROWS]
+            if calls:
+                parts.append(f'{len(calls)} فراخوانی')
+            messages.success(
+                request, f'«{challenge.title}» راه‌حل {number} ✓ بررسی می‌شود: ' + ' | '.join(parts))
+            if broken:
+                messages.warning(
+                    request, 'این فراخوانی‌ها در راه‌حل مرجع خطا می‌دهند (اگر عمدی نیست اصلاح کنید): '
+                    + '، '.join(broken))
+
+    @admin.action(description='اجرای راه‌حل مرجع (راستی‌آزمایی)')
     def verify_reference_solution(self, request, queryset):
         for challenge in queryset.prefetch_related('tests'):
             self._check_solution(request, challenge)
@@ -171,7 +209,7 @@ class ChallengeAdmin(admin.ModelAdmin):
     def save_related(self, request, form, formsets, change):
         super().save_related(request, form, formsets, change)
         # بعد از ذخیره‌ی تست‌ها، اگه راه‌حل مرجع هست بلافاصله راستی‌آزمایی می‌شه
-        if form.instance.solution_code.strip():
+        if challenge_solutions(form.instance):
             self._check_solution(request, form.instance)
 
     def get_changeform_initial_data(self, request):

@@ -5,7 +5,10 @@ from django.core.management import call_command, CommandError
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from core.models import Badge, Bootcamp, Concept, Challenge, QuizQuestion, Student, Enrollment, ChallengeTest
+from core.models import (
+    Badge, Bootcamp, Concept, Challenge, QuizQuestion, Student, Enrollment,
+    challenge_solutions, uses_comparison,
+)
 from core import sandbox
 
 
@@ -21,30 +24,34 @@ class SeedDemoTests(TestCase):
         out = seed()
         b = Bootcamp.objects.get(slug='js-demo')
         self.assertTrue(b.is_gamified)
-        self.assertEqual(b.sessions.count(), 10)
-        self.assertEqual(Challenge.objects.filter(session__bootcamp=b).count(), 40)
-        self.assertEqual(QuizQuestion.objects.filter(session__bootcamp=b).count(), 80)
-        self.assertEqual(Concept.objects.filter(bootcamp=b).count(), 10)
-        self.assertEqual(Badge.objects.filter(bootcamp=b).count(), 10)
+        self.assertEqual(b.sessions.count(), 44)
+        self.assertEqual(Challenge.objects.filter(session__bootcamp=b).count(), 132)
+        self.assertEqual(QuizQuestion.objects.filter(session__bootcamp=b).count(), 88)
+        self.assertEqual(Concept.objects.filter(bootcamp=b).count(), 44)
+        self.assertEqual(Badge.objects.filter(bootcamp=b).count(), 44)
         self.assertGreaterEqual(Badge.objects.filter(bootcamp__isnull=True).count(), 37)
         qtypes = set(QuizQuestion.objects.filter(session__bootcamp=b).values_list('qtype', flat=True))
         self.assertEqual(qtypes, {'fill_blank', 'order_lines', 'match_pairs', 'find_bug',
                                   'predict_output', 'true_false'})
         self.assertTrue(Enrollment.objects.filter(bootcamp=b, student__phone_number='09120000000').exists())
-        self.assertIn('/panel/js-demo/sessions/6/', out)
+        self.assertIn('/panel/js-demo/sessions/1/', out)
         self.assertNotIn('✗', out)
 
-    def test_reference_solutions_pass_their_own_tests(self):
+    def test_reference_solutions_are_accepted(self):
         seed()
         for ch in Challenge.objects.filter(session__bootcamp__slug='js-demo'):
-            results = sandbox.run_tests(ch.solution_code, sandbox.tests_from_models(ch.tests.all()))
-            self.assertTrue(all(r['passed'] for r in results), ch.title)
-            self.assertTrue(any(t.is_hidden for t in ch.tests.all()) or ch.tests.count() == 1, ch.title)
+            self.assertTrue(uses_comparison(ch), ch.title)
+            calls = sandbox.parse_calls(ch.sample_calls)
+            solutions = challenge_solutions(ch)
+            for code in solutions:
+                results = sandbox.compare_with_solutions(code, solutions, calls)
+                self.assertTrue(all(r['passed'] for r in results), ch.title)
 
     def test_starter_code_does_not_pass(self):
         seed()
         for ch in Challenge.objects.filter(session__bootcamp__slug='js-demo'):
-            results = sandbox.run_tests(ch.starter_code, sandbox.tests_from_models(ch.tests.all()))
+            results = sandbox.compare_with_solutions(
+                ch.starter_code, challenge_solutions(ch), sandbox.parse_calls(ch.sample_calls))
             self.assertFalse(all(r['passed'] for r in results), ch.title)
 
     def test_second_run_without_reset_changes_nothing(self):
@@ -64,23 +71,23 @@ class SeedDemoTests(TestCase):
         self.assertTrue(Student.objects.filter(pk=other_student.pk).exists())
 
     def test_demo_student_can_open_session_pages(self):
-        seed()
+        seed(done=5)
         student = Student.objects.get(phone_number='09120000000')
         session = self.client.session
         session['auth_student_id'] = student.pk
         session.save()
-        for number, expect_open in ((1, True), (6, True), (7, False)):
+        for number in (1, 6):
             r = self.client.get(reverse('core:session_detail', args=['js-demo', number]))
             self.assertEqual(r.status_code, 200)
-            self.assertEqual(r.context['game_config']['session_open'], expect_open)
+            self.assertTrue(r.context['game_config']['session_open'])
 
-        # جلسه‌ی ۱۰ پشت جلسه‌ی ۷ِ آینده قفل است و باید به اولین پیش‌نیاز برگردد.
+        # جلسه‌ی ۱۰ پشت جلسه‌ی ۶ِ حل‌نشده قفل است و باید به اولین پیش‌نیاز برگردد.
         blocked = self.client.get(reverse('core:session_detail', args=['js-demo', 10]))
         self.assertEqual(blocked.status_code, 302)
-        self.assertEqual(blocked.url, reverse('core:session_detail', args=['js-demo', 7]))
+        self.assertEqual(blocked.url, reverse('core:session_detail', args=['js-demo', 6]))
 
         state = self.client.get(reverse('core:game_session_state', args=['js-demo', 2])).json()
-        self.assertEqual(len(state['challenges']), 4)
+        self.assertEqual(len(state['challenges']), 3)
 
 
 class SeedSafetyTests(TestCase):
@@ -98,7 +105,7 @@ class JsCourseContentTests(TestCase):
     def test_every_session_has_enough_content(self):
         seed()
         for s in Bootcamp.objects.get(slug='js-demo').sessions.all():
-            self.assertEqual(s.challenges.count(), 4, s.number)
+            self.assertEqual(s.challenges.count(), 3, s.number)
             self.assertGreaterEqual(s.quiz_questions.count(), s.quiz_count, s.number)
 
     def test_all_quiz_payloads_valid(self):
@@ -112,8 +119,9 @@ class JsCourseContentTests(TestCase):
                     .values_list('qtype', flat=True))
         self.assertEqual(len(types), 6)
 
-    def test_every_challenge_has_a_hidden_test_or_single_test(self):
+    def test_every_function_challenge_has_several_calls(self):
         seed()
         for ch in Challenge.objects.filter(session__bootcamp__slug='js-demo'):
-            self.assertTrue(ch.tests.count() >= 2, ch.title)
-            self.assertTrue(any(t.is_hidden for t in ch.tests.all()), ch.title)
+            # مأموریت‌های خروجی‌محور (console.log) ورودی نمونه لازم ندارند
+            if sandbox.defines_function(ch.solution_code) and ch.sample_calls:
+                self.assertGreaterEqual(len(sandbox.parse_calls(ch.sample_calls)), 2, ch.title)

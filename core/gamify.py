@@ -955,6 +955,7 @@ def twin_snapshot(enrollment, now=None):
             'concept_id': s.concept_id,
             'slug': s.concept.slug,
             'name': s.concept.name,
+            'group': s.concept.group,
             'mastery': round(eff, 4),
             'stored_mastery': round(s.mastery, 4),
             'percent': int(round(eff * 100)),
