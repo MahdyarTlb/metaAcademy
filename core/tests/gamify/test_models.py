@@ -96,8 +96,8 @@ class ModelTests(TestCase):
         bad = [
             dict(kind='simple', func_name='1bad', args_json='[]', expected_json='1'),
             dict(kind='simple', func_name='f', args_json='{', expected_json='1'),
-            dict(kind='simple', func_name='f', args_json='5', expected_json='1'),
-            dict(kind='simple', func_name='f', args_json='[]', expected_json='nope'),
+            dict(kind='simple', func_name='f', args_json='a b', expected_json='1'),
+            dict(kind='simple', func_name='f', args_json='[]', expected_json='nope', value_type='json'),
             dict(kind='code', code='   '),
         ]
         for kwargs in bad:

@@ -162,7 +162,7 @@ class SessionStateTests(BaseViewTest):
         )
 
     def test_state_content_and_no_solution_leak(self):
-        self.w.c_funcs_easy.solution_code = "SECRET_SOLUTION_123"
+        self.w.c_funcs_easy.solution_code = "const add = (a, b) => a + b; // SECRET_SOLUTION_123"
         self.w.c_funcs_easy.hint = "SECRET_HINT_456"
         self.w.c_funcs_easy.save()
         ChallengeTest.objects.create(
@@ -656,7 +656,7 @@ class SessionPageTests(BaseViewTest):
             cfg["urls"]["attempt"], f"/panel/{self.slug}/challenges/{{id}}/attempt/"
         )
         self.assertNotIn("run", cfg["urls"])
-        self.assertTrue(cfg["assets"]["runner"].endswith("js/gamify-runner.js"))
+        self.assertIn("js/gamify-runner.js", cfg["assets"]["runner"])
         self.assertTrue(
             cfg["assets"]["editor"].endswith("js/vendor/codemirror-js.bundle.js")
         )

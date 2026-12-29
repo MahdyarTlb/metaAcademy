@@ -128,7 +128,7 @@
       var timer = setTimeout(function () {
         finish({ timeout: true });
       }, RUN_TIMEOUT_MS);
-      worker.onmessage = function (event) { finish({ results: event.data.results }); };
+      worker.onmessage = function (event) { finish({ results: event.data.results, logs: event.data.logs, loadError: event.data.loadError }); };
       worker.onerror = function () { workerBroken = true; finish({ broken: true }); };
       worker.postMessage({ id: 1, code: code, tests: tests.map(function (t) { return { js: t.code }; }) });
     });
@@ -262,8 +262,8 @@
 
     // دکمه‌ها
     var actions = el('div', 'gm-actions');
-    var runBtn = button('▶ اجرا و تست', 'gm-btn gm-btn-primary');
-    var submitBtn = button('✓ ثبت پاسخ', 'gm-btn gm-btn-submit');
+    var runBtn = button(challenge.compare ? '▶ اجرای کد' : '▶ اجرا و تست', 'gm-btn gm-btn-primary');
+    var submitBtn = button(challenge.compare ? '✓ ثبت و بررسی' : '✓ ثبت پاسخ', 'gm-btn gm-btn-submit');
     var hintBtn = button('', 'gm-btn gm-btn-ghost gm-btn-hint');
     var resetBtn = button('↺ بازنشانی', 'gm-btn gm-btn-ghost');
     var info = el('span', 'gm-actions-info');
@@ -337,7 +337,7 @@
     var run = lastRun[c.id];
     var passedNow = !!(run && run.passed && run.code === currentCode());
     ui.runBtn.disabled = ui.busy || !editor;
-    ui.submitBtn.disabled = ui.busy || !editor || !(passedNow || workerBroken);
+    ui.submitBtn.disabled = ui.busy || !editor || !(c.compare || passedNow || workerBroken);
     ui.submitBtn.title = ui.submitBtn.disabled && !ui.busy ? 'اول «اجرا و تست» را بزن و همه‌ی تست‌ها را رد کن.' : '';
     ui.resetBtn.disabled = ui.busy;
     ui.hintBtn.disabled = ui.busy || !!c.hint;
@@ -376,6 +376,8 @@
         entry.note = 'اجرا خیلی طول کشید (حلقه‌ی بی‌پایان؟).';
         entry.results = tests.map(function () { return { ok: false, message: entry.note }; });
       } else {
+        entry.logs = outcome.logs || [];
+        entry.loadError = outcome.loadError;
         entry.results = outcome.results;
         entry.passed = outcome.results.every(function (r) { return r.ok; });
       }
@@ -422,6 +424,34 @@
     var rows = el('div', 'gm-tests');
     box.appendChild(rows);
 
+    // مأموریت‌های مقایسه‌ای: بعد از ثبت، نتیجه‌ی تک‌تک موردها
+    if (c.compare && server) {
+      renderChecks(head, summary, box, rows, server);
+      return;
+    }
+
+    // قبل از ثبت فقط خروجی کد نشان داده می‌شود
+    if (c.compare && !server) {
+      head.firstChild.textContent = 'خروجی کد';
+      if (!local) {
+        box.appendChild(el('p', 'gm-note', '«اجرای کد» خروجی را نشان می‌دهد و «ثبت و بررسی» آن را تصحیح می‌کند. (Ctrl+Enter)'));
+        return;
+      }
+      if (local.loadError || local.note) {
+        box.appendChild(el('p', 'gm-note', local.loadError ? 'خطا در کد: ' + local.loadError : local.note));
+        return;
+      }
+      if (!local.logs.length) box.appendChild(el('p', 'gm-note', 'کد بدون خطا اجرا شد و چیزی چاپ نکرد.'));
+      local.logs.forEach(function (line) {
+        var row = el('code', 'gm-test-code', line);
+        row.setAttribute('dir', 'ltr');
+        var wrap = el('div', 'gm-test');
+        wrap.appendChild(row);
+        rows.appendChild(wrap);
+      });
+      return;
+    }
+
     if (server) {
       var okCount = server.filter(function (t) { return t.passed; }).length;
       summary.textContent = fa(okCount) + ' از ' + fa(server.length) + ' موفق (نتیجه‌ی سرور)';
@@ -459,6 +489,31 @@
     if (!local) box.appendChild(el('p', 'gm-note', 'کدت را بنویس و «اجرا و تست» را بزن. (Ctrl+Enter)'));
   }
 
+  function renderChecks(head, summary, box, rows, checks) {
+    var ok = checks.filter(function (t) { return t.passed; }).length;
+    var all = ok === checks.length;
+    head.firstChild.textContent = 'نتیجه‌ی بررسی';
+    summary.textContent = fa(ok) + ' از ' + fa(checks.length) + ' مورد درست';
+    summary.className = 'gm-results-summary ' + (all ? 'is-ok' : 'is-bad');
+    var meter = el('div', 'gm-meter' + (all ? ' is-ok' : ''));
+    var fill = el('i');
+    fill.style.width = Math.round(ok * 100 / checks.length) + '%';
+    meter.appendChild(fill);
+    box.insertBefore(meter, rows);
+    checks.forEach(function (t) {
+      var row = testRow(t.description, t.passed ? 'pass' : 'fail', t.message);
+      if (t.yours !== null && t.yours !== undefined) {
+        var yours = el('div', 'gm-yours');
+        yours.appendChild(el('span', 'gm-yours-label', 'خروجی تو'));
+        var value = el('code', null, t.yours === '' ? '(خالی)' : t.yours);
+        value.setAttribute('dir', 'auto');
+        yours.appendChild(value);
+        row.lastChild.appendChild(yours);
+      }
+      rows.appendChild(row);
+    });
+  }
+
   // ─── راهنما ───
   function renderHint(ui) {
     var c = ui.challenge;
@@ -477,10 +532,17 @@
     setBusy(ui, true);
     G.request(G.urlFor('hint', c.id), { method: 'POST', body: {} }).then(function (data) {
       c.hint = data.hint;
+      // اگر اخطار «XP کافی نیست» از قبل مانده، پاکش کن (بنر نتیجه دست نمی‌خورد)
+      if (ui.hintError && ui.banner.textContent === ui.hintError) {
+        clear(ui.banner);
+        ui.banner.hidden = true;
+      }
+      ui.hintError = null;
       renderHint(ui);
       if (data.profile) G.renderProfile(data.profile);
       G.emit('hint', data);
     }).catch(function (error) {
+      ui.hintError = error.message;
       showBanner(ui, 'bad', error.message);
     }).then(function () {
       if (selectedId === c.id) setBusy(ui, false);
@@ -520,7 +582,10 @@
         : '✓ دوباره درست حل شد (تمرین؛ XP تکراری داده نمی‌شود).';
       showBanner(ui, 'ok', text, extras);
     } else {
-      showBanner(ui, 'bad', '✗ همه‌ی تست‌ها قبول نشد. پیام‌ها را بخوان و دوباره تلاش کن.', extras);
+      var total = result.tests ? result.tests.length : 0;
+      var good = total ? result.tests.filter(function (t) { return t.passed; }).length : 0;
+      var score = good ? ' ' + fa(good) + ' از ' + fa(total) + ' مورد درست است.' : '';
+      showBanner(ui, 'bad', '✗ هنوز درست نیست.' + score + ' موردهای قرمز پایین را ببین و دوباره تلاش کن.', extras);
     }
   }
 
@@ -547,6 +612,7 @@
           showResultBanner(ui, result);
           renderImpact(result);
           view.impact.hidden = false;
+          ui.banner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
       })
       .catch(function (error) {

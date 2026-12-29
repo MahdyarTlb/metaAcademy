@@ -91,6 +91,32 @@
 .gm-sk.is-new > .gm-bar > i { background: var(--danger); }
 .gm-sk.is-new .gm-sk-pct { color: var(--danger); }
 
+/* ─── خلاصه و بازشو ─── */
+.gm-twin-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+.gm-twin-stat { text-align: center; padding: 10px 6px; border: 1px solid var(--border-soft); border-radius: 12px; }
+.gm-twin-stat b { display: block; font-size: 1.3rem; }
+.gm-twin-stat span { font-size: .75rem; color: var(--text-muted); }
+.gm-twin-card .gm-expander { margin-top: 10px; }
+.gm-twin-details { margin-top: 16px; }
+.gm-twin-details[hidden], .gm-badge[hidden] { display: none; }
+.gm-scroll { max-height: 420px; overflow-y: auto; padding-inline-end: 8px; scrollbar-width: thin; }
+.gm-sk-group { margin: 6px 0 0; font-size: .8rem; font-weight: 800; color: var(--coral); }
+
+/* ─── خلاصه‌ی دسته‌ای رادار ─── */
+.gm-radar-hit { fill: transparent; cursor: pointer; }
+.gm-radar-hit:hover { fill: rgba(255, 138, 92, .10); }
+.gm-radar-help { text-align: center; margin: 4px 0 10px; }
+.gm-group-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.gm-group-chip {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 12px;
+  font: inherit; font-size: .84rem; color: var(--text); text-align: start; cursor: pointer;
+  background: var(--surface-2); border: 1px solid var(--border-soft); border-inline-start: 3px solid var(--mint); border-radius: 10px;
+}
+.gm-group-chip.is-weak { border-inline-start-color: var(--danger); }
+.gm-group-chip:hover, .gm-group-chip:focus-visible { border-color: var(--coral); }
+.gm-group-chip small { color: var(--text-muted); font-size: .72rem; }
+.gm-radar-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+
 .gm-stage-orb .gm-ico { width: 1em; height: 1em; vertical-align: top; }
 .gm-badge-orb { color: var(--gold); font-size: 1.9rem; }
 .gm-badge-orb .gm-ico { width: 1em; height: 1em; }

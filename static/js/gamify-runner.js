@@ -75,9 +75,56 @@
     } catch (x) { return 'خطا'; }
   }
 
-  function runTest(js) {
+  // خروجی console.log ثبت می‌شود تا تست‌ها بتوانند آن را در آرایه‌ی logs بررسی کنند.
+  // یک ورودی → همان مقدار؛ چند ورودی → آرایه‌ای از مقدارها.
+  var loadLogs = [], sink = loadLogs, shown = [];
+
+  // نمایش مقدارها شبیه console مرورگر (فقط برای پنل «خروجی کد»)
+  function show(v, depth, seen) {
     try {
-      new F('expect', js)(expect);
+      if (typeof v === 'string') return depth ? stringify(v) : v;
+      if (typeof v === 'function') return 'function ' + (v.name || '') + '()';
+      if (typeof v === 'bigint') return S(v) + 'n';
+      if (v === null || typeof v !== 'object') return S(v);
+      if (typeof v.__pxHTML === 'string') return v.__pxHTML.slice(0, 300);
+      var t = tag(v);
+      if (t === '[object Error]') return v.name + ': ' + v.message;
+      if (t === '[object Date]') return S(v);
+      seen = seen || [];
+      if (seen.indexOf(v) >= 0 || depth > 5) return '…';
+      seen.push(v);
+      var inner = function (x) { return show(x, depth + 1, seen); };
+      var out;
+      if (isArr(v)) out = '[' + v.slice(0, 50).map(inner).join(', ') + (v.length > 50 ? ', …' : '') + ']';
+      else if (t === '[object Set]') out = 'Set {' + arrFrom(setValues(v)).slice(0, 50).map(inner).join(', ') + '}';
+      else if (t === '[object Map]') out = 'Map {' + arrFrom(mapEntries(v)).slice(0, 50).map(function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      else out = '{' + keys(v).slice(0, 50).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ') + '}';
+      seen.pop();
+      return out;
+    } catch (e) { return '[object]'; }
+  }
+
+  function record() {
+    if (sink.length >= 200) return;
+    if (sink === loadLogs) shown.push(A.prototype.map.call(arguments, function (x) { return show(x, 0); }).join(' '));
+    sink[sink.length] = arguments.length === 1 ? arguments[0] : A.prototype.slice.call(arguments);
+  }
+
+  var replaceText = uncurry(S.prototype.replace);
+  var NOISE = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`/g;
+
+  // کد دانشجو بدون کامنت و محتوای رشته‌ها، برای بررسی ساختار کد
+  function stripNoise(src) {
+    return replaceText(S(src || ''), NOISE, function (m) {
+      var c = m[0];
+      return c === '/' ? ' ' : (c === '`' ? '``' : '""');
+    });
+  }
+
+  function runTest(js, source) {
+    try {
+      sink = A.prototype.slice.call(loadLogs);
+      new F('expect', 'logs', 'source', js)(expect, sink, stripNoise(source));
       return { ok: true, message: '' };
     } catch (e) {
       return { ok: false, message: errorMessage(e) };
@@ -86,14 +133,56 @@
 
   root.PXRunner = { runTest: runTest, errorMessage: errorMessage };
 
+  // اسم‌هایی که کد دانشجو خودش می‌سازد (قبل از اجرا وجود ندارند)
+  function newNames(code) {
+    var bare = stripNoise(code), found = bare.match(/(?<![\w$.])[A-Za-z_$][\w$]*/g) || [];
+    return found.filter(function (n, i) {
+      if (found.indexOf(n) !== i) return false;
+      try { return (0, eval)('typeof ' + n) === 'undefined'; } catch (e) { return false; }
+    });
+  }
+
+  function variables(names) {
+    var out = [];
+    names.forEach(function (name) {
+      try {
+        if ((0, eval)('typeof ' + name) === 'undefined') return;
+        var value = (0, eval)(name);
+        if (typeof value !== 'function') out.push({ name: name, value: show(value, 1) });
+      } catch (e) { /* تعریف نشده */ }
+    });
+    return out.slice(0, 30);
+  }
+
+  // ورودی‌های نمونه‌ی تابع: مقدار برگشتی و چاپ‌های هر فراخوانی
+  function runCall(call) {
+    var before = shown.length, item = { call: call, value: null, error: null };
+    try {
+      var value = (0, eval)('(\n' + call + '\n)');
+      if (value !== undefined) item.value = show(value, 1);
+    } catch (e) { item.error = errorMessage(e); }
+    item.logs = shown.splice(before);
+    return item;
+  }
+
   // ─── حالت Worker ───
-  // پیام ورودی: {code, tests: [{js}]} ← خروجی: {loadError, results: [{ok, message}]}
+  // پیام ورودی: {code, calls, tests: [{js}]} ← خروجی: {loadError, logs, calls, vars, results}
   if (typeof importScripts === 'function' && typeof root.postMessage === 'function') {
     root.onmessage = function (event) {
       var data = event.data || {};
       var tests = data.tests || [];
-      var loadError = null;
+      var loadError = null, names = [];
+      loadLogs.length = 0;
+      shown.length = 0;
+      sink = loadLogs;
+      root.console = {
+        log: record, info: record, warn: record, error: record, table: record, dir: record,
+        debug: function () {}, group: function () { if (arguments.length) record.apply(null, arguments); },
+        groupEnd: function () {}
+      };
       try {
+        importScripts(new URL('gamify-dom.js?v=1', root.location.href).href);
+        names = newNames(data.code);
         // فقط کامپایل (اجرا نمی‌شود) تا پیام دقیق خطای نحوی را بگیریم؛ importScripts پیام کلی می‌دهد
         new F(S(data.code || ''));
         // کد دانشجو به‌صورت اسکریپت جدا بارگذاری می‌شود تا const/let بالاترین سطح برای تست‌ها دیده شود
@@ -103,9 +192,14 @@
       }
       var results = [];
       for (var i = 0; i < tests.length; i++) {
-        results.push(loadError ? { ok: false, message: 'خطا در کد: ' + loadError } : runTest(S(tests[i].js)));
+        results.push(loadError ? { ok: false, message: 'خطا در کد: ' + loadError } : runTest(S(tests[i].js), data.code));
       }
-      root.postMessage({ id: data.id, loadError: loadError, results: results });
+      var logs = shown.slice();
+      var calls = loadError ? [] : (data.calls || []).map(runCall);
+      root.postMessage({
+        id: data.id, loadError: loadError, results: results, logs: logs,
+        calls: calls, vars: loadError ? [] : variables(names)
+      });
     };
   }
 })(typeof self !== 'undefined' ? self : globalThis);

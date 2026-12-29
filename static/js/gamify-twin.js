@@ -19,6 +19,44 @@
     var STAGE_ICONS = { 1: "🥚", 2: "🐣", 3: "🐍", 4: "🐉", 5: "👑" };
     var SPEED_ICONS = { excellent: "⚡", good: "👍", average: "⏱", slow: "🐢", unknown: "⏳" };
     var MIN_RADAR_AXES = 3;
+    var MAX_RADAR_AXES = 10; // بیشتر از این، برچسب‌ها روی هم می‌افتند → خلاصه‌ی دسته‌ای
+    var BADGE_PREVIEW = 10;
+
+    // وضعیت باز/بسته بعد از تازه‌شدن داده‌ها هم حفظ می‌شود
+    var view = { analysis: false, badges: false, group: null };
+
+    // مفهوم‌ها بر اساس «دسته»؛ اگر دسته‌ای تعریف نشده باشد، به‌ترتیب دوره تکه می‌شوند
+    function groupSkills(skills) {
+        var named = skills.some(function (s) {
+            return s.group;
+        });
+        var size = Math.ceil(skills.length / 8);
+        var groups = [],
+            byName = {};
+        skills.forEach(function (s, i) {
+            var name = named ? s.group || "سایر" : "بخش " + fa(Math.floor(i / size) + 1);
+            if (!byName[name]) {
+                byName[name] = { name: name, skills: [] };
+                groups.push(byName[name]);
+            }
+            byName[name].skills.push(s);
+        });
+        groups.forEach(function (g) {
+            var started = g.skills.filter(function (s) {
+                return s.attempts > 0;
+            });
+            var sum = function (list) {
+                return list.reduce(function (t, s) {
+                    return t + s.mastery;
+                }, 0);
+            };
+            g.started = started.length;
+            g.mastery = sum(g.skills) / g.skills.length; // پوشش کل دسته
+            g.percent = Math.round(g.mastery * 100);
+            g.status = !started.length ? "new" : sum(started) / started.length < 0.4 ? "weak" : "mid";
+        });
+        return groups;
+    }
 
     // ─── بارگذاری مشترک (کش + کهنه‌شدن) ───
     var cache = null,
@@ -155,6 +193,26 @@
             text.textContent = shorten(s.name, opts.maxLabel);
             root.appendChild(text);
         });
+        if (opts.onSelect) {
+            // هر قطاع نمودار (همراه برچسبش) قابل کلیک است
+            var far = R + opts.labelGap + 40;
+            var at = function (angle) {
+                return Math.sin((2 * Math.PI * angle) / n) * far + "," + -Math.cos((2 * Math.PI * angle) / n) * far;
+            };
+            skills.forEach(function (s, i) {
+                var hit = svg("polygon", {
+                    class: "gm-radar-hit",
+                    points: ["0,0", at(i - 0.5), at(i), at(i + 0.5)].join(" "),
+                });
+                var tip = svg("title");
+                tip.textContent = s.name + " — " + fa(s.percent) + "٪";
+                hit.appendChild(tip);
+                hit.addEventListener("click", function () {
+                    opts.onSelect(s);
+                });
+                root.appendChild(hit);
+            });
+        }
         return root;
     }
 
@@ -197,18 +255,9 @@
             );
             return c;
         }
-        var wrap = el("div", "gm-radar-wrap");
-        wrap.appendChild(
-            renderRadar(data.skills, {
-                radius: 120,
-                box: { w: 460, h: 340 },
-                labelGap: 20,
-                dot: 4.5,
-                font: 14,
-                maxLabel: 16,
-            }),
-        );
-        c.appendChild(wrap);
+        var body = el("div", "gm-radar-body");
+        c.appendChild(body);
+        drawRadarBody(body, data.skills);
         var info = attemptsInfo(data.skills);
         var legend = el("p", "gm-radar-legend");
         legend.appendChild(el("span", "gm-legend-dot"));
@@ -224,6 +273,90 @@
             ),
         );
         return c;
+    }
+
+    function bigRadar(items, onSelect) {
+        var wrap = el("div", "gm-radar-wrap");
+        wrap.appendChild(
+            renderRadar(items, {
+                radius: 120,
+                box: { w: 460, h: 340 },
+                labelGap: 20,
+                dot: 4.5,
+                font: 14,
+                maxLabel: 16,
+                onSelect: onSelect,
+            }),
+        );
+        return wrap;
+    }
+
+    // مفهوم‌های کم: همان رادار ساده. مفهوم‌های زیاد: خلاصه‌ی دسته‌ها ← جزئیات هر دسته
+    function drawRadarBody(body, skills) {
+        clear(body);
+        if (skills.length <= MAX_RADAR_AXES) {
+            body.appendChild(bigRadar(skills));
+            return;
+        }
+        var groups = groupSkills(skills);
+        var current = groups.filter(function (g) {
+            return g.name === view.group;
+        })[0];
+        function open(g) {
+            view.group = g ? g.name : null;
+            drawRadarBody(body, skills);
+            var focus = body.querySelector(".gm-radar-back, .gm-group-chip");
+            if (focus) focus.focus({ preventScroll: true });
+        }
+        if (!current) {
+            if (groups.length >= MIN_RADAR_AXES) body.appendChild(bigRadar(groups, open));
+            body.appendChild(el("p", "gm-twin-meta gm-radar-help", "برای دیدن جزئیات، روی یک دسته بزن."));
+            var chips = el("div", "gm-group-chips");
+            groups.forEach(function (g) {
+                var red = g.status === "weak" || g.status === "new";
+                var chip = button("", "gm-group-chip" + (red ? " is-weak" : ""));
+                chip.appendChild(el("span", null, g.name));
+                chip.appendChild(el("small", null, fa(g.percent) + "٪ · " + fa(g.started) + " از " + fa(g.skills.length)));
+                chip.addEventListener("click", function () {
+                    open(g);
+                });
+                chips.appendChild(chip);
+            });
+            body.appendChild(chips);
+            return;
+        }
+        var head = el("div", "gm-radar-head");
+        head.appendChild(el("b", null, current.name));
+        var back = button("→ همه‌ی دسته‌ها", "gm-btn gm-btn-ghost gm-radar-back");
+        back.addEventListener("click", function () {
+            open(null);
+        });
+        head.appendChild(back);
+        body.appendChild(head);
+        if (current.skills.length >= MIN_RADAR_AXES && current.skills.length <= MAX_RADAR_AXES) {
+            body.appendChild(bigRadar(current.skills));
+        }
+        var list = el("div", "gm-sk-list gm-scroll");
+        current.skills.forEach(function (s) {
+            list.appendChild(skillRow(s));
+        });
+        body.appendChild(list);
+    }
+
+    // دکمه‌ی «ادامه / بستن» برای بخش‌های بلند
+    function expander(key, closedText, openText, onChange) {
+        var b = button("", "gm-btn gm-btn-ghost gm-btn-block gm-expander");
+        function sync() {
+            b.textContent = view[key] ? openText + " ▴" : closedText + " ▾";
+            b.setAttribute("aria-expanded", view[key] ? "true" : "false");
+            onChange(view[key]);
+        }
+        b.addEventListener("click", function () {
+            view[key] = !view[key];
+            sync();
+        });
+        sync();
+        return b;
     }
 
     function stagesCard(data) {
@@ -301,18 +434,24 @@
         tip.appendChild(el("b", null, "نتیجه: "));
         tip.appendChild(document.createTextNode(data.insight.headline));
         c.appendChild(tip);
-        if (data.insight.lines.length) {
-            var ul = el("ul", "gm-twin-lines");
-            data.insight.lines.forEach(function (line) {
-                ul.appendChild(el("li", null, line));
-            });
-            c.appendChild(ul);
-        }
-        var list = el("div", "gm-sk-list");
-        data.skills.forEach(function (s) {
-            list.appendChild(skillRow(s));
+        var started = data.skills.filter(function (s) {
+            return s.attempts > 0;
+        }).length;
+        var strong = data.skills.filter(function (s) {
+            return s.status === "strong";
+        }).length;
+        var stats = el("div", "gm-twin-stats");
+        [
+            [data.skills.length, "مفهوم"],
+            [started, "شروع‌شده"],
+            [strong, "قوی"],
+        ].forEach(function (pair) {
+            var box = el("div", "gm-twin-stat");
+            box.appendChild(el("b", null, fa(pair[0])));
+            box.appendChild(el("span", null, pair[1]));
+            stats.appendChild(box);
         });
-        c.appendChild(list);
+        c.appendChild(stats);
         if (data.next) {
             c.appendChild(el("p", "gm-twin-meta", data.next.message));
             var go = button("مأموریت پیشنهادی: «" + data.next.title + "» ←", "gm-btn gm-btn-primary gm-btn-block");
@@ -321,6 +460,30 @@
             });
             c.appendChild(go);
         }
+
+        var details = el("div", "gm-twin-details");
+        if (data.insight.lines.length) {
+            var ul = el("ul", "gm-twin-lines");
+            data.insight.lines.forEach(function (line) {
+                ul.appendChild(el("li", null, line));
+            });
+            details.appendChild(ul);
+        }
+        var list = el("div", "gm-sk-list gm-scroll");
+        var grouped = data.skills.length > MAX_RADAR_AXES;
+        (grouped ? groupSkills(data.skills) : [{ skills: data.skills }]).forEach(function (g) {
+            if (grouped) list.appendChild(el("h3", "gm-sk-group", g.name));
+            g.skills.forEach(function (s) {
+                list.appendChild(skillRow(s));
+            });
+        });
+        details.appendChild(list);
+        c.appendChild(
+            expander("analysis", "ادامه‌ی تحلیل", "بستن تحلیل", function (open) {
+                details.hidden = !open;
+            }),
+        );
+        c.appendChild(details);
         return c;
     }
 
@@ -333,15 +496,36 @@
             el("p", "gm-twin-meta gm-twin-meta-top", fa(earned) + " از " + fa(data.badges.length) + " نشان کسب شده"),
         );
         var grid = el("div", "gm-badges");
-        data.badges.forEach(function (b) {
+        // اول کسب‌شده‌ها؛ بقیه تا وقتی «همه» باز نشده پنهان‌اند
+        var ordered = data.badges
+            .filter(function (b) {
+                return b.earned;
+            })
+            .concat(
+                data.badges.filter(function (b) {
+                    return !b.earned;
+                }),
+            );
+        var extra = [];
+        ordered.forEach(function (b, i) {
             var item = el("div", "gm-badge" + (b.earned ? "" : " is-locked"));
             item.title = b.description + (b.earned ? "" : " (هنوز کسب نشده)");
             item.appendChild(el("div", "gm-badge-orb", b.icon || "🏅"));
             item.appendChild(el("div", "gm-badge-name", b.title));
             grid.appendChild(item);
+            if (i >= Math.max(BADGE_PREVIEW, earned)) extra.push(item);
         });
         if (!data.badges.length) grid.appendChild(el("p", "gm-muted", "نشانی تعریف نشده است."));
         c.appendChild(grid);
+        if (extra.length) {
+            c.appendChild(
+                expander("badges", "همه‌ی نشان‌ها", "نمایش کمتر", function (open) {
+                    extra.forEach(function (item) {
+                        item.hidden = !open;
+                    });
+                }),
+            );
+        }
         return c;
     }
 
@@ -391,10 +575,11 @@
         var h = el("h2", "gm-twin-title", "🧬 دوقلوی دیجیتال");
         h.appendChild(el("span", "gm-twin-sub", "(خلاصه)"));
         c.appendChild(h);
-        if (data.skills.length >= MIN_RADAR_AXES) {
+        var axes = data.skills.length > MAX_RADAR_AXES ? groupSkills(data.skills) : data.skills;
+        if (axes.length >= MIN_RADAR_AXES) {
             var wrap = el("div", "gm-radar-wrap is-small");
             wrap.appendChild(
-                renderRadar(data.skills, {
+                renderRadar(axes, {
                     radius: 78,
                     box: { w: 320, h: 250 },
                     labelGap: 16,

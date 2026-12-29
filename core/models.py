@@ -651,6 +651,12 @@ class Concept(models.Model):
         help_text="مفهوم‌هایی که باید قبل از این مفهوم یاد گرفته شوند.",
     )
     order = models.PositiveSmallIntegerField(default=0, verbose_name="ترتیب")
+    group = models.CharField(
+        max_length=40,
+        blank=True,
+        verbose_name="دسته",
+        help_text="برای خلاصه‌کردن نقشه‌ی مهارت‌ها وقتی مفهوم‌ها زیادند. مثلاً: توابع",
+    )
 
     class Meta:
         verbose_name = "مفهوم درسی"
@@ -689,6 +695,11 @@ class Challenge(models.Model):
         verbose_name="راه‌حل مرجع (فقط ادمین)",
         help_text="دانشجو نمی‌بینه. برای تست خود تست‌ها استفاده می‌شه.",
     )
+    sample_calls = models.TextField(
+        blank=True,
+        verbose_name="ورودی‌های نمونه‌ی تابع",
+        help_text="فقط برای مأموریت‌های تابع. هر خط یک فراخوانی، مثلاً sum(2, 3)",
+    )
     hint = models.TextField(blank=True, verbose_name="راهنما")
     difficulty = models.PositiveSmallIntegerField(
         choices=DIFFICULTY_CHOICES, default=1, verbose_name="سختی"
@@ -716,6 +727,53 @@ class Challenge(models.Model):
                 )
 
 
+def challenge_solutions(challenge):
+    codes = [challenge.solution_code] + [s.code for s in challenge.extra_solutions.all()]
+    return [c for c in codes if c.strip()]
+
+
+def challenge_public_text(challenge):
+    """متن‌هایی که دانشجو می‌بیند؛ اسم متغیر/تابعِ اجباری از همین‌ها فهمیده می‌شود."""
+    return '\n'.join([challenge.title, challenge.description,
+                      challenge.starter_code, challenge.sample_calls])
+
+
+def uses_comparison(challenge):
+    """
+    تصحیح با مقایسه. تنها استثنا: مأموریت تابعیِ قدیمی که هنوز «ورودی نمونه»
+    ندارد، چیزی هم چاپ نمی‌کند ولی تست دارد؛ تا آن موقع با همان تست‌ها تصحیح می‌شود.
+    """
+    from .sandbox import defines_function
+
+    solutions = challenge_solutions(challenge)
+    if not solutions:
+        return not challenge.tests.all()
+    if challenge.sample_calls.strip() or not challenge.tests.all():
+        return True
+    if any('console.log' in code for code in solutions):
+        return True
+    return not any(defines_function(code) for code in solutions)
+
+
+class ChallengeSolution(models.Model):
+    """راه‌حل‌های دیگرِ درست؛ کد دانشجو اگر با هرکدام یکی شود قبول است."""
+
+    challenge = models.ForeignKey(
+        Challenge, on_delete=models.CASCADE, related_name="extra_solutions",
+        verbose_name="مأموریت",
+    )
+    code = models.TextField(verbose_name="راه‌حل")
+    order = models.PositiveSmallIntegerField(default=0, verbose_name="ترتیب")
+
+    class Meta:
+        verbose_name = "راه‌حل مرجع دیگر"
+        verbose_name_plural = "راه‌حل‌های مرجع دیگر"
+        ordering = ["order", "id"]
+
+    def __str__(self):
+        return f"راه‌حل {self.pk}"
+
+
 _JS_IDENTIFIER = re.compile(r"^[A-Za-z_$][A-Za-z0-9_$]*$")
 
 
@@ -723,8 +781,49 @@ class ChallengeTest(models.Model):
     KIND_CODE = "code"
     KIND_SIMPLE = "simple"
     KIND_CHOICES = [
-        (KIND_CODE, "کد تست (JavaScript)"),
-        (KIND_SIMPLE, "ساده (تابع، ورودی، خروجی)"),
+        ("log_line", "console.log: خط شماره‌ی N برابر باشد با"),
+        ("log_has", "console.log: یکی از خط‌ها برابر باشد با"),
+        ("log_count", "console.log: تعداد خط‌ها"),
+        ("var", "متغیر: مقدار"),
+        ("var_type", "متغیر: نوع"),
+        ("prop", "آبجکت: مقدار یک ویژگی"),
+        ("length", "آرایه یا رشته: طول"),
+        ("includes", "آرایه یا رشته: شامل باشد"),
+        (KIND_SIMPLE, "تابع: خروجی"),
+        ("func_type", "تابع: نوع خروجی"),
+        ("func_exists", "تابع: تعریف شده باشد"),
+        ("throws", "تابع: خطا بدهد (throw)"),
+        ("uses", "ساختار کد: باید استفاده شود"),
+        ("not_uses", "ساختار کد: نباید استفاده شود"),
+        (KIND_CODE, "پیشرفته: کد تست (JavaScript)"),
+    ]
+    VALUE_TYPE_CHOICES = [
+        ("auto", "تشخیص خودکار"),
+        ("text", "متن"),
+        ("number", "عدد"),
+        ("bool", "درست / غلط"),
+        ("json", "آرایه یا آبجکت (JSON)"),
+        ("null", "null"),
+        ("undefined", "undefined"),
+    ]
+    TYPE_NAME_CHOICES = [
+        ("number", "عدد (number)"),
+        ("string", "رشته (string)"),
+        ("boolean", "بولین (boolean)"),
+        ("array", "آرایه (array)"),
+        ("object", "آبجکت (object)"),
+        ("function", "تابع (function)"),
+        ("undefined", "undefined"),
+        ("null", "null"),
+    ]
+    KEYWORD_CHOICES = [
+        ("const", "const"), ("let", "let"), ("var", "var"),
+        ("if", "if"), ("else", "else"), ("switch", "switch"),
+        ("for", "for"), ("while", "while"),
+        ("function", "function"), ("arrow", "تابع پیکانی =>"), ("return", "return"),
+        ("template", "template literal (بک‌تیک)"),
+        ("map", ".map()"), ("filter", ".filter()"), ("reduce", ".reduce()"),
+        ("forEach", ".forEach()"),
     ]
 
     challenge = models.ForeignKey(
@@ -734,7 +833,7 @@ class ChallengeTest(models.Model):
         verbose_name="مأموریت",
     )
     kind = models.CharField(
-        max_length=10, choices=KIND_CHOICES, default=KIND_CODE, verbose_name="نوع تست"
+        max_length=20, choices=KIND_CHOICES, default=KIND_CODE, verbose_name="نوع تست"
     )
     description = models.CharField(
         max_length=200,
@@ -748,20 +847,34 @@ class ChallengeTest(models.Model):
         "const c = makeCounter(); expect(c(), 1);",
     )
     func_name = models.CharField(
-        max_length=60, blank=True, verbose_name="نام تابع (نوع ساده)"
+        max_length=60, blank=True, verbose_name="نام متغیر یا تابع"
+    )
+    prop_name = models.CharField(
+        max_length=60, blank=True, verbose_name="نام ویژگی",
+        help_text="مثلاً name یا address.city",
+    )
+    position = models.PositiveSmallIntegerField(default=1, verbose_name="شماره‌ی خط console.log")
+    value_type = models.CharField(
+        max_length=10, choices=VALUE_TYPE_CHOICES, default="auto", verbose_name="نوع مقدار"
+    )
+    type_name = models.CharField(
+        max_length=10, choices=TYPE_NAME_CHOICES, blank=True, verbose_name="نوع مورد انتظار"
+    )
+    keyword = models.CharField(
+        max_length=10, choices=KEYWORD_CHOICES, blank=True, verbose_name="دستور"
     )
     args_json = models.CharField(
         max_length=300,
         blank=True,
         default="[]",
-        verbose_name="ورودی‌ها (JSON)",
-        help_text="مثال: [2, 3]",
+        verbose_name="ورودی‌های تابع",
+        help_text='با ویرگول جدا کن: 2, 3 یا "علی". برای یک ورودیِ آرایه: [[1, 2]]',
     )
     expected_json = models.CharField(
         max_length=300,
         blank=True,
-        verbose_name="خروجی مورد انتظار (JSON)",
-        help_text='مثال: 5  یا  "abc"  یا  [1, 2]',
+        verbose_name="مقدار مورد انتظار",
+        help_text="متن را بدون کوتیشن بنویس (نوع مقدار: متن).",
     )
     is_hidden = models.BooleanField(
         default=False,
@@ -778,6 +891,60 @@ class ChallengeTest(models.Model):
     def __str__(self):
         return self.description
 
+    # نوع‌هایی که اسم متغیر/تابع لازم دارند و نوع‌هایی که مقدار مورد انتظار دارند
+    NEEDS_NAME = {"var", "var_type", "prop", "length", "includes", "simple",
+                  "func_type", "func_exists", "throws"}
+    NEEDS_VALUE = {"log_line", "log_has", "log_count", "var", "prop", "length",
+                   "includes", "simple"}
+
+    def _value(self):
+        """مقدار مورد انتظار به صورت مقدار پایتونی (برای undefined استفاده نمی‌شود)."""
+        raw = self.expected_json or ""
+        digits = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+        kind = self.value_type
+        if kind == "text":
+            return raw
+        if kind == "null":
+            return None
+        if kind == "bool":
+            word = raw.strip().lower()
+            if word in ("true", "درست"):
+                return True
+            if word in ("false", "غلط"):
+                return False
+            raise ValueError("یکی از true یا false (درست / غلط) را بنویس.")
+        if kind == "number":
+            value = json.loads(raw.strip().translate(digits))
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise ValueError("عدد معتبر بنویس.")
+            return value
+        if kind == "json":
+            return json.loads(raw)
+        try:  # auto
+            return json.loads(raw)
+        except ValueError:
+            return raw
+
+    def _value_js(self):
+        if self.value_type == "undefined":
+            return "undefined"
+        return json.dumps(self._value(), ensure_ascii=False)
+
+    def _count(self):
+        text = (self.expected_json or "").strip()
+        if not text.isdigit():
+            raise ValueError("یک عدد صحیح (۰ یا بیشتر) بنویس.")
+        return int(text)
+
+    def _args(self):
+        text = (self.args_json or "").strip()
+        if not text.startswith("["):
+            text = f"[{text}]"
+        args = json.loads(text)
+        if not isinstance(args, list):
+            raise ValueError("ورودی‌ها معتبر نیستند.")
+        return args
+
     def clean(self):
         super().clean()
         if self.kind == self.KIND_CODE:
@@ -785,28 +952,96 @@ class ChallengeTest(models.Model):
                 raise ValidationError({"code": "برای نوع «کد تست» باید کد بنویسید."})
             return
 
-        if not _JS_IDENTIFIER.match(self.func_name or ""):
-            raise ValidationError({"func_name": "نام تابع معتبر نیست."})
-        try:
-            args = json.loads(self.args_json or "[]")
-        except ValueError:
-            raise ValidationError({"args_json": "JSON معتبر نیست. مثال: [2, 3]"})
-        if not isinstance(args, list):
-            raise ValidationError(
-                {"args_json": "ورودی‌ها باید یک لیست باشند. مثال: [2, 3]"}
-            )
-        try:
-            json.loads(self.expected_json)
-        except (ValueError, TypeError):
-            raise ValidationError({"expected_json": "JSON معتبر نیست. مثال: 5"})
+        errors = {}
+        if self.kind in self.NEEDS_NAME and not _JS_IDENTIFIER.match(self.func_name or ""):
+            errors["func_name"] = "نام معتبر متغیر یا تابع را بنویسید."
+        if self.kind == "prop" and not all(
+                _JS_IDENTIFIER.match(part) for part in (self.prop_name or "").split(".")):
+            errors["prop_name"] = "نام ویژگی معتبر نیست."
+        if self.kind == "log_line" and not self.position:
+            errors["position"] = "شماره‌ی خط از ۱ شروع می‌شود."
+        if self.kind in ("var_type", "func_type") and not self.type_name:
+            errors["type_name"] = "نوع را انتخاب کنید."
+        if self.kind in ("uses", "not_uses") and not self.keyword:
+            errors["keyword"] = "دستور را انتخاب کنید."
+        if self.kind in ("simple", "func_type", "throws"):
+            try:
+                self._args()
+            except ValueError:
+                errors["args_json"] = 'ورودی‌ها معتبر نیستند. مثال: 2, 3 یا "علی"'
+        if self.kind in self.NEEDS_VALUE:
+            try:
+                if self.kind in ("log_count", "length"):
+                    self._count()
+                elif self.value_type != "undefined":
+                    if self.value_type not in ("text", "null") and not self.expected_json.strip():
+                        raise ValueError("مقدار مورد انتظار را بنویسید.")
+                    self._value()
+            except ValueError as error:
+                message = str(error)
+                if isinstance(error, json.JSONDecodeError):
+                    message = "مقدار با نوع انتخاب‌شده سازگار نیست."
+                errors["expected_json"] = message
+        if errors:
+            raise ValidationError(errors)
 
     def build_js(self):
-        """کد JavaScript نهایی تست (برای اجرا توی رانر مرورگر)."""
-        if self.kind == self.KIND_CODE:
+        """کد JavaScript نهایی تست (برای اجرا توی رانر مرورگر و سرور)."""
+        kind = self.kind
+        name = self.func_name
+        if kind == self.KIND_CODE:
             return self.code
-        args = json.dumps(json.loads(self.args_json or "[]"), ensure_ascii=False)
-        expected = json.dumps(json.loads(self.expected_json), ensure_ascii=False)
-        return f"expect({self.func_name}(...{args}), {expected});"
+        if kind == "log_line":
+            return f"expect(logs[{self.position - 1}], {self._value_js()});"
+        if kind == "log_has":
+            return (f"if (!logs.some(function (l) {{ try {{ expect(l, {self._value_js()}); return true; }} "
+                    "catch (e) { return false; } })) "
+                    'throw new Error("این خروجی در console.log پیدا نشد");')
+        if kind == "log_count":
+            return f"expect(logs.length, {self._count()});"
+        if kind == "var":
+            return f"expect({name}, {self._value_js()});"
+        if kind == "var_type":
+            return f'expect({self._type_js(name)}, "{self.type_name}");'
+        if kind == "prop":
+            return f"expect({name}.{self.prop_name}, {self._value_js()});"
+        if kind == "length":
+            return f"expect({name}.length, {self._count()});"
+        if kind == "includes":
+            return f"expect({name}.includes({self._value_js()}), true);"
+        if kind == "func_exists":
+            return f'expect(typeof {name}, "function");'
+
+        if kind in ("uses", "not_uses"):
+            word = self.keyword
+            if word == "arrow":
+                pattern = "=>"
+            elif word == "template":
+                pattern = "`"
+            elif word in ("map", "filter", "reduce", "forEach"):
+                pattern = rf"\.{word}\s*\("
+            else:
+                pattern = rf"\b{word}\b"
+            label = dict(self.KEYWORD_CHOICES)[word]
+            if kind == "uses":
+                condition, message = f"!/{pattern}/.test(source)", f"باید از {label} استفاده کنی"
+            else:
+                condition, message = f"/{pattern}/.test(source)", f"نباید از {label} استفاده کنی"
+            return f"if ({condition}) throw new Error({json.dumps(message, ensure_ascii=False)});"
+
+        args = json.dumps(self._args(), ensure_ascii=False)
+        call = f"{name}(...{args})"
+        if kind == "func_type":
+            return f'const r = {call}; expect({self._type_js("r")}, "{self.type_name}");'
+        if kind == "throws":
+            return (f'expect(typeof {name}, "function"); let threw = false; '
+                    f"try {{ {call}; }} catch (e) {{ threw = true; }} "
+                    'if (!threw) throw new Error("انتظار می‌رفت تابع خطا بدهد");')
+        return f"expect({call}, {self._value_js()});"
+
+    @staticmethod
+    def _type_js(name):
+        return f'Array.isArray({name}) ? "array" : {name} === null ? "null" : typeof {name}'
 
 
 class QuizQuestion(models.Model):

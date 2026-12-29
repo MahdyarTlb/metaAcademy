@@ -76,44 +76,46 @@
     draw();
   }
 
-  // ── تست‌ها: نوع + اعتبارسنجی JSON ──
+  // ── تست‌ها: فقط فیلدهای مربوط به نوع انتخاب‌شده دیده می‌شوند ──
+  var TEST_FIELDS = ['func_name', 'prop_name', 'position', 'args_json', 'value_type',
+                     'expected_json', 'type_name', 'keyword', 'code'];
+  var KINDS = {
+    log_line: [['position', 'value_type', 'expected_json'], 'مثال: خط ۱ برابر Hello'],
+    log_has: [['value_type', 'expected_json'], 'ترتیب خط‌ها مهم نیست.'],
+    log_count: [['expected_json'], 'مثال: 3'],
+    var: [['func_name', 'value_type', 'expected_json'], 'مثال: stationName برابر Alpha-7'],
+    var_type: [['func_name', 'type_name'], 'مثال: temperature از نوع عدد'],
+    prop: [['func_name', 'prop_name', 'value_type', 'expected_json'], 'مثال: user و ویژگی name'],
+    length: [['func_name', 'expected_json'], 'مثال: آرایه‌ی items با طول 3'],
+    includes: [['func_name', 'value_type', 'expected_json'], 'برای عدد و متن. مثال: fruits شامل apple'],
+    simple: [['func_name', 'args_json', 'value_type', 'expected_json'], 'مثال: sum با ورودی 2, 3 برابر 5'],
+    func_type: [['func_name', 'args_json', 'type_name'], 'مثال: خروجی sum از نوع عدد'],
+    func_exists: [['func_name'], 'فقط بررسی می‌کند تابع تعریف شده باشد.'],
+    throws: [['func_name', 'args_json'], 'مثال: divide با ورودی 1, 0 باید خطا بدهد'],
+    uses: [['keyword'], 'کامنت‌ها و متن داخل رشته‌ها حساب نمی‌شوند.'],
+    not_uses: [['keyword'], 'کامنت‌ها و متن داخل رشته‌ها حساب نمی‌شوند.'],
+    code: [['code'], 'در دسترس: expect و logs و source']
+  };
+
   function testInline(box) {
     if (box.dataset.pxDone || /__prefix__/.test(box.id || '')) return;
     var kind = box.querySelector('select[name$="-kind"]');
     if (!kind) return;
     box.dataset.pxDone = '1';
-    var code = box.querySelector('.px-kind-code');
-    var simple = box.querySelector('.px-kind-simple');
-    function sync() {
-      var isCode = kind.value === 'code';
-      if (code) code.style.display = isCode ? '' : 'none';
-      if (simple) simple.style.display = isCode ? 'none' : '';
-    }
-    kind.addEventListener('change', sync); sync();
-    var fn = box.querySelector('input[name$="-func_name"]');
-    var args = box.querySelector('input[name$="-args_json"]');
-    var exp = box.querySelector('input[name$="-expected_json"]');
-    if (!args || !exp) return;
     var note = document.createElement('div');
     note.className = 'px-test-preview';
-    note.setAttribute('dir', 'ltr');
-    exp.closest('.form-row').appendChild(note);
-    function ok(inp, needList) {
-      if (!inp.value.trim()) { inp.classList.remove('px-bad'); return needList ? [] : undefined; }
-      try {
-        var v = JSON.parse(inp.value);
-        if (needList && !Array.isArray(v)) throw 0;
-        inp.classList.remove('px-bad'); return v;
-      } catch (e) { inp.classList.add('px-bad'); return null; }
+    note.setAttribute('dir', 'rtl');
+    kind.parentNode.appendChild(note);
+    function sync() {
+      var info = KINDS[kind.value] || KINDS.code;
+      TEST_FIELDS.forEach(function (name) {
+        var row = box.querySelector('.form-row.field-' + name);
+        if (row) row.style.display = info[0].indexOf(name) === -1 ? 'none' : '';
+      });
+      note.textContent = info[1];
     }
-    function check() {
-      var a = ok(args, true), e = ok(exp, false);
-      if (a && e !== null && fn.value && exp.value.trim()) {
-        note.textContent = 'expect(' + fn.value + '(...' + JSON.stringify(a) + '), ' + JSON.stringify(e) + ');';
-      } else { note.textContent = ''; }
-    }
-    [fn, args, exp].forEach(function (i) { i.addEventListener('input', check); });
-    check();
+    kind.addEventListener('change', sync);
+    sync();
   }
 
   function initAll(root) {

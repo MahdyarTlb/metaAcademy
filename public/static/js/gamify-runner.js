@@ -75,9 +75,29 @@
     } catch (x) { return 'خطا'; }
   }
 
-  function runTest(js) {
+  // خروجی console.log ثبت می‌شود تا تست‌ها بتوانند آن را در آرایه‌ی logs بررسی کنند.
+  // یک ورودی → همان مقدار؛ چند ورودی → آرایه‌ای از مقدارها.
+  var loadLogs = [], sink = loadLogs;
+  function record() {
+    if (sink.length >= 200) return;
+    sink[sink.length] = arguments.length === 1 ? arguments[0] : A.prototype.slice.call(arguments);
+  }
+
+  var replaceText = uncurry(S.prototype.replace);
+  var NOISE = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`/g;
+
+  // کد دانشجو بدون کامنت و محتوای رشته‌ها، برای بررسی ساختار کد
+  function stripNoise(src) {
+    return replaceText(S(src || ''), NOISE, function (m) {
+      var c = m[0];
+      return c === '/' ? ' ' : (c === '`' ? '``' : '""');
+    });
+  }
+
+  function runTest(js, source) {
     try {
-      new F('expect', js)(expect);
+      sink = A.prototype.slice.call(loadLogs);
+      new F('expect', 'logs', 'source', js)(expect, sink, stripNoise(source));
       return { ok: true, message: '' };
     } catch (e) {
       return { ok: false, message: errorMessage(e) };
@@ -93,6 +113,9 @@
       var data = event.data || {};
       var tests = data.tests || [];
       var loadError = null;
+      loadLogs.length = 0;
+      sink = loadLogs;
+      root.console = { log: record, info: record, warn: function () {}, error: function () {}, debug: function () {} };
       try {
         // فقط کامپایل (اجرا نمی‌شود) تا پیام دقیق خطای نحوی را بگیریم؛ importScripts پیام کلی می‌دهد
         new F(S(data.code || ''));
@@ -103,9 +126,14 @@
       }
       var results = [];
       for (var i = 0; i < tests.length; i++) {
-        results.push(loadError ? { ok: false, message: 'خطا در کد: ' + loadError } : runTest(S(tests[i].js)));
+        results.push(loadError ? { ok: false, message: 'خطا در کد: ' + loadError } : runTest(S(tests[i].js), data.code));
       }
-      root.postMessage({ id: data.id, loadError: loadError, results: results });
+      var logs = [];
+      for (var j = 0; j < loadLogs.length; j++) {
+        var v = loadLogs[j];
+        logs.push(typeof v === 'string' ? v : (isArr(v) ? v.map(function (x) { return typeof x === 'string' ? x : fmt(x); }).join(' ') : fmt(v)));
+      }
+      root.postMessage({ id: data.id, loadError: loadError, results: results, logs: logs });
     };
   }
 })(typeof self !== 'undefined' ? self : globalThis);

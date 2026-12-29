@@ -191,3 +191,31 @@
   .gm-test { padding: 12px 14px; }
   .gm-results-head { padding: 14px; }
 }
+
+/* ─── نتیجه‌ی بررسی مقایسه‌ای ─── */
+.gm-meter { height: 6px; background: var(--surface-2); }
+.gm-meter i { display: block; height: 100%; background: var(--coral); transition: width .4s ease; }
+.gm-meter.is-ok i { background: var(--mint); }
+.gm-test.is-fail { background: var(--danger-soft); }
+.gm-yours { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.gm-yours-label { font-size: .74rem; color: var(--text-faint); }
+.gm-yours code {
+  font-family: var(--gm-font-code); font-size: .8rem; color: var(--text);
+  background: var(--bg-alt); border: 1px solid var(--border-soft); border-radius: 8px;
+  padding: 3px 10px; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%;
+}
+
+/* ─── خروجی «اجرای کد» ─── */
+.gm-out { padding: 12px 20px; border-bottom: 1px solid var(--border-soft); min-width: 0; }
+.gm-out:last-child { border-bottom: 0; }
+.gm-out-title { font-size: .76rem; color: var(--text-faint); margin-bottom: 6px; }
+.gm-console {
+  font-family: var(--gm-font-code); font-size: .82rem; line-height: 1.9; color: var(--text);
+  background: var(--bg-alt); border: 1px solid var(--border-soft); border-radius: 8px;
+  padding: 8px 12px; max-height: 320px; overflow: auto; text-align: left;
+}
+.gm-console-line { white-space: pre-wrap; overflow-wrap: anywhere; direction: ltr; text-align: left; }
+.gm-console-line.is-bad { color: var(--danger); }
+
+.gm-yours-label { min-width: 76px; }
+.gm-yours.is-expected code { border-color: var(--mint); }

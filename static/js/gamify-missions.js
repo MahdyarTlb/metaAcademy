@@ -108,7 +108,7 @@
   }
 
   // ─── اجرا در Web Worker ───
-  function runInWorker(code, tests) {
+  function runInWorker(code, tests, calls) {
     return new Promise(function (resolve) {
       var worker;
       try {
@@ -128,9 +128,9 @@
       var timer = setTimeout(function () {
         finish({ timeout: true });
       }, RUN_TIMEOUT_MS);
-      worker.onmessage = function (event) { finish({ results: event.data.results }); };
+      worker.onmessage = function (event) { finish(event.data); };
       worker.onerror = function () { workerBroken = true; finish({ broken: true }); };
-      worker.postMessage({ id: 1, code: code, tests: tests.map(function (t) { return { js: t.code }; }) });
+      worker.postMessage({ id: 1, code: code, calls: calls || [], tests: tests.map(function (t) { return { js: t.code }; }) });
     });
   }
 
@@ -262,8 +262,8 @@
 
     // دکمه‌ها
     var actions = el('div', 'gm-actions');
-    var runBtn = button('▶ اجرا و تست', 'gm-btn gm-btn-primary');
-    var submitBtn = button('✓ ثبت پاسخ', 'gm-btn gm-btn-submit');
+    var runBtn = button(challenge.compare ? '▶ اجرای کد' : '▶ اجرا و تست', 'gm-btn gm-btn-primary');
+    var submitBtn = button(challenge.compare ? '✓ ثبت و بررسی' : '✓ ثبت پاسخ', 'gm-btn gm-btn-submit');
     var hintBtn = button('', 'gm-btn gm-btn-ghost gm-btn-hint');
     var resetBtn = button('↺ بازنشانی', 'gm-btn gm-btn-ghost');
     var info = el('span', 'gm-actions-info');
@@ -337,7 +337,7 @@
     var run = lastRun[c.id];
     var passedNow = !!(run && run.passed && run.code === currentCode());
     ui.runBtn.disabled = ui.busy || !editor;
-    ui.submitBtn.disabled = ui.busy || !editor || !(passedNow || workerBroken);
+    ui.submitBtn.disabled = ui.busy || !editor || !(c.compare || passedNow || workerBroken);
     ui.submitBtn.title = ui.submitBtn.disabled && !ui.busy ? 'اول «اجرا و تست» را بزن و همه‌ی تست‌ها را رد کن.' : '';
     ui.resetBtn.disabled = ui.busy;
     ui.hintBtn.disabled = ui.busy || !!c.hint;
@@ -368,7 +368,7 @@
     submitState[c.id].error = null;
     submitState[c.id].showServer = false;
     setBusy(ui, true);
-    runInWorker(code, tests).then(function (outcome) {
+    runInWorker(code, tests, c.calls).then(function (outcome) {
       var entry = { code: code, passed: false, results: null, note: null };
       if (outcome.broken) {
         entry.note = 'اجرای آزمایشی در این مرورگر ممکن نیست؛ می‌توانی مستقیم ثبت کنی.';
@@ -376,6 +376,10 @@
         entry.note = 'اجرا خیلی طول کشید (حلقه‌ی بی‌پایان؟).';
         entry.results = tests.map(function () { return { ok: false, message: entry.note }; });
       } else {
+        entry.logs = outcome.logs || [];
+        entry.calls = outcome.calls || [];
+        entry.vars = outcome.vars || [];
+        entry.loadError = outcome.loadError;
         entry.results = outcome.results;
         entry.passed = outcome.results.every(function (r) { return r.ok; });
       }
@@ -422,6 +426,23 @@
     var rows = el('div', 'gm-tests');
     box.appendChild(rows);
 
+    // مأموریت‌های مقایسه‌ای: بعد از ثبت، نتیجه‌ی تک‌تک موردها
+    if (c.compare && server) {
+      renderChecks(head, summary, box, rows, server);
+      return;
+    }
+
+    // قبل از ثبت فقط خروجی کد نشان داده می‌شود
+    if (c.compare && !server) {
+      head.firstChild.textContent = 'خروجی کد';
+      if (!local) {
+        box.appendChild(el('p', 'gm-note', '«اجرای کد» خروجی را نشان می‌دهد و «ثبت و بررسی» آن را تصحیح می‌کند. (Ctrl+Enter)'));
+        return;
+      }
+      renderOutput(box, rows, local);
+      return;
+    }
+
     if (server) {
       var okCount = server.filter(function (t) { return t.passed; }).length;
       summary.textContent = fa(okCount) + ' از ' + fa(server.length) + ' موفق (نتیجه‌ی سرور)';
@@ -459,6 +480,78 @@
     if (!local) box.appendChild(el('p', 'gm-note', 'کدت را بنویس و «اجرا و تست» را بزن. (Ctrl+Enter)'));
   }
 
+  // ─── خروجی «اجرای کد» ───
+  function outputSection(rows, title, lines) {
+    var section = el('div', 'gm-out');
+    section.appendChild(el('div', 'gm-out-title', title));
+    var pre = el('div', 'gm-console');
+    pre.setAttribute('dir', 'ltr');
+    lines.forEach(function (line) {
+      // علامت‌های › و ← همیشه سمت چپ می‌مانند؛ متن (حتی فارسی) جدا جهت می‌گیرد
+      var row = el('div', 'gm-console-line' + (line.bad ? ' is-bad' : ''), line.mark || '');
+      row.appendChild(el('bdi', null, line.text === '' ? ' ' : line.text));
+      pre.appendChild(row);
+    });
+    section.appendChild(pre);
+    rows.appendChild(section);
+  }
+
+  function renderOutput(box, rows, run) {
+    if (run.note) { box.appendChild(el('p', 'gm-note', run.note)); return; }
+    var logs = run.logs || [], calls = run.calls || [], vars = run.vars || [];
+    if (logs.length) outputSection(rows, 'console', logs.map(function (t) { return { text: t }; }));
+    if (run.loadError) {
+      outputSection(rows, 'خطا', [{ text: run.loadError, bad: true }]);
+      return;
+    }
+    if (calls.length) {
+      var lines = [];
+      calls.forEach(function (c) {
+        lines.push({ mark: '› ', text: c.call });
+        c.logs.forEach(function (t) { lines.push({ mark: '  ', text: t }); });
+        if (c.error) lines.push({ mark: '  ✗ ', text: c.error, bad: true });
+        else if (c.value !== null) lines.push({ mark: '  ← ', text: c.value });
+      });
+      outputSection(rows, 'اجرای کد تو با ورودی‌های نمونه', lines);
+    }
+    if (vars.length) {
+      outputSection(rows, 'متغیرها', vars.map(function (v) { return { text: v.name + ' = ' + v.value }; }));
+    }
+    if (!logs.length && !calls.length && !vars.length) {
+      box.appendChild(el('p', 'gm-note', 'کد بدون خطا اجرا شد، ولی چیزی برای نمایش نیست. برای دیدن نتیجه از console.log استفاده کن.'));
+    } else {
+      box.appendChild(el('p', 'gm-note', 'برای اینکه درستیِ جواب بررسی شود «ثبت و بررسی» را بزن.'));
+    }
+  }
+
+  function renderChecks(head, summary, box, rows, checks) {
+    var ok = checks.filter(function (t) { return t.passed; }).length;
+    var all = ok === checks.length;
+    head.firstChild.textContent = 'نتیجه‌ی بررسی';
+    summary.textContent = fa(ok) + ' از ' + fa(checks.length) + ' مورد درست';
+    summary.className = 'gm-results-summary ' + (all ? 'is-ok' : 'is-bad');
+    var meter = el('div', 'gm-meter' + (all ? ' is-ok' : ''));
+    var fill = el('i');
+    fill.style.width = Math.round(ok * 100 / checks.length) + '%';
+    meter.appendChild(fill);
+    box.insertBefore(meter, rows);
+    checks.forEach(function (t) {
+      var row = testRow(t.description, t.passed ? 'pass' : 'fail', t.message);
+      [['پاسخ تو', t.yours, 'is-yours'], ['مورد انتظار', t.expected, 'is-expected']].forEach(function (pair) {
+        var missing = pair[1] === null || pair[1] === undefined;
+        // اگر هیچ‌کدام قابل نمایش نیست (مثلاً خودِ تابع) چیزی اضافه نمی‌شود
+        if (missing && (pair[2] === 'is-expected' || t.expected === null || t.expected === undefined)) return;
+        var line = el('div', 'gm-yours ' + pair[2]);
+        line.appendChild(el('span', 'gm-yours-label', pair[0]));
+        var value = el('code', null, missing ? '(چیزی نیست)' : (pair[1] === '' ? '(خالی)' : pair[1]));
+        value.setAttribute('dir', 'auto');
+        line.appendChild(value);
+        row.lastChild.appendChild(line);
+      });
+      rows.appendChild(row);
+    });
+  }
+
   // ─── راهنما ───
   function renderHint(ui) {
     var c = ui.challenge;
@@ -477,7 +570,7 @@
     setBusy(ui, true);
     G.request(G.urlFor('hint', c.id), { method: 'POST', body: {} }).then(function (data) {
       c.hint = data.hint;
-      // اگر اخطار «XP کافی نیست» از قبل مانده، پاکش کن (بنر نتیجه‌ی تست دست نمی‌خورد)
+      // اگر اخطار «XP کافی نیست» از قبل مانده، پاکش کن (بنر نتیجه دست نمی‌خورد)
       if (ui.hintError && ui.banner.textContent === ui.hintError) {
         clear(ui.banner);
         ui.banner.hidden = true;
@@ -527,7 +620,10 @@
         : '✓ دوباره درست حل شد (تمرین؛ XP تکراری داده نمی‌شود).';
       showBanner(ui, 'ok', text, extras);
     } else {
-      showBanner(ui, 'bad', '✗ همه‌ی تست‌ها قبول نشد. پیام‌ها را بخوان و دوباره تلاش کن.', extras);
+      var total = result.tests ? result.tests.length : 0;
+      var good = total ? result.tests.filter(function (t) { return t.passed; }).length : 0;
+      var score = good ? ' ' + fa(good) + ' از ' + fa(total) + ' مورد درست است.' : '';
+      showBanner(ui, 'bad', '✗ هنوز درست نیست.' + score + ' موردهای قرمز پایین را ببین و دوباره تلاش کن.', extras);
     }
   }
 
@@ -554,6 +650,7 @@
           showResultBanner(ui, result);
           renderImpact(result);
           view.impact.hidden = false;
+          ui.banner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
       })
       .catch(function (error) {

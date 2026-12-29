@@ -49,8 +49,8 @@ class AdminEditorTests(TestCase):
         r = c.get(reverse('admin:core_challenge_change', args=[ch.pk]))
         self.assertEqual(r.status_code, 200)
         html = r.content.decode()
-        self.assertIn('px-kind-code', html)
-        self.assertIn('px-kind-simple', html)
+        self.assertIn('field-sample_calls', html)
+        self.assertIn('extra_solutions', html)
         self.assertIn('admin-challenge-editor.js', html)
 
     def test_site_template_loads_renderer(self):
