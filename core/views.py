@@ -1169,12 +1169,14 @@ class SessionDetailView(EnrolledStudentRequiredMixin, TemplateView):
             last=Max("number"),
         )
         next_session_locked = False
+        next_session_locked_hint = ""
         if bootcamp.is_gamified:
             from . import gamify as g
 
             next_session_locked = not g.session_stages_completed(
                 self.request.enrollment, session
             )
+            next_session_locked_hint = g.session_tasks_label(session)
 
         context.update(
             {
@@ -1184,6 +1186,7 @@ class SessionDetailView(EnrolledStudentRequiredMixin, TemplateView):
                 "first_session_number": bounds["first"] or 0,
                 "last_session_number": bounds["last"] or 0,
                 "next_session_locked": next_session_locked,
+                "next_session_locked_hint": next_session_locked_hint,
                 "title": session.title,
             }
         )

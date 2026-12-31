@@ -25,7 +25,6 @@
   var editor = null;
   var lastRun = {};       // challengeId → {code, results, passed}
   var submitState = {};   // challengeId → {result, error}
-  var openedAt = 0;
   var workerBroken = false;
 
   // ─── ابزارها ───
@@ -228,7 +227,6 @@
     var challenge = challengeById(id);
     if (!challenge) return;
     selectedId = id;
-    openedAt = Date.now();
     if (editor) { editor.destroy(); editor = null; }
     renderList();
     view.impact.hidden = !(submitState[id] && submitState[id].result);
@@ -610,10 +608,6 @@
       result.new_badges.forEach(function (b) { chips.appendChild(el('span', 'gm-pill gm-pill-ok', (b.icon || '🏅') + ' ' + b.title)); });
       extras.push(chips);
     }
-    if (result.speed) {
-      var icons = { excellent: '⚡', good: '👍', average: '⏱', slow: '🐢' };
-      extras.push(el('div', 'gm-banner-sub', (icons[result.speed.key] || '⏱') + ' سرعت حل: ' + result.speed.label));
-    }
     if (result.passed) {
       var text = result.first_solve
         ? '✓ آفرین! مأموریت حل شد. +' + fa(result.xp_gained) + ' XP'
@@ -631,10 +625,9 @@
     var c = ui.challenge;
     if (ui.busy || ui.submitBtn.disabled) return;
     var code = currentCode();
-    var duration = Math.min(86400, Math.max(0, Math.round((Date.now() - openedAt) / 1000)));
     var previousLevel = config.profile ? config.profile.level : 0;
     setBusy(ui, true);
-    G.request(G.urlFor('attempt', c.id), { method: 'POST', body: { code: code, duration_sec: duration } })
+    G.request(G.urlFor('attempt', c.id), { method: 'POST', body: { code: code } })
       .then(function (result) {
         result.leveled_up = result.profile.level > previousLevel;
         submitState[c.id] = { result: result, error: null, showServer: true };

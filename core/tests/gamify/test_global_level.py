@@ -95,7 +95,7 @@ class DashboardLevelTests(TestCase):
         for _ in range(3):
             pass
         from core.models import GameProfile
-        GameProfile.objects.create(enrollment=self.enr, xp_total=350)   # سطح ۳ → مار
+        GameProfile.objects.create(enrollment=self.enr, xp_total=1500)   # سطح ۹ → مار
         self.assertIn('🐍', self._get().content.decode().split('dash-level-avatar')[1][:80])
 
     def test_dashboard_hides_level_without_gamified_course(self):

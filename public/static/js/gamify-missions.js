@@ -25,7 +25,6 @@
   var editor = null;
   var lastRun = {};       // challengeId → {code, results, passed}
   var submitState = {};   // challengeId → {result, error}
-  var openedAt = 0;
   var workerBroken = false;
 
   // ─── ابزارها ───
@@ -108,7 +107,7 @@
   }
 
   // ─── اجرا در Web Worker ───
-  function runInWorker(code, tests) {
+  function runInWorker(code, tests, calls) {
     return new Promise(function (resolve) {
       var worker;
       try {
@@ -128,9 +127,9 @@
       var timer = setTimeout(function () {
         finish({ timeout: true });
       }, RUN_TIMEOUT_MS);
-      worker.onmessage = function (event) { finish({ results: event.data.results, logs: event.data.logs, loadError: event.data.loadError }); };
+      worker.onmessage = function (event) { finish(event.data); };
       worker.onerror = function () { workerBroken = true; finish({ broken: true }); };
-      worker.postMessage({ id: 1, code: code, tests: tests.map(function (t) { return { js: t.code }; }) });
+      worker.postMessage({ id: 1, code: code, calls: calls || [], tests: tests.map(function (t) { return { js: t.code }; }) });
     });
   }
 
@@ -228,7 +227,6 @@
     var challenge = challengeById(id);
     if (!challenge) return;
     selectedId = id;
-    openedAt = Date.now();
     if (editor) { editor.destroy(); editor = null; }
     renderList();
     view.impact.hidden = !(submitState[id] && submitState[id].result);
@@ -368,7 +366,7 @@
     submitState[c.id].error = null;
     submitState[c.id].showServer = false;
     setBusy(ui, true);
-    runInWorker(code, tests).then(function (outcome) {
+    runInWorker(code, tests, c.calls).then(function (outcome) {
       var entry = { code: code, passed: false, results: null, note: null };
       if (outcome.broken) {
         entry.note = 'اجرای آزمایشی در این مرورگر ممکن نیست؛ می‌توانی مستقیم ثبت کنی.';
@@ -377,6 +375,8 @@
         entry.results = tests.map(function () { return { ok: false, message: entry.note }; });
       } else {
         entry.logs = outcome.logs || [];
+        entry.calls = outcome.calls || [];
+        entry.vars = outcome.vars || [];
         entry.loadError = outcome.loadError;
         entry.results = outcome.results;
         entry.passed = outcome.results.every(function (r) { return r.ok; });
@@ -437,18 +437,7 @@
         box.appendChild(el('p', 'gm-note', '«اجرای کد» خروجی را نشان می‌دهد و «ثبت و بررسی» آن را تصحیح می‌کند. (Ctrl+Enter)'));
         return;
       }
-      if (local.loadError || local.note) {
-        box.appendChild(el('p', 'gm-note', local.loadError ? 'خطا در کد: ' + local.loadError : local.note));
-        return;
-      }
-      if (!local.logs.length) box.appendChild(el('p', 'gm-note', 'کد بدون خطا اجرا شد و چیزی چاپ نکرد.'));
-      local.logs.forEach(function (line) {
-        var row = el('code', 'gm-test-code', line);
-        row.setAttribute('dir', 'ltr');
-        var wrap = el('div', 'gm-test');
-        wrap.appendChild(row);
-        rows.appendChild(wrap);
-      });
+      renderOutput(box, rows, local);
       return;
     }
 
@@ -489,6 +478,50 @@
     if (!local) box.appendChild(el('p', 'gm-note', 'کدت را بنویس و «اجرا و تست» را بزن. (Ctrl+Enter)'));
   }
 
+  // ─── خروجی «اجرای کد» ───
+  function outputSection(rows, title, lines) {
+    var section = el('div', 'gm-out');
+    section.appendChild(el('div', 'gm-out-title', title));
+    var pre = el('div', 'gm-console');
+    pre.setAttribute('dir', 'ltr');
+    lines.forEach(function (line) {
+      // علامت‌های › و ← همیشه سمت چپ می‌مانند؛ متن (حتی فارسی) جدا جهت می‌گیرد
+      var row = el('div', 'gm-console-line' + (line.bad ? ' is-bad' : ''), line.mark || '');
+      row.appendChild(el('bdi', null, line.text === '' ? ' ' : line.text));
+      pre.appendChild(row);
+    });
+    section.appendChild(pre);
+    rows.appendChild(section);
+  }
+
+  function renderOutput(box, rows, run) {
+    if (run.note) { box.appendChild(el('p', 'gm-note', run.note)); return; }
+    var logs = run.logs || [], calls = run.calls || [], vars = run.vars || [];
+    if (logs.length) outputSection(rows, 'console', logs.map(function (t) { return { text: t }; }));
+    if (run.loadError) {
+      outputSection(rows, 'خطا', [{ text: run.loadError, bad: true }]);
+      return;
+    }
+    if (calls.length) {
+      var lines = [];
+      calls.forEach(function (c) {
+        lines.push({ mark: '› ', text: c.call });
+        c.logs.forEach(function (t) { lines.push({ mark: '  ', text: t }); });
+        if (c.error) lines.push({ mark: '  ✗ ', text: c.error, bad: true });
+        else if (c.value !== null) lines.push({ mark: '  ← ', text: c.value });
+      });
+      outputSection(rows, 'اجرای کد تو با ورودی‌های نمونه', lines);
+    }
+    if (vars.length) {
+      outputSection(rows, 'متغیرها', vars.map(function (v) { return { text: v.name + ' = ' + v.value }; }));
+    }
+    if (!logs.length && !calls.length && !vars.length) {
+      box.appendChild(el('p', 'gm-note', 'کد بدون خطا اجرا شد، ولی چیزی برای نمایش نیست. برای دیدن نتیجه از console.log استفاده کن.'));
+    } else {
+      box.appendChild(el('p', 'gm-note', 'برای اینکه درستیِ جواب بررسی شود «ثبت و بررسی» را بزن.'));
+    }
+  }
+
   function renderChecks(head, summary, box, rows, checks) {
     var ok = checks.filter(function (t) { return t.passed; }).length;
     var all = ok === checks.length;
@@ -502,14 +535,17 @@
     box.insertBefore(meter, rows);
     checks.forEach(function (t) {
       var row = testRow(t.description, t.passed ? 'pass' : 'fail', t.message);
-      if (t.yours !== null && t.yours !== undefined) {
-        var yours = el('div', 'gm-yours');
-        yours.appendChild(el('span', 'gm-yours-label', 'خروجی تو'));
-        var value = el('code', null, t.yours === '' ? '(خالی)' : t.yours);
+      [['پاسخ تو', t.yours, 'is-yours'], ['مورد انتظار', t.expected, 'is-expected']].forEach(function (pair) {
+        var missing = pair[1] === null || pair[1] === undefined;
+        // اگر هیچ‌کدام قابل نمایش نیست (مثلاً خودِ تابع) چیزی اضافه نمی‌شود
+        if (missing && (pair[2] === 'is-expected' || t.expected === null || t.expected === undefined)) return;
+        var line = el('div', 'gm-yours ' + pair[2]);
+        line.appendChild(el('span', 'gm-yours-label', pair[0]));
+        var value = el('code', null, missing ? '(چیزی نیست)' : (pair[1] === '' ? '(خالی)' : pair[1]));
         value.setAttribute('dir', 'auto');
-        yours.appendChild(value);
-        row.lastChild.appendChild(yours);
-      }
+        line.appendChild(value);
+        row.lastChild.appendChild(line);
+      });
       rows.appendChild(row);
     });
   }
@@ -572,10 +608,6 @@
       result.new_badges.forEach(function (b) { chips.appendChild(el('span', 'gm-pill gm-pill-ok', (b.icon || '🏅') + ' ' + b.title)); });
       extras.push(chips);
     }
-    if (result.speed) {
-      var icons = { excellent: '⚡', good: '👍', average: '⏱', slow: '🐢' };
-      extras.push(el('div', 'gm-banner-sub', (icons[result.speed.key] || '⏱') + ' سرعت حل: ' + result.speed.label));
-    }
     if (result.passed) {
       var text = result.first_solve
         ? '✓ آفرین! مأموریت حل شد. +' + fa(result.xp_gained) + ' XP'
@@ -593,10 +625,9 @@
     var c = ui.challenge;
     if (ui.busy || ui.submitBtn.disabled) return;
     var code = currentCode();
-    var duration = Math.min(86400, Math.max(0, Math.round((Date.now() - openedAt) / 1000)));
     var previousLevel = config.profile ? config.profile.level : 0;
     setBusy(ui, true);
-    G.request(G.urlFor('attempt', c.id), { method: 'POST', body: { code: code, duration_sec: duration } })
+    G.request(G.urlFor('attempt', c.id), { method: 'POST', body: { code: code } })
       .then(function (result) {
         result.leveled_up = result.profile.level > previousLevel;
         submitState[c.id] = { result: result, error: null, showServer: true };

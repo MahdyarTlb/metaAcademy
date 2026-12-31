@@ -27,7 +27,7 @@ class CatalogTests(TestCase):
         codes = [c[0] for c in g.BADGE_CATALOG]
         self.assertEqual(len(codes), len(set(codes)))
         for code, *_rest, rule, threshold, extra in [(c[0], *c[1:4], c[4], c[5], c[6]) for c in g.BADGE_CATALOG]:
-            if rule in (Badge.RULE_CHALLENGES, Badge.RULE_FIRST_TRY, Badge.RULE_FAST):
+            if rule in (Badge.RULE_CHALLENGES, Badge.RULE_FIRST_TRY):
                 self.assertGreaterEqual(threshold, 5, code)
 
     def test_seed_badges_command(self):
@@ -66,15 +66,6 @@ class NewRuleTests(TestCase):
         self.assertEqual(g.badge_value(self.enr, self.profile(), b), 0)
         solve(self.enr, ch)
         self.assertEqual(g.badge_value(self.enr, self.profile(), b), 1)
-
-    def test_fast_requires_excellent_speed(self):
-        b = self._badge(Badge.RULE_FAST, 1)
-        solve(self.enr, self.w.c_vars, duration_sec=10_000)
-        self.assertEqual(g.badge_value(self.enr, self.profile(), b), 0)
-        ch2 = Challenge.objects.exclude(pk=self.w.c_vars.pk).filter(session__bootcamp=self.w.bootcamp).first()
-        if ch2:
-            solve(self.enr, ch2, duration_sec=5)
-            self.assertEqual(g.badge_value(self.enr, self.profile(), b), 1)
 
     def test_concepts_mastered_counts_strong_skills(self):
         b = self._badge(Badge.RULE_CONCEPTS, 1)

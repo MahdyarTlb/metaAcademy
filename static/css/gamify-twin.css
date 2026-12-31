@@ -47,24 +47,17 @@
 
 /* ─── تکامل ─── */
 .gm-stages { display: flex; gap: 4px; margin-top: 6px; }
+.gm-stages.is-all { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); row-gap: 14px; }
+.gm-stage-name { font-size: .7rem; overflow-wrap: anywhere; }
 .gm-stage { flex: 1; text-align: center; font-size: .75rem; color: var(--text-faint); min-width: 0; }
 .gm-stage-orb {
   width: 58px; height: 58px; margin: 0 auto 6px; border-radius: 50%; font-size: 2.3rem;
   display: grid; place-items: center; background: var(--bg); border: 2px dashed var(--border);
   filter: grayscale(1); opacity: .5;
 }
-.gm-stage.is-done .gm-stage-orb { filter: none; opacity: 1; border: 2px solid var(--mint); }
+.gm-stage.is-done .gm-stage-orb { filter: none; opacity: 1; border: 2px solid var(--tier); }
 .gm-stage.is-current .gm-stage-orb { filter: none; opacity: 1; border: 2px solid var(--coral); background: var(--coral-soft); }
 .gm-stage.is-current { color: var(--coral); font-weight: 700; }
-
-/* ─── سرعت ─── */
-.gm-speed-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-.gm-speed-icon { font-size: 1.6rem; line-height: 1; }
-.gm-speed-label { font-size: 1rem; }
-.gm-speed-pct { margin-inline-start: auto; color: var(--text-muted); font-family: var(--font-body); font-size: .85rem; }
-.gm-speed-bar.is-excellent > i, .gm-speed-bar.is-good > i { background: var(--mint); }
-.gm-speed-bar.is-average > i { background: var(--gold); }
-.gm-speed-bar.is-slow > i { background: var(--danger); }
 
 /* ─── نشان‌ها ─── */
 .gm-badges { display: flex; gap: 12px; flex-wrap: wrap; }
@@ -82,7 +75,7 @@
   .gm-twin { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
-  .gm-stage-orb { width: 46px; height: 46px; font-size: 1.8rem; }
+  .gm-stage-orb { width: 44px; height: 44px; font-size: 1.7rem; }
   .gm-badge { width: calc(33.333% - 8px); }
 }
 

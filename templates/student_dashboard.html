@@ -4,7 +4,7 @@
 {% block title %}پنل کاربری | پارس ایکس{% endblock %}
 
 {% block extra_head %}
-  {% if game_level %}<link rel="stylesheet" href="{% static 'css/gamify.css' %}?v=15">{% endif %}
+  {% if game_level %}<link rel="stylesheet" href="{% static 'css/gamify.css' %}?v=16">{% endif %}
 {% endblock %}
 
 {% block extra_js %}
@@ -40,7 +40,7 @@
     {# سطح سراسری (مستقل از دوره) #}
     {% if game_level %}
       <div class="dash-level" data-testid="global-level">
-        <div class="gm-avatar dash-level-avatar" aria-hidden="true">{% if game_level.stage == 1 %}🥚{% elif game_level.stage == 2 %}🐣{% elif game_level.stage == 3 %}🐍{% elif game_level.stage == 4 %}🐉{% else %}👑{% endif %}</div>
+        <div class="gm-avatar dash-level-avatar" data-tier="{{ game_level.tier }}" aria-hidden="true">{{ game_level.icon }}</div>
         <div class="dash-level-body">
           <div class="dash-level-top">
             <strong>سطح {{ game_level.level|to_fa_digits }} — {{ game_level.title }}</strong>

@@ -105,14 +105,24 @@ class FormulaTests(TestCase):
 class LevelStreakXPTests(TestCase):
     def test_level_info(self):
         self.assertEqual(g.level_info(0)['level'], 1)
-        info = g.level_info(99)
-        self.assertEqual((info['level'], info['percent'], info['xp_to_next']), (1, 99, 1))
-        info = g.level_info(100)
-        self.assertEqual((info['level'], info['title'], info['percent']), (2, 'نوزاد مار', 0))
-        self.assertEqual(g.level_info(300)['title'], 'مار جوان')
+        info = g.level_info(69)
+        self.assertEqual((info['level'], info['percent'], info['xp_to_next']), (1, 98, 1))
+        info = g.level_info(70)
+        self.assertEqual((info['level'], info['title'], info['percent']), (2, 'جوینده', 0))
+        self.assertEqual(g.level_info(160)['title'], 'کاوشگر')
         top = g.level_info(10 ** 6)
         self.assertTrue(top['is_max'])
-        self.assertEqual((top['percent'], top['stage'], top['title']), (100, 5, 'پادشاه'))
+        self.assertEqual((top['percent'], top['stage'], top['title'], top['icon']), (100, 20, 'جاودانه', '👑'))
+        # هر ۴ سطح یک موجود
+        self.assertEqual([g.stage_look(n)['tier'] for n in (1, 4, 5, 8, 9, 13, 17, 20)],
+                         [1, 1, 2, 2, 3, 4, 5, 5])
+
+    def test_level_settings_are_consistent(self):
+        self.assertEqual(g.LEVEL_THRESHOLDS[0], 0)
+        self.assertEqual(g.LEVEL_THRESHOLDS, sorted(set(g.LEVEL_THRESHOLDS)))
+        self.assertEqual(sorted(g.LEVEL_TITLES), list(range(1, g.MAX_STAGE + 1)))
+        self.assertGreaterEqual(len(g.LEVEL_THRESHOLDS), g.MAX_STAGE)
+
         self.assertEqual(g.level_info(-50)['xp'], 0)
 
     def test_streak_progression(self):
@@ -220,9 +230,9 @@ class ChallengeAttemptTests(TestCase):
         self.assertEqual(ChallengeAttempt.objects.count(), 0)     # چیزی ثبت نشده
 
     def test_inputs_are_clamped(self):
-        r = solve(self.enr, self.w.c_vars, hints_used=999, duration_sec=10 ** 9)
+        r = solve(self.enr, self.w.c_vars, hints_used=999)
         a = ChallengeAttempt.objects.get(pk=r['attempt_id'])
-        self.assertEqual((a.hints_used, a.duration_sec), (10, 86400))
+        self.assertEqual(a.hints_used, 10)
 
     def test_first_quest_badge(self):
         r = solve(self.enr, self.w.c_vars)

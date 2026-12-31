@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════
    همزاد دیجیتال: تب «همزاد من» + کارت خلاصه‌ی کنار ویدیو
 
-   - رادار مهارت‌ها (SVG)، تحلیل، نوار تسلط، تکامل، سرعت و نشان‌ها
+   - رادار مهارت‌ها (SVG)، تحلیل، نوار تسلط، تکامل و نشان‌ها
    - داده از GET game_twin؛ بعد از هر پاسخ کوییز/مأموریت کهنه می‌شود و
      دفعه‌ی بعد که تب/کارت دیده شد دوباره گرفته می‌شود.
    - همه‌ی متن‌ها با textContent درج می‌شوند.
@@ -16,8 +16,6 @@
         clear = G.clear,
         fa = G.fa;
     var SVG_NS = "http://www.w3.org/2000/svg";
-    var STAGE_ICONS = { 1: "🥚", 2: "🐣", 3: "🐍", 4: "🐉", 5: "👑" };
-    var SPEED_ICONS = { excellent: "⚡", good: "👍", average: "⏱", slow: "🐢", unknown: "⏳" };
     var MIN_RADAR_AXES = 3;
     var MAX_RADAR_AXES = 10; // بیشتر از این، برچسب‌ها روی هم می‌افتند → خلاصه‌ی دسته‌ای
     var BADGE_PREVIEW = 10;
@@ -359,18 +357,53 @@
         return b;
     }
 
+    // فقط چند سطحِ اطراف سطح فعلی؛ بقیه با دکمه باز می‌شوند
+    var STAGES_AROUND = 5;
+
+    function stageItem(s) {
+        var item = el("div", "gm-stage" + (s.current ? " is-current" : s.reached ? " is-done" : ""));
+        if (s.current) item.setAttribute("aria-current", "step");
+        item.setAttribute("data-tier", s.tier);
+        item.appendChild(el("div", "gm-stage-orb", s.icon));
+        item.appendChild(el("div", "gm-stage-label", "سطح " + fa(s.stage)));
+        item.appendChild(el("div", "gm-stage-name", s.title));
+        return item;
+    }
+
     function stagesCard(data) {
         var c = card("🐍 تکامل همزاد");
-        var row = el("div", "gm-stages");
-        data.stages.forEach(function (s) {
-            var item = el("div", "gm-stage" + (s.current ? " is-current" : s.reached ? " is-done" : ""));
-            if (s.current) item.setAttribute("aria-current", "step");
-            item.appendChild(el("div", "gm-stage-orb", STAGE_ICONS[s.stage] || "🐍"));
-            item.appendChild(el("div", "gm-stage-label", "سطح " + fa(s.stage)));
-            item.title = s.title;
-            row.appendChild(item);
+        var all = data.stages;
+        var current = 0;
+        all.forEach(function (s, i) {
+            if (s.current) current = i;
         });
+        var start = Math.max(0, Math.min(current - 2, all.length - STAGES_AROUND));
+        var row = el("div", "gm-stages");
+        var expanded = false;
+        function draw() {
+            clear(row);
+            row.classList.toggle("is-all", expanded);
+            (expanded ? all : all.slice(start, start + STAGES_AROUND)).forEach(function (s) {
+                row.appendChild(stageItem(s));
+            });
+        }
+        draw();
         c.appendChild(row);
+        if (all.length > STAGES_AROUND) {
+            var more = button("", "gm-btn gm-btn-ghost gm-btn-block gm-expander");
+            var label = function () {
+                more.textContent = expanded ? "بستن فهرست سطح‌ها ▲" : "نمایش همه‌ی " + fa(all.length) + " سطح ▼";
+                more.setAttribute("aria-expanded", expanded ? "true" : "false");
+            };
+            more.addEventListener("click", function () {
+                expanded = !expanded;
+                draw();
+                label();
+                if (window.PXIcons) window.PXIcons.decorate(row);
+            });
+            label();
+            c.appendChild(more);
+        }
         var p = data.profile;
         c.appendChild(
             el(
@@ -379,31 +412,6 @@
                 p.is_max
                     ? "به بالاترین سطح رسیدی 👑"
                     : "الان: " + p.title + " · " + fa(p.xp_to_next) + " XP تا سطح " + fa(p.level + 1),
-            ),
-        );
-        return c;
-    }
-
-    function speedCard(data) {
-        var s = data.speed || { ready: false, key: "unknown", label: "هنوز مشخص نیست", samples: 0 };
-        var c = card("⏱ سرعت حل");
-        var head = el("div", "gm-speed-head");
-        head.appendChild(el("span", "gm-speed-icon", SPEED_ICONS[s.key] || "⏱"));
-        head.appendChild(el("b", "gm-speed-label", s.label));
-        if (s.ready) head.appendChild(el("span", "gm-speed-pct", fa(s.percent) + "٪"));
-        c.appendChild(head);
-        var bar = el("div", "gm-bar gm-speed-bar is-" + s.key);
-        var fill = el("i");
-        fill.style.width = (s.ready ? Math.max(3, s.percent) : 0) + "%";
-        bar.appendChild(fill);
-        c.appendChild(bar);
-        c.appendChild(
-            el(
-                "p",
-                "gm-twin-meta",
-                s.ready
-                    ? "میانگین سرعت " + fa(s.samples) + " حل اخیر نسبت به سختی هر سوال یا مأموریت."
-                    : "با حل چند سوال و مأموریت دیگر مشخص می‌شود (" + fa(s.samples) + " از " + fa(3) + ").",
             ),
         );
         return c;
@@ -539,7 +547,6 @@
         var b = el("div", "gm-twin-col");
         a.appendChild(radarCard(data));
         a.appendChild(stagesCard(data));
-        a.appendChild(speedCard(data));
         b.appendChild(analysisCard(data));
         b.appendChild(badgesCard(data));
         layout.appendChild(a);
@@ -598,7 +605,8 @@
         go.addEventListener("click", function () {
             goMissions(data.next);
         });
-        c.appendChild(go);
+        // جلسه‌ی بدون مأموریت و بدون پیشنهاد، دکمه‌ای ندارد
+        if (data.next || config.challenges_count) c.appendChild(go);
         host.appendChild(c);
     }
 
