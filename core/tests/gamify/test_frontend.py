@@ -92,7 +92,7 @@ class GamifiedPageTests(BaseViewTest):
         html = self.get().content.decode()
         self.assertLess(html.index('js/gamify-icons.js'), html.index('js/gamify.js'))   # آیکون‌ها قبل از هسته
         icons = open(finders.find('js/gamify-icons.js'), encoding='utf-8').read()
-        for emoji in ('🥚', '🐣', '🐍', '🐉', '👑', '🏅', '✓', '←'):
+        for emoji in ('🧭', '🔍', '🛠', '🏆', '👑', '🏅', '✓', '←'):
             self.assertIn(emoji, icons)                      # نگاشت ایموجی → آیکون
         core = open(finders.find('js/gamify.js'), encoding='utf-8').read()
         self.assertIn('showBadges', core)
@@ -149,7 +149,7 @@ class GamifiedPageTests(BaseViewTest):
         self.assertIn('۲۰ / ۱۰۰ XP', html)
         self.assertIn('۵۰ XP تا سطح ۲', html)
         self.assertIn('سطح ۱ — آغازگر', html)
-        self.assertIn('🥚', html)
+        self.assertIn('🧭', html)
         cfg = game_config(self.get())
         self.assertEqual(cfg['profile']['xp'], 20)
 

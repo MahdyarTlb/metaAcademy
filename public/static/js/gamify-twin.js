@@ -371,7 +371,7 @@
     }
 
     function stagesCard(data) {
-        var c = card("🐍 تکامل همزاد");
+        var c = card("🧬 تکامل همزاد");
         var all = data.stages;
         var current = 0;
         all.forEach(function (s, i) {

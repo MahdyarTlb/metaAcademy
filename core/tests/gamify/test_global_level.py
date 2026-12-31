@@ -87,7 +87,7 @@ class DashboardLevelTests(TestCase):
         r = self._get()
         html = r.content.decode()
         self.assertContains(r, 'class="gm-avatar dash-level-avatar"')
-        self.assertIn('🥚', html)
+        self.assertIn('🧭', html)
         self.assertContains(r, 'js/gamify-icons.js')
         self.assertNotContains(r, 'dash-level-badge')
 
@@ -95,8 +95,8 @@ class DashboardLevelTests(TestCase):
         for _ in range(3):
             pass
         from core.models import GameProfile
-        GameProfile.objects.create(enrollment=self.enr, xp_total=1500)   # سطح ۹ → مار
-        self.assertIn('🐍', self._get().content.decode().split('dash-level-avatar')[1][:80])
+        GameProfile.objects.create(enrollment=self.enr, xp_total=1500)   # سطح ۹ → ابزار
+        self.assertIn('🛠', self._get().content.decode().split('dash-level-avatar')[1][:80])
 
     def test_dashboard_hides_level_without_gamified_course(self):
         Bootcamp.objects.update(is_gamified=False)
