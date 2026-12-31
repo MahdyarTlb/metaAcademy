@@ -9,7 +9,7 @@
 
 {% block extra_js %}
   {% if game_level %}
-    <script src="{% static 'js/gamify-icons.js' %}"></script>
+    <script src="{% static 'js/gamify-icons.js' %}?v=18"></script>
     <script>if (window.PXIcons) PXIcons.observe(document.querySelector('[data-testid="global-level"]'));</script>
   {% endif %}
 {% endblock %}

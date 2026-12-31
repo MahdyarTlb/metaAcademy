@@ -107,7 +107,7 @@
     var previous = config.profile;
     var previousLevel = previous ? previous.level : 0;
     config.profile = profile;
-    setText('avatar', profile.icon || '🥚');
+    setText('avatar', profile.icon || '🧭');
     var avatar = root.querySelector('[data-gm="avatar"]');
     if (avatar) avatar.setAttribute('data-tier', String(profile.tier || 1));
     setText('level', 'سطح ' + fa(profile.level) + ' — ' + profile.title);
