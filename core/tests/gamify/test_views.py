@@ -241,7 +241,7 @@ class HintAndAttemptTests(BaseViewTest):
         )
 
     def attempt(self, ch, **data):
-        payload = {"code": GOOD, "duration_sec": 12}
+        payload = {"code": GOOD}
         payload.update(data)
         return post_json(self.client, self.u("game_challenge_attempt", ch.id), payload)
 
@@ -368,9 +368,6 @@ class HintAndAttemptTests(BaseViewTest):
             {"code": 123},
             {"code": None},
             {"code": ["a"]},
-            {"code": GOOD, "duration_sec": -1},
-            {"code": GOOD, "duration_sec": "a"},
-            {"code": GOOD, "duration_sec": 10**9},
             {"code": "x" * 20_001},
         ]
         for payload in bad:
@@ -510,7 +507,7 @@ class QuizViewTests(BaseViewTest):
         right = post_json(
             self.client,
             self.u("game_quiz_answer", first.id),
-            {"answer": _right_answer(first), "duration_sec": 5},
+            {"answer": _right_answer(first)},
         ).json()
         self.assertTrue(right["correct"])
         self.assertEqual(right["xp_gained"], first.xp // 2)  # تلاش دوم نصف XP
@@ -540,7 +537,6 @@ class QuizViewTests(BaseViewTest):
             {"answer": "x"},
             {"answer": []},
             {"answer": {"blanks": 5}},
-            {"answer": {"blanks": ["a"]}, "duration_sec": "x"},
         ]:
             with self.subTest(payload=str(payload)):
                 r = post_json(self.client, url, payload)
@@ -595,7 +591,7 @@ class TwinViewTests(BaseViewTest):
         self.assertEqual({s["slug"] for s in d["skills"]}, {"vars", "funcs", "closure"})
         self.assertTrue(all(s["status"] == "new" for s in d["skills"]))
         self.assertIn("هنوز شکل نگرفته", d["insight"]["headline"])
-        self.assertEqual([s["stage"] for s in d["stages"]], [1, 2, 3, 4, 5])
+        self.assertEqual([s["stage"] for s in d["stages"]], list(range(1, 21)))
         self.assertTrue(d["stages"][0]["current"])
         self.assertEqual(len(d["badges"]), len(g.DEFAULT_BADGES))
         self.assertFalse(any(b["earned"] for b in d["badges"]))

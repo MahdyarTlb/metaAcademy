@@ -46,7 +46,7 @@ class GamifiedPageTests(BaseViewTest):
         for path in ('js/gamify-quiz.js', 'css/gamify-quiz.css', 'js/vendor/Sortable.min.js'):
             self.assertIsNotNone(finders.find(path), path)
 
-    def test_levelup_modal_and_speed_wired(self):
+    def test_levelup_modal_wired(self):
         js = open(finders.find('js/gamify.js'), encoding='utf-8').read()
         self.assertIn('showLevelUp', js)
         self.assertIn("emit('levelup'", js)
@@ -55,16 +55,20 @@ class GamifiedPageTests(BaseViewTest):
         self.assertIn("emit('leveldown'", js)
         self.assertIn("openModal('down'", js)
         self.assertIn('.gm-modal.is-down', open(finders.find('css/gamify.css'), encoding='utf-8').read())
-        quiz = open(finders.find('js/gamify-quiz.js'), encoding='utf-8').read()
-        self.assertIn('visibilitychange', quiz)            # زمان تب پنهان حساب نمی‌شود
-        self.assertIn('result.speed', quiz)
         css = open(finders.find('css/gamify.css'), encoding='utf-8').read()
         self.assertIn('.gm-modal-overlay', css)
 
-    def test_twin_api_returns_speed(self):
+    def test_twin_api_has_no_speed(self):
         data = self.client.get(self.u('game_twin')).json()
-        self.assertIn('speed', data)
-        self.assertEqual(data['speed']['key'], 'unknown')
+        self.assertNotIn('speed', data)
+
+    def test_missions_tab_hidden_when_session_has_no_mission(self):
+        self.w.s2.challenges.update(is_active=False)
+        html = self.get().content.decode()
+        self.assertNotIn('data-tab="missions"', html)
+        self.assertNotIn('data-panel="missions"', html)
+        for tab in ('video', 'quiz', 'twin'):
+            self.assertIn(f'data-tab="{tab}"', html)
 
     def test_twin_assets_and_layout_wired(self):
         html = self.get().content.decode()
@@ -143,8 +147,8 @@ class GamifiedPageTests(BaseViewTest):
         solve(self.enr, self.w.c_vars)                      # ۲۰ XP
         html = self.get().content.decode()
         self.assertIn('۲۰ / ۱۰۰ XP', html)
-        self.assertIn('۸۰ XP تا سطح ۲', html)
-        self.assertIn('سطح ۱ — سطح پایه', html)
+        self.assertIn('۵۰ XP تا سطح ۲', html)
+        self.assertIn('سطح ۱ — آغازگر', html)
         self.assertIn('🥚', html)
         cfg = game_config(self.get())
         self.assertEqual(cfg['profile']['xp'], 20)

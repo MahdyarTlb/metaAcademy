@@ -20,7 +20,6 @@
 }
 .gm-qz-badge[hidden] { display: none; }
 .gm-qz-combo { color: var(--gold); }
-.gm-qz-clock { font-family: var(--font-body); color: var(--text-muted); }
 .gm-qz-prompt { margin: 0; font-size: 1.05rem; font-weight: 800; line-height: 1.9; }
 .gm-qz-done-note { margin: 0; font-size: .82rem; color: var(--mint); }
 .gm-qz-body { display: grid; gap: 14px; min-width: 0; }

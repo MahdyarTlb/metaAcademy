@@ -1123,7 +1123,6 @@ class ChallengeAttempt(models.Model):
         default=0, verbose_name="راهنمای استفاده‌شده"
     )
     attempt_no = models.PositiveSmallIntegerField(default=1, verbose_name="تلاش چندم")
-    duration_sec = models.PositiveIntegerField(default=0, verbose_name="مدت (ثانیه)")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="زمان")
 
     class Meta:
@@ -1152,7 +1151,6 @@ class QuizAttempt(models.Model):
     answer = models.JSONField(default=dict, blank=True, verbose_name="پاسخ دانشجو")
     correct = models.BooleanField(default=False, verbose_name="درست")
     attempt_no = models.PositiveSmallIntegerField(default=1, verbose_name="تلاش چندم")
-    duration_sec = models.PositiveIntegerField(default=0, verbose_name="مدت (ثانیه)")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="زمان")
 
     class Meta:
@@ -1288,7 +1286,6 @@ class Badge(models.Model):
     RULE_TOTAL_XP = "total_xp"
     RULE_LEVEL = "level"
     RULE_MASTERY = "mastery"
-    RULE_FAST = "fast_solves"
     RULE_FIRST_TRY = "first_try"
     RULE_HARD = "hard_solved"
     RULE_PERSIST = "persistence"
@@ -1302,7 +1299,6 @@ class Badge(models.Model):
         (RULE_TOTAL_XP, "مجموع XP (سراسری)"),
         (RULE_LEVEL, "رسیدن به سطح (سراسری)"),
         (RULE_MASTERY, "درصد تسلط روی یک مفهوم"),
-        (RULE_FAST, "تعداد پاسخ‌های سریع (امتیاز سرعت «عالی»)"),
         (RULE_FIRST_TRY, "تعداد مأموریت‌های حل‌شده در اولین تلاش"),
         (RULE_HARD, "تعداد مأموریت‌های «سخت» حل‌شده"),
         (RULE_PERSIST, "تعداد مأموریت‌هایی که بعد از ۳ تلاش یا بیشتر حل شده"),
@@ -1416,8 +1412,6 @@ class Badge(models.Model):
         elif self.rule == self.RULE_MASTERY:
             name = self.concept.name if self.concept_id else "؟ (مفهوم انتخاب نشده)"
             text = f"تسلط {n}٪ روی مفهوم «{name}»"
-        elif self.rule == self.RULE_FAST:
-            text = f"{n} پاسخ درست و سریع (سرعت «عالی»)"
         elif self.rule == self.RULE_FIRST_TRY:
             text = f"حل {n} مأموریت در اولین تلاش"
         elif self.rule == self.RULE_HARD:

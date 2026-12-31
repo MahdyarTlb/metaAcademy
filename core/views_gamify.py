@@ -64,15 +64,6 @@ def parse_json_body(request):
     return data
 
 
-def get_int(data, key, default=0, low=0, high=10 ** 9):
-    value = data.get(key, default)
-    if isinstance(value, bool) or not isinstance(value, int):
-        raise ApiError('invalid_field', f'«{key}» باید عدد صحیح باشد.')
-    if not (low <= value <= high):
-        raise ApiError('invalid_field', f'«{key}» خارج از محدوده است.')
-    return value
-
-
 # ═══════════════════════════════════════════════════════
 #  احراز هویت API (به‌جای ریدایرکت، JSON با کد خطا برمی‌گردونه)
 # ═══════════════════════════════════════════════════════
@@ -117,7 +108,7 @@ class GameAPIMixin(StudentSessionRequiredMixin):
             if blocked_by:
                 raise ApiError(
                     'session_prerequisite',
-                    f'برای ورود به این جلسه، ابتدا مأموریت‌ها و کوییز سریع جلسه {blocked_by.number} را کامل کنید.',
+                    f'برای ورود به این جلسه، ابتدا {g.session_tasks_label(blocked_by)} جلسه {blocked_by.number} را کامل کنید.',
                     403, {'required_session': blocked_by.number},
                 )
         return session
@@ -136,7 +127,7 @@ class GameAPIMixin(StudentSessionRequiredMixin):
             if blocked_by:
                 raise ApiError(
                     'session_prerequisite',
-                    f'برای دسترسی به این مأموریت، ابتدا مأموریت‌ها و کوییز سریع جلسه {blocked_by.number} را کامل کنید.',
+                    f'برای دسترسی به این مأموریت، ابتدا {g.session_tasks_label(blocked_by)} جلسه {blocked_by.number} را کامل کنید.',
                     403, {'required_session': blocked_by.number},
                 )
         return challenge
@@ -296,7 +287,6 @@ class GameChallengeAttemptView(GameAPIMixin, View):
         challenge = self.open_challenge(challenge_id)
         data = parse_json_body(request)
         code = data.get('code', '')
-        duration = get_int(data, 'duration_sec', high=86400)
 
         results, summary = self.run_challenge_code(challenge, code)
 
@@ -304,8 +294,7 @@ class GameChallengeAttemptView(GameAPIMixin, View):
             request.enrollment, challenge,
             passed=summary['passed'], tests_passed=summary['tests_passed'],
             tests_total=summary['tests_total'],
-            hints_used=self.hints_used(challenge),
-            duration_sec=duration, code=code)
+            hints_used=self.hints_used(challenge), code=code)
 
         if result['first_solve']:
             self.clear_hint(challenge)
@@ -350,17 +339,15 @@ class GameQuizAnswerView(GameAPIMixin, View):
             if blocked_by:
                 raise ApiError(
                     'session_prerequisite',
-                    f'برای پاسخ به این کوییز، ابتدا مأموریت‌ها و کوییز سریع جلسه {blocked_by.number} را کامل کنید.',
+                    f'برای پاسخ به این کوییز، ابتدا {g.session_tasks_label(blocked_by)} جلسه {blocked_by.number} را کامل کنید.',
                     403, {'required_session': blocked_by.number},
                 )
         data = parse_json_body(request)
         answer = data.get('answer')
         if not isinstance(answer, dict):
             raise ApiError('invalid_field', '«answer» باید یک شیء باشد.')
-        duration = get_int(data, 'duration_sec', high=86400)
         self.throttle_runs('quiz', QUIZ_LIMIT_PER_MINUTE)  # در لحظه‌ی فراخوانی خوانده می‌شود
-        result = g.submit_quiz_answer(request.enrollment, question, answer,
-                                      duration_sec=duration)
+        result = g.submit_quiz_answer(request.enrollment, question, answer)
         return json_ok(result)
 
 
@@ -375,16 +362,14 @@ class GameTwinView(GameAPIMixin, View):
         enrollment = request.enrollment
         profile = g.profile_summary(enrollment)
         snapshot = g.twin_snapshot(enrollment)
-        speed = g.speed_profile(enrollment)
         return json_ok({
             'profile': profile,
             'skills': snapshot,
-            'speed': speed,
-            'insight': g.twin_insight(snapshot, speed),
+            'insight': g.twin_insight(snapshot),
             'badges': g.badges_state(enrollment),
             'next': g.next_to_dict(g.recommend_next(enrollment)),
             'stages': [
-                {'stage': stage, 'title': title,
+                {'stage': stage, 'title': title, **g.stage_look(stage),
                  'reached': stage <= profile['stage'], 'current': stage == profile['stage']}
                 for stage, title in sorted(g.LEVEL_TITLES.items())
             ],
@@ -424,7 +409,7 @@ class GamifiedSessionDetailView(SessionDetailView):
                 from django.shortcuts import redirect
                 messages.warning(
                     request,
-                    f'برای ورود به جلسه {session.number}، ابتدا مأموریت‌ها و کوییز سریع جلسه {blocked_by.number} را کامل کنید.'
+                    f'برای ورود به جلسه {session.number}، ابتدا {g.session_tasks_label(blocked_by)} جلسه {blocked_by.number} را کامل کنید.'
                 )
                 return redirect('core:session_detail', slug=request.bootcamp.slug,
                                 number=blocked_by.number)

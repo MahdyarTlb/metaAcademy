@@ -368,3 +368,11 @@
   .gm-rain { display: none; }
   .gm-modal.is-down .gm-modal-icon { animation: none; }
 }
+
+/* ─── رنگ هر موجود (۱ تا ۵) ─── */
+[data-tier="1"] { --tier: #94a3b8; }
+[data-tier="2"] { --tier: #facc15; }
+[data-tier="3"] { --tier: #34d399; }
+[data-tier="4"] { --tier: #a78bfa; }
+[data-tier="5"] { --tier: #fb923c; }
+.gm-avatar[data-tier] { border: 2px solid var(--tier); box-shadow: 0 0 0 4px color-mix(in srgb, var(--tier) 22%, transparent); }

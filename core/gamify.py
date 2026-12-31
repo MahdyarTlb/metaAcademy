@@ -41,23 +41,43 @@ DECAY_PER_DAY = 0.97             # افت تسلط به‌ازای هر روز �
 HINT_XP_COST = 10                # هزینه‌ی گرفتن راهنما (همان لحظه از XP کم می‌شود؛ بدون XP کافی راهنما داده نمی‌شود)
 QUIZ_BONUS_XP = 50               # جایزه‌ی تکمیل کوییز یک جلسه
 
-# سرعت: زمان «مورد انتظار» (ثانیه) بر اساس سختی. تا همین زمان امتیاز سرعت کامل است؛
-# تا ۳ برابرش کم می‌شود و بعدش صفر است.
-SPEED_EXPECTED_QUIZ = {1: 30, 2: 60, 3: 100}
-SPEED_EXPECTED_CHALLENGE = {1: 240, 2: 480, 3: 840}
-SPEED_SLOW_FACTOR = 3.0
-SPEED_MASTERY_WEIGHT = 0.15     # حداکثر کسر امتیاز تسلط بابت کندی (فقط برای پاسخ درست)
-SPEED_WINDOW = 20               # میانگین سرعت روی آخرین N حل
-SPEED_MIN_SAMPLES = 3           # کمتر از این، «هنوز مشخص نیست»
-
 STRONG_THRESHOLD = 0.7
 MID_THRESHOLD = 0.4
 PREREQ_THRESHOLD = 0.5           # تسلط لازم در پیش‌نیاز برای پیشنهاد مفهوم بعدی
 REVIEW_AFTER_DAYS = 7
 
-LEVEL_THRESHOLDS = [0, 100, 300, 600, 1000, 1500, 2100, 2800, 3600, 4500]
-LEVEL_TITLES = {1: 'سطح پایه', 2: 'نوزاد مار', 3: 'مار جوان', 4: 'اژدها', 5: 'پادشاه'}
-MAX_STAGE = 5
+LEVEL_THRESHOLDS = [
+    0, 70, 160, 280, 430,
+    620, 850, 1130, 1470, 1880,
+    2370, 2950, 3630, 4420, 5330,
+    6380, 7580, 8950, 10500, 12000
+]
+LEVEL_TITLES = {
+    1: "آغازگر",
+    2: "جوینده",
+    3: "کاوشگر",
+    4: "رهرو",
+    5: "پیشرو",
+    6: "جستجوگر",
+    7: "آزمونگر",
+    8: "مهارت‌جو",
+    9: "چیره‌دست",
+    10: "سازنده",
+    11: "کاردان",
+    12: "خبره",
+    13: "متخصص",
+    14: "استادکار",
+    15: "راهبر",
+    16: "قهرمان",
+    17: "فاتح",
+    18: "نامدار",
+    19: "اسطوره",
+    20: "جاودانه",
+}
+MAX_STAGE = 20
+# موجودِ همزاد؛ سطح‌ها به‌طور مساوی بینشان تقسیم می‌شوند (۲۰ سطح ÷ ۵ = هر ۴ سطح یک موجود).
+# آیکن و رنگِ همه‌ی صفحه‌ها از همین‌جا می‌آید.
+STAGE_ICONS = ['🥚', '🐣', '🐍', '🐉', '👑']
 
 
 class GamifyError(Exception):
@@ -112,88 +132,10 @@ def effective_mastery(mastery, last_practiced, now=None):
 #  ۲) XP، سطح، streak
 # ─────────────────────────────────────────────────────────────
 
-# ─────────────────────────────────────────────────────────────
-#  سرعت (تایمر روی همزاد اثر دارد)
-# ─────────────────────────────────────────────────────────────
-
-SPEED_LABELS = [
-    (0.8, 'excellent', 'عالی'),
-    (0.6, 'good', 'خوب'),
-    (0.35, 'average', 'متوسط'),
-    (0.0, 'slow', 'نیازمند تمرین'),
-]
-
-
-def speed_score(duration_sec, difficulty, expected_table):
-    """امتیاز سرعت ۰..۱؛ اگه زمان ثبت نشده (۰) None برمی‌گردونه."""
-    if not duration_sec or duration_sec <= 0:
-        return None
-    expected = expected_table.get(difficulty) or expected_table[max(expected_table)]
-    ratio = duration_sec / expected
-    if ratio <= 1:
-        return 1.0
-    if ratio >= SPEED_SLOW_FACTOR:
-        return 0.0
-    return round(1.0 - (ratio - 1) / (SPEED_SLOW_FACTOR - 1), 4)
-
-
-def speed_label(score):
-    for threshold, key, text in SPEED_LABELS:
-        if score >= threshold:
-            return key, text
-    return SPEED_LABELS[-1][1], SPEED_LABELS[-1][2]
-
-
-def _speed_dict(score):
-    if score is None:
-        return None
-    key, text = speed_label(score)
-    return {'score': round(score, 3), 'key': key, 'label': text}
-
-
-def _apply_speed(score, speed):
-    """کندی، امتیاز تسلطِ یک پاسخ درست را حداکثر ۱۵٪ کم می‌کند (روانی در حل)."""
-    if speed is None:
-        return score
-    return max(MIN_PASS_SCORE, score * (1.0 - SPEED_MASTERY_WEIGHT * (1.0 - speed)))
-
-
-def _first_success_samples(enrollment):
-    """(زمان، امتیاز سرعت) برای اولین حل درست هر سوال و مأموریت؛ فقط ستون‌های لازم خوانده می‌شوند."""
-    samples = []
-    sources = (
-        (QuizAttempt.objects.filter(enrollment=enrollment, correct=True, duration_sec__gt=0),
-         'question_id', 'question__difficulty', SPEED_EXPECTED_QUIZ),
-        (ChallengeAttempt.objects.filter(enrollment=enrollment, passed=True, duration_sec__gt=0),
-         'challenge_id', 'challenge__difficulty', SPEED_EXPECTED_CHALLENGE),
-    )
-    for attempts, item_field, difficulty_field, expected in sources:
-        seen = set()
-        rows = attempts.order_by('created_at', 'id').values_list(
-            item_field, 'created_at', 'duration_sec', difficulty_field)
-        for item_id, created_at, duration, difficulty in rows:
-            if item_id in seen:
-                continue
-            seen.add(item_id)
-            samples.append((created_at, speed_score(duration, difficulty, expected)))
-    return samples
-
-
-def speed_profile(enrollment):
-    """
-    میانگین سرعت دانشجو روی آخرین حل‌های درست (کوییز + مأموریت).
-    فقط «اولین حل درست» هر سوال/مأموریت حساب می‌شه تا تکرار، آمار رو خراب نکنه.
-    """
-    samples = _first_success_samples(enrollment)
-    samples.sort(key=lambda x: x[0])
-    recent = [sc for _, sc in samples[-SPEED_WINDOW:] if sc is not None]
-    if len(recent) < SPEED_MIN_SAMPLES:
-        return {'ready': False, 'samples': len(recent), 'score': None, 'percent': None,
-                'key': 'unknown', 'label': 'هنوز مشخص نیست'}
-    avg = sum(recent) / len(recent)
-    key, text = speed_label(avg)
-    return {'ready': True, 'samples': len(recent), 'score': round(avg, 3),
-            'percent': int(round(avg * 100)), 'key': key, 'label': text}
+def stage_look(stage):
+    """موجود و رنگِ یک مرحله: tier از ۱ تا تعداد موجودها."""
+    tier = (stage - 1) * len(STAGE_ICONS) // MAX_STAGE + 1
+    return {'tier': tier, 'icon': STAGE_ICONS[tier - 1]}
 
 
 def level_info(xp):
@@ -215,6 +157,7 @@ def level_info(xp):
         'level': level,
         'stage': stage,
         'title': LEVEL_TITLES[stage],
+        **stage_look(stage),
         'xp': xp,
         'level_start_xp': start,
         'next_level_xp': next_xp,
@@ -359,7 +302,7 @@ def _attempt_number(prev_qs, success_field):
 
 @transaction.atomic
 def record_challenge_attempt(enrollment, challenge, *, passed, tests_passed=0,
-                             tests_total=0, hints_used=0, duration_sec=0,
+                             tests_total=0, hints_used=0,
                              code='', now=None):
     """
     ثبت نتیجه‌ی یک تلاش روی مأموریت: Attempt + تسلط همزاد + XP + streak + نشان.
@@ -375,7 +318,6 @@ def record_challenge_attempt(enrollment, challenge, *, passed, tests_passed=0,
     if passed and tests_total and tests_passed != tests_total:
         raise GamifyError('نتیجه‌ی تست‌ها با وضعیت «موفق» نمی‌خونه.')
     hints_used = _clamp(hints_used, 0, 10)
-    duration_sec = _clamp(duration_sec, 0, 86400)
 
     prev = ChallengeAttempt.objects.filter(enrollment=enrollment, challenge=challenge)
     solved_before = prev.filter(passed=True).exists()
@@ -384,17 +326,13 @@ def record_challenge_attempt(enrollment, challenge, *, passed, tests_passed=0,
     attempt = ChallengeAttempt.objects.create(
         enrollment=enrollment, challenge=challenge, code=code or '',
         passed=bool(passed), tests_passed=tests_passed, tests_total=tests_total,
-        hints_used=hints_used, attempt_no=attempt_no, duration_sec=duration_sec,
+        hints_used=hints_used, attempt_no=attempt_no,
     )
 
     # تسلط همزاد
     skill = _locked_skill(enrollment, challenge.concept)
     before = effective_mastery(skill.mastery, skill.last_practiced, now)
     score = attempt_score(passed, hints_used, attempt_no)
-    speed = None
-    if passed and not solved_before:
-        speed = speed_score(duration_sec, challenge.difficulty, SPEED_EXPECTED_CHALLENGE)
-        score = _apply_speed(score, speed)
     skill.mastery = next_mastery(
         before, score, challenge.difficulty,
         REPEAT_FACTOR if solved_before else 1.0)
@@ -418,7 +356,6 @@ def record_challenge_attempt(enrollment, challenge, *, passed, tests_passed=0,
         'passed': bool(passed),
         'attempt_no': attempt_no,
         'first_solve': bool(passed and not solved_before),
-        'speed': _speed_dict(speed),
         'xp_gained': xp_gained,
         'concept': {'id': challenge.concept_id, 'name': challenge.concept.name},
         'mastery_before': round(before, 4),
@@ -615,6 +552,13 @@ def _completed_sessions(enrollment, sessions):
     return done
 
 
+def session_tasks_label(session):
+    """عنوان کارهای یک جلسه برای پیام قفل؛ جلسه‌ی بدون مأموریت فقط کوییز دارد."""
+    if session.challenges.filter(is_active=True).exists():
+        return 'مأموریت‌ها و کوییز سریع'
+    return 'کوییز سریع'
+
+
 def session_stages_completed(enrollment, session):
     return session.id in _completed_sessions(enrollment, [session])
 
@@ -655,7 +599,7 @@ def quiz_state(enrollment, session, today=None, questions=None):
 
 
 @transaction.atomic
-def submit_quiz_answer(enrollment, question, answer, *, duration_sec=0, now=None):
+def submit_quiz_answer(enrollment, question, answer, *, now=None):
     """
     تصحیح و ثبت پاسخ کوییز.
     - XP: بار اول درست = کامل، تلاش‌های بعدی = نصف، تکرار سوال حل‌شده = صفر
@@ -672,7 +616,6 @@ def submit_quiz_answer(enrollment, question, answer, *, duration_sec=0, now=None
         raise GamifyError('این سوال در کوییز امروز شما نیست.')
 
     correct, solution = grade_answer(question, answer)   # ممکنه InvalidAnswer بده
-    duration_sec = _clamp(duration_sec, 0, 86400)
 
     prev = QuizAttempt.objects.filter(enrollment=enrollment, question=question)
     solved_before = prev.filter(correct=True).exists()
@@ -680,17 +623,13 @@ def submit_quiz_answer(enrollment, question, answer, *, duration_sec=0, now=None
 
     QuizAttempt.objects.create(
         enrollment=enrollment, question=question, answer=answer, correct=correct,
-        attempt_no=attempt_no, duration_sec=duration_sec,
+        attempt_no=attempt_no,
     )
 
     skill = _locked_skill(enrollment, question.concept)
     before = effective_mastery(skill.mastery, skill.last_practiced, now)
-    speed = None
     if correct:
         score = max(MIN_PASS_SCORE, 1.0 - QUIZ_RETRY_PENALTY * (attempt_no - 1))
-        if not solved_before:
-            speed = speed_score(duration_sec, question.difficulty, SPEED_EXPECTED_QUIZ)
-            score = _apply_speed(score, speed)
     else:
         score = 0.0
     factor = QUIZ_FACTOR * (REPEAT_FACTOR if solved_before else 1.0)
@@ -719,7 +658,6 @@ def submit_quiz_answer(enrollment, question, answer, *, duration_sec=0, now=None
         'correct': correct,
         'attempt_no': attempt_no,
         'xp_gained': xp_gained,
-        'speed': _speed_dict(speed),
         'bonus_xp': bonus_xp,
         'explanation': question.explanation,
         'solution': solution if correct else None,
@@ -769,9 +707,6 @@ BADGE_CATALOG = [
     ('hard-6', 'شکارچی غول‌ها', '🐉', '۶ مأموریت سخت را حل کردی', Badge.RULE_HARD, 6, {}),
     ('persist-1', 'سمج', '🪨', 'مأموریتی را بعد از ۳ تلاش یا بیشتر حل کردی', Badge.RULE_PERSIST, 1, {}),
     ('persist-5', 'نمی‌میرم تا بفهمم', '🔥', '۵ مأموریت را بعد از چند تلاش حل کردی', Badge.RULE_PERSIST, 5, {}),
-    # سرعت
-    ('fast-5', 'برق‌آسا', '⚡', '۵ پاسخ درست با سرعت «عالی»', Badge.RULE_FAST, 5, {}),
-    ('fast-25', 'سریع‌تر از صدا', '🚀', '۲۵ پاسخ درست با سرعت «عالی»', Badge.RULE_FAST, 25, {}),
     # کوییز
     ('quiz-25', 'کوییزباز', '❓', '۲۵ سوال کوییز را درست جواب دادی', Badge.RULE_QUIZ_CORRECT, 25, {}),
     ('quiz-60', 'دانشنامه', '📚', '۶۰ سوال کوییز را درست جواب دادی', Badge.RULE_QUIZ_CORRECT, 60, {}),
@@ -789,9 +724,9 @@ BADGE_CATALOG = [
     # XP و سطح
     ('xp-500', 'پانصدتایی', '⭐', 'رسیدن به ۵۰۰ XP', Badge.RULE_TOTAL_XP, 500, {}),
     ('xp-2000', 'دوهزارتایی', '🌟', 'رسیدن به ۲۰۰۰ XP', Badge.RULE_TOTAL_XP, 2000, {}),
-    ('level-3', 'مار جوان', '🐍', 'رسیدن به سطح ۳', Badge.RULE_LEVEL, 3, {}),
-    ('level-5', 'اژدها', '🐲', 'رسیدن به سطح ۵', Badge.RULE_LEVEL, 5, {}),
-    ('level-8', 'پادشاه', '👑', 'رسیدن به سطح ۸', Badge.RULE_LEVEL, 8, {}),
+    ('level-3', 'کاوشگر', '🐍', 'رسیدن به سطح ۳', Badge.RULE_LEVEL, 3, {}),
+    ('level-5', 'پیشرو', '🐲', 'رسیدن به سطح ۵', Badge.RULE_LEVEL, 5, {}),
+    ('level-8', 'مهارت‌جو', '👑', 'رسیدن به سطح ۸', Badge.RULE_LEVEL, 8, {}),
     # تسلط
     ('concepts-1', 'اولین تسلط', '🎓', 'تسلط ۷۰٪ روی یک مفهوم', Badge.RULE_CONCEPTS, 1, {}),
     ('concepts-5', 'نیمه‌ی راه', '🧠', 'تسلط ۷۰٪ روی ۵ مفهوم', Badge.RULE_CONCEPTS, 5, {}),
@@ -816,14 +751,6 @@ def ensure_default_badges():
     for data in DEFAULT_BADGES:
         defaults = {k: v for k, v in data.items() if k != 'code'}
         Badge.objects.get_or_create(code=data['code'], defaults=defaults)
-
-
-FAST_BADGE_SCORE = 0.8      # همان آستانه‌ی برچسب «عالی»
-
-
-def _fast_solves(enrollment):
-    return sum(1 for _, s in _first_success_samples(enrollment)
-               if s is not None and s >= FAST_BADGE_SCORE)
 
 
 def badge_value(enrollment, profile, badge):
@@ -863,8 +790,6 @@ def badge_value(enrollment, profile, badge):
     if rule == Badge.RULE_CONCEPTS:
         return TwinSkill.objects.filter(enrollment=enrollment,
                                         mastery__gte=STRONG_THRESHOLD).count()
-    if rule == Badge.RULE_FAST:
-        return _fast_solves(enrollment)
     if rule == Badge.RULE_MASTERY:
         concept = badge.concept
         if concept is None or concept.bootcamp_id != enrollment.bootcamp_id:
@@ -967,7 +892,7 @@ def twin_snapshot(enrollment, now=None):
     return items
 
 
-def twin_insight(snapshot, speed=None):
+def twin_insight(snapshot):
     """تحلیل متنی همزاد (مبتنی بر قالب؛ بدون هوش مصنوعی)."""
     started = [s for s in snapshot if s['attempts'] > 0]
     if not started:
@@ -993,16 +918,6 @@ def twin_insight(snapshot, speed=None):
         lines.append('هنوز سراغ ' + '، '.join(s['name'] for s in untouched[:3]) + ' نرفتی.')
     for s in review[:2]:
         lines.append(f'چند روزه «{s["name"]}» رو تمرین نکردی؛ یه مرور خوبه.')
-
-    if speed and speed.get('ready'):
-        if speed['key'] == 'excellent':
-            lines.append('سرعتت عالیه؛ سوال‌ها رو سریع و درست حل می‌کنی.')
-        elif speed['key'] == 'good':
-            lines.append('سرعت خوبی داری؛ با کمی تمرین بیشتر می‌تونی عالی بشی.')
-        elif speed['key'] == 'average':
-            lines.append('سرعتت متوسطه (عالی نیست)؛ با تمرین بیشتر سریع‌تر می‌شی.')
-        else:
-            lines.append('حل سوال‌ها برات زمان‌بره؛ مرور مفهوم‌ها و تمرین بیشتر کمکت می‌کنه.')
 
     if weak:
         headline = f'مهم‌ترین نقطه‌ی رشدت الان «{weak[0]["name"]}» هست.'

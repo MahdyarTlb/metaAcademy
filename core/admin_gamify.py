@@ -296,7 +296,6 @@ BADGE_RULE_HELP = (
     '<li><b>کامل‌زدن کوییز</b>: مقدار = چند بار همه‌ی سوال‌های یک کوییز را درست زده.</li>'
     '<li><b>streak</b>: مقدار = تعداد روزهای پیاپی تمرین.</li>'
     '<li><b>مجموع XP / سطح</b>: سراسری، یعنی جمع همه‌ی دوره‌ها.</li>'
-    '<li><b>پاسخ‌های سریع</b>: هر پاسخ درست که سرعتش «عالی» باشد (هر سوال/مأموریت یک بار).</li>'
     '<li><b>اولین تلاش</b> / <b>مأموریت سخت</b> / <b>پشتکار</b> (حل بعد از ۳ تلاش) / <b>مفهوم مسلط‌شده</b> (۷۰٪ به بالا): مقدار = تعداد.</li>'
     '<li><b>تسلط روی مفهوم</b>: مقدار = درصد (۱ تا ۱۰۰)؛ «مفهوم» را هم انتخاب کن.</li>'
     '</ul>'
@@ -353,7 +352,7 @@ class ReadOnlyAdmin(admin.ModelAdmin):
 
 @admin.register(ChallengeAttempt)
 class ChallengeAttemptAdmin(ReadOnlyAdmin):
-    list_display = ['enrollment', 'challenge', 'passed', 'attempt_no', 'hints_used', 'duration_sec', 'created_at']
+    list_display = ['enrollment', 'challenge', 'passed', 'attempt_no', 'hints_used', 'created_at']
     list_filter = ['passed', 'challenge__session__bootcamp']
     search_fields = ['enrollment__student__name', 'challenge__title']
     list_select_related = ['enrollment__student', 'challenge']

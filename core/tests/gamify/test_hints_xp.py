@@ -23,7 +23,7 @@ class HintCostTests(BaseViewTest):
             g.award_xp(enr or self.enr, amount, 'manual')
 
     def attempt(self, ch, **data):
-        payload = {'code': GOOD, 'duration_sec': 12}
+        payload = {'code': GOOD}
         payload.update(data)
         return post_json(self.client, self.u('game_challenge_attempt', ch.id), payload)
 

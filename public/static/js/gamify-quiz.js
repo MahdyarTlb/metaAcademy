@@ -6,7 +6,7 @@
 
    - جواب درست هرگز به مرورگر فرستاده نمی‌شود؛ تصحیح فقط سمت سرور است.
    - کشیدن اختیاری است: روی تکه‌ها کلیک هم همان کار را می‌کند (موبایل و دسترس‌پذیری).
-   - کمبو و تایمر فقط نمایشی‌اند و روی XP اثر ندارند.
+   - کمبو فقط نمایشی است و روی XP اثر ندارد.
 
    وابسته به gamify.js (ParseXGame) و دکمه‌های gamify-missions.css.
    همه‌ی متن‌ها با textContent درج می‌شوند.
@@ -37,7 +37,6 @@
     var qstate = {}; // questionId → {attempts, result, status}
     var run = { combo: 0, xp: 0, firstTry: 0, concepts: {} };
     var sortables = [];
-    var timer = { handle: null, started: 0, frozen: false, hiddenMs: 0, hiddenAt: 0 };
 
     // ─── ابزارها ───
     function richText(container, text) {
@@ -88,44 +87,6 @@
     }
     function st(id) {
         return qstate[id] || (qstate[id] = { attempts: 0, result: null, status: "idle", ctl: null });
-    }
-
-    // ─── تایمر نمایشی ───
-    function startTimer(label) {
-        stopTimer();
-        timer.started = Date.now();
-        timer.frozen = false;
-        timer.hiddenMs = 0;
-        timer.hiddenAt = document.hidden ? Date.now() : 0;
-        var tick = function () {
-            var sec = elapsedSeconds();
-            label.textContent = fa(("0" + Math.floor(sec / 60)).slice(-2) + ":" + ("0" + (sec % 60)).slice(-2));
-        };
-        tick();
-        timer.handle = setInterval(function () {
-            if (!document.body.contains(label)) return stopTimer();
-            tick();
-        }, 1000);
-    }
-    function stopTimer() {
-        if (timer.handle) clearInterval(timer.handle);
-        timer.handle = null;
-    }
-    // زمانی که تب پنهان بوده حساب نمی‌شود (سرعت واقعی حل، نه زمان باز بودن صفحه)
-    function elapsedSeconds() {
-        var hidden = timer.hiddenMs + (timer.hiddenAt ? Date.now() - timer.hiddenAt : 0);
-        return Math.min(86400, Math.max(0, Math.round((Date.now() - timer.started - hidden) / 1000)));
-    }
-    document.addEventListener("visibilitychange", function () {
-        if (document.hidden) timer.hiddenAt = Date.now();
-        else if (timer.hiddenAt) {
-            timer.hiddenMs += Date.now() - timer.hiddenAt;
-            timer.hiddenAt = 0;
-        }
-    });
-    function speedLine(speed) {
-        var icons = { excellent: "⚡", good: "👍", average: "⏱", slow: "🐢" };
-        return el("div", "gm-banner-sub", (icons[speed.key] || "⏱") + " سرعت این سوال: " + speed.label);
     }
 
     // ═══════════════════════════════════════════════════════
@@ -686,7 +647,7 @@
 
         var card = el("div", "gm-card gm-qz-card");
 
-        // نوار بالا: دایره‌های پیشرفت، نوع، کمبو، تایمر
+        // نوار بالا: دایره‌های پیشرفت، نوع، کمبو
         var top = el("div", "gm-qz-top");
         var dots = el("div", "gm-qz-dots");
         data.questions.forEach(function (other, i) {
@@ -703,13 +664,10 @@
         top.appendChild(dots);
         top.appendChild(el("span", "gm-pill gm-qz-type", LABELS[q.qtype] || q.qtype));
         var combo = el("span", "gm-qz-badge gm-qz-combo");
-        var clock = el("span", "gm-qz-badge gm-qz-clock");
         top.appendChild(el("span", "gm-qz-spacer"));
         top.appendChild(combo);
-        top.appendChild(clock);
         card.appendChild(top);
         updateCombo(combo);
-        startTimer(clock);
 
         var prompt = el("h2", "gm-qz-prompt");
         prompt.appendChild(document.createTextNode(q.prompt));
@@ -799,7 +757,7 @@
 
         G.request(G.urlFor("answer", q.id), {
             method: "POST",
-            body: { answer: ctl.answer(), duration_sec: elapsedSeconds() },
+            body: { answer: ctl.answer() },
         })
             .then(function (result) {
                 state.attempts += 1;
@@ -811,8 +769,6 @@
                 if (result.correct) {
                     state.status = "correct";
                     q.done = true;
-                    timer.frozen = true;
-                    stopTimer();
                     run.xp += result.xp_gained + result.bonus_xp;
                     if (result.attempt_no === 1 && !wasDone) {
                         run.combo += 1;
@@ -862,7 +818,6 @@
                 });
                 extras.push(chips);
             }
-            if (result.speed) extras.push(speedLine(result.speed));
             var gain = result.xp_gained ? "+" + fa(result.xp_gained) + " XP" : "بدون XP (قبلاً گرفته بودی)";
             showBanner(ui, "ok", "✓ درست! " + gain, extras);
             ui.next.hidden = data.quiz.completed;

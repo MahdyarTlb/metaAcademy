@@ -20,8 +20,10 @@
   try { config = JSON.parse(configEl.textContent); } catch (e) { return; }
   if (!config.enabled) return;
 
-  var STAGE_ICONS = { 1: '🥚', 2: '🐣', 3: '🐍', 4: '🐉', 5: '👑' };
-  var TABS = ['video', 'missions', 'quiz', 'twin'];
+  // تبِ بدون دکمه (مثلاً مأموریت در جلسه‌ای که مأموریت ندارد) وجود ندارد
+  var TABS = ['video', 'missions', 'quiz', 'twin'].filter(function (tab) {
+    return !!root.querySelector('[data-tab="' + tab + '"]');
+  });
   var DIGITS = '۰۱۲۳۴۵۶۷۸۹';
 
   // ─── ابزارهای کمکی ───
@@ -102,9 +104,12 @@
 
   function renderProfile(profile) {
     if (!profile) return;
-    var previousLevel = config.profile ? config.profile.level : 0;
+    var previous = config.profile;
+    var previousLevel = previous ? previous.level : 0;
     config.profile = profile;
-    setText('avatar', STAGE_ICONS[profile.stage] || '🐍');
+    setText('avatar', profile.icon || '🥚');
+    var avatar = root.querySelector('[data-gm="avatar"]');
+    if (avatar) avatar.setAttribute('data-tier', String(profile.tier || 1));
     setText('level', 'سطح ' + fa(profile.level) + ' — ' + profile.title);
     setText('xp', fa(profile.xp) + (profile.next_level_xp ? ' / ' + fa(profile.next_level_xp) : '') + ' XP');
     setText('xp-next', profile.is_max
@@ -118,11 +123,11 @@
     if (track) track.setAttribute('aria-valuenow', String(profile.percent));
     if (previousLevel && profile.level > previousLevel) {
       emit('levelup', { from: previousLevel, to: profile.level, profile: profile });
-      setTimeout(function () { showLevelUp(previousLevel, profile); }, 500);   // اول نتیجه‌ی جواب دیده شود
+      setTimeout(function () { showLevelUp(previous, profile); }, 500);   // اول نتیجه‌ی جواب دیده شود
     } else if (previousLevel && profile.level < previousLevel) {
       // XP کم شد (مثلاً خرید راهنما) و از مرز سطح پایین‌تر رفت
       emit('leveldown', { from: previousLevel, to: profile.level, profile: profile });
-      setTimeout(function () { showLevelDown(previousLevel, profile); }, 500);
+      setTimeout(function () { showLevelDown(previous, profile); }, 500);
     }
   }
 
@@ -193,15 +198,15 @@
     close.focus();
   }
 
-  function showLevelUp(from, profile) {
+  function showLevelUp(previous, profile) {
     openModal('level', function (box) {
-      var evolved = Math.min(from, 5) < profile.stage;
+      var evolved = !!previous && previous.tier < profile.tier;
       var icons = el('div', 'gm-modal-icons');
       if (evolved) {
-        icons.appendChild(el('span', 'gm-modal-old', STAGE_ICONS[Math.min(from, 5)] || '🥚'));
+        icons.appendChild(el('span', 'gm-modal-old', previous.icon));
         icons.appendChild(el('span', 'gm-modal-arrow', '←'));
       }
-      icons.appendChild(el('span', 'gm-modal-icon', STAGE_ICONS[profile.stage] || '🐍'));
+      icons.appendChild(el('span', 'gm-modal-icon', profile.icon));
       box.appendChild(icons);
       box.appendChild(el('div', 'gm-modal-kicker', 'ارتقای سطح 🎉'));
       var title = el('h2', 'gm-modal-title', 'تبریک! به سطح ' + fa(profile.level) + ' رسیدی');
@@ -218,15 +223,15 @@
     });
   }
 
-  function showLevelDown(from, profile) {
+  function showLevelDown(previous, profile) {
     openModal('down', function (box) {
-      var devolved = Math.min(from, 5) > profile.stage;
+      var devolved = !!previous && previous.tier > profile.tier;
       var icons = el('div', 'gm-modal-icons');
       if (devolved) {
-        icons.appendChild(el('span', 'gm-modal-old', STAGE_ICONS[Math.min(from, 5)] || '🐍'));
+        icons.appendChild(el('span', 'gm-modal-old', previous.icon));
         icons.appendChild(el('span', 'gm-modal-arrow gm-modal-arrow-down', '←'));
       }
-      icons.appendChild(el('span', 'gm-modal-icon', STAGE_ICONS[profile.stage] || '🥚'));
+      icons.appendChild(el('span', 'gm-modal-icon', profile.icon));
       box.appendChild(icons);
       box.appendChild(el('div', 'gm-modal-kicker', 'افت سطح 📉'));
       var title = el('h2', 'gm-modal-title', 'اوه نه! به سطح ' + fa(profile.level) + ' سقوط کردی');
@@ -434,7 +439,9 @@
 
   function closedMessage(container) {
     clear(container).appendChild(stateBox('🔒', 'این جلسه هنوز باز نشده',
-      'بعد از برگزاری جلسه، مأموریت‌ها و کوییز فعال می‌شوند.'));
+      config.challenges_count
+        ? 'بعد از برگزاری جلسه، مأموریت‌ها و کوییز فعال می‌شوند.'
+        : 'بعد از برگزاری جلسه، کوییز فعال می‌شود.'));
   }
 
   // ─── API عمومی برای فایل‌های مراحل بعد ───
